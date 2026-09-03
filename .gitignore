@@ -1,0 +1,27 @@
+# Secretos y entorno — NUNCA commitear
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+password.md
+
+# Datos y volúmenes
+data/
+file_storage/
+documents/
+
+# Builds
+target/
+node_modules/
+dist/
+.angular/
+*.jar
+*.war
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

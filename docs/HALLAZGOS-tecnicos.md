@@ -1,0 +1,102 @@
+# INATrace — Compendio de hallazgos técnicos
+
+> Consultoría GIZ · daBio TraDe · G-011317-007.
+> Hallazgos detectados al clonar, comprender y **levantar** la plataforma (backend + frontend + móvil)
+> sobre una instalación limpia. Material para la **co-creación (Hito 5)**, el **soporte correctivo (Hito 4)**
+> y candidatos a **contribuir upstream / a la instancia de AGEXPORT**.
+>
+> Severidad: 🔴 crítico · 🟠 medio · 🟡 bajo.
+
+## Resumen
+
+| # | Hallazgo | Componente | Severidad | Estado |
+|---|----------|-----------|-----------|--------|
+| H1 | Falta el bean `JavaMailSender` en arranque | Backend | 🟠 | Mitigado (config) |
+| H2 | Migraciones SQL 2023 rompen instalación limpia (`DROP` de columnas inexistentes) | Backend / Flyway | 🔴 | Corregido |
+| H3 | `JpaMigrationResolver` no resuelve las migraciones Java → no se siembran datos base | Backend / Flyway | 🔴 | Corregido (parche 1 línea) |
+| H4 | NPE al crear parcela si `crop` es null (sin validación) | Backend | 🟠 | Reportado |
+| H5 | Varios endpoints "create" lanzan NPE con payload mínimo (producto, cadena de valor) | Backend / API | 🟠 | Reportado |
+| H6 | Integración AgStack: **falla silenciosa** y **deshabilitada por defecto** | Backend / AgStack | 🔴 | Reportado (Hito 6) |
+| H7 | Sin registro por lote de GeoID en import masivo de farmers | Backend / AgStack | 🔴 | Reportado (Hito 6) |
+| H8 | Repo de blockchain incompleto (falta el compose de la red principal) | Blockchain | 🟠 | Reportado |
+| H9 | Lista de farmers en el frontend muestra filas en blanco (data/API correctos) | Frontend | 🟡 | Reportado |
+| H10 | Frontend en Angular 10 / Node 14 (EOL, sin parches de seguridad) | Frontend | 🟠 | Reportado |
+| H11 | Discrepancia de versión de MySQL (README 8.4.6 vs ci 8.0.26) | Infra | 🟡 | Reportado |
+
+---
+
+## Detalle
+
+### H1 — Falta el bean JavaMailSender 🟠 *(mitigado)*
+`MailEngine` inyecta `JavaMailSenderImpl` (required), que Spring solo crea si hay `spring.mail.host`.
+Sin SMTP configurado, **el contexto no arranca**.
+**Solución:** proveer host SMTP (MailHog en dev) vía `SPRING_MAIL_HOST/PORT`. Alternativa upstream: hacer el
+mailSender opcional o autoconfigurar un no-op cuando el envío está deshabilitado.
+
+### H2 — Migraciones SQL 2023 incompatibles con esquema actual 🔴 *(corregido)*
+Los 20 parches `db/migrations/V2023_*` hacen `DROP COLUMN`/`DROP TABLE` de campos (ingredients,
+nutritionalValue, howToUse, keyMarketsShare…) que **las entidades actuales ya no tienen**. Con
+`ddl-auto=update`, Hibernate crea el esquema actual → el `DROP` falla (*"Can't DROP 'ingredients'"*) y la
+migración fallida **bloquea todo arranque posterior**.
+**Solución aplicada:** neutralizados los 20 SQL (contenido → `SELECT 1;`), conservando la versión.
+**Upstream:** eliminar/rehacer esos parches para instalación limpia, o guardas condicionales.
+
+### H3 — JpaMigrationResolver no encuentra las migraciones Java 🔴 *(corregido)*
+En `components/flyway/JpaMigrationResolver.java`, el `Scanner` se construye con
+`new FluentConfiguration(classLoader)` (ubicaciones **por defecto** de Flyway) e **ignora la `location`
+real** del bucle → nunca resuelve las clases `JpaMigration` → **no se siembran** países, tipos de
+instalación, unidades, etc.
+**Solución aplicada (1 línea):** `...encoding(UTF_8).locations(location.getDescriptor())`.
+Tras el fix: **41 migraciones** aplicadas y **249 países** sembrados.
+
+### H4 — NPE al crear parcela sin `crop` 🟠
+`POST /api/company/userCustomers/{id}/plots/add` con `crop` null → `NullPointerException` en
+`CompanyService:1321` (`getCrop().getId()` sin verificación previa).
+**Sugerencia:** validar `crop` y responder `INVALID_REQUEST` con mensaje claro.
+
+### H5 — Endpoints "create" con NPE ante payload mínimo 🟠
+`POST /api/product/create` y `PUT /api/chain/value-chain` lanzan `NullPointerException` cuando el request no
+trae los sub-objetos que el formulario del frontend siempre envía (p. ej. product persiste
+`process/settings/journey/B2C` que quedan null).
+**Impacto:** dificulta automatización/integración por API. **Sugerencia:** inicializar sub-entidades o
+validar y devolver errores explícitos.
+
+### H6 — AgStack: falla silenciosa + deshabilitada por defecto 🔴 *(Hito 6)*
+`AgStackClientService`/`generatePlotGeoID` capturan cualquier excepción y **devuelven null** (el GeoID no se
+genera y nadie se entera). Además, la config `INATrace.agstack.*` viene **vacía** → integración inactiva en
+la mayoría de despliegues. *(Ver `NOTAS-HITO6-agstack-eudr.md`; el flujo funciona al habilitarlo — probado
+con un Asset Registry mock.)*
+**Sugerencia:** feature flag `assetRegistry.enabled`, estado de error visible, reintentos.
+
+### H7 — Sin registro por lote de GeoID en import de farmers 🔴 *(Hito 6)*
+La importación masiva de productores (Excel) **no registra los polígonos** en el Asset Registry → los
+farmers importados quedan sin GeoID hasta refrescar uno por uno. Alto impacto para AGEXPORT.
+
+### H8 — Repo de blockchain incompleto 🟠
+`inatrace-coffee-network` apunta a **Hyperledger Fabric 2.1** (2 orgs), pero **falta el `docker-compose.yaml`
+de la red principal** que menciona el README (solo hay `base.yaml` sin usar y una red dev-mode con imágenes
+sin tag). No es desplegable directamente. *(Ver `NOTAS-FASE5-blockchain.md`.)* Es **opcional** (el backend no
+depende del blockchain).
+
+### H9 — Lista de farmers muestra filas en blanco 🟡
+El frontend muestra "5/5" pero solo una fila con datos; **la BD y el API devuelven los 5 correctamente**
+(verificado). Es un problema de **render** (Angular 10). A reproducir con devtools; posible hard-refresh.
+
+### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
+Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
+como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
+`RESUMEN-FASE1-comprension.md`.)*
+
+### H11 — Discrepancia de versión de MySQL 🟡
+README del backend pide MySQL **8.4.6**; `backend/ci/docker-compose.yml` usa **8.0.26**. Alinear al valor del
+seteo definitivo por institución (relevante para el Hito 2).
+
+---
+
+## Cómo se usan estos hallazgos en el contrato
+
+- **Hito 4 (soporte correctivo):** H1–H5 son incidencias con diagnóstico y corrección documentados.
+- **Hito 5 (co-creación con AGEXPORT):** H6–H7 (AgStack/EUDR) son el eje de las mejoras a priorizar.
+- **Hito 6 (integraciones/mejoras):** H6–H7 acotadas dentro del tope de 25 días.
+- **Hito 2/3 (documentación y seteo):** H1–H3, H10–H11 alimentan la guía de instalación por escenario.
+- **Contribución upstream:** H2, H3 (y H4–H6) son fixes limpios candidatos a PR al proyecto AgStack/INATrace.

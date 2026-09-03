@@ -1,0 +1,55 @@
+# INATrace — stack base. Se combina con el overlay de cada institución:
+#   docker compose -f deploy/base/docker-compose.yml -f deploy/<institucion>/docker-compose.yml up -d
+name: inatrace
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?falta DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-inatrace}
+      MYSQL_USER: ${DB_USERNAME:-inatrace}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD}
+    volumes: [db_data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD","mysqladmin","ping","-h","127.0.0.1","-uroot","-p${DB_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/dap-rocks/inatrace-backend:latest}
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      DB_URL: jdbc:mysql://db:3306/${DB_NAME:-inatrace}
+      DB_USERNAME: ${DB_USERNAME:-inatrace}
+      DB_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?falta JWT_SIGNING_KEY}
+      SPRING_MAIL_HOST: ${SMTP_HOST:-mail}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-1025}
+      SPRING_MAIL_PROTOCOL: smtp
+      # Fixes de instalación limpia (ver docs/HALLAZGOS-tecnicos.md H1–H3)
+      SPRING_FLYWAY_LOCATIONS: "classpath:com/abelium/inatrace/db/migrations,classpath:/db/migrations"
+      # EUDR / AgStack Asset Registry (opcional)
+      INATRACE_AGSTACK_BASEURL: ${AGSTACK_URL:-}
+      INATRACE_AGSTACK_LOGINBASEURL: ${AGSTACK_URL:-}
+      INATRACE_AGSTACK_EMAIL: ${AGSTACK_USER:-}
+      INATRACE_AGSTACK_PASSWORD: ${AGSTACK_PASSWORD:-}
+    volumes:
+      - files:/app/file_storage
+      - documents:/app/documents
+    restart: unless-stopped
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-ghcr.io/dap-rocks/inatrace-frontend:latest}
+    depends_on: [backend]
+    ports:
+      - "${PUBLIC_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  files:
+  documents:

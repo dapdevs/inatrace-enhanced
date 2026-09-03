@@ -1,0 +1,11 @@
+# Overlay: AGEXPORT — solo lo que difiere del stack base.
+services:
+  frontend:
+    ports:
+      - "${PUBLIC_PORT:-8080}:80"
+    volumes:
+      # Línea gráfica de AGEXPORT (logo, colores). Ver branding/README.md
+      - ./branding:/app/branding:ro
+  backend:
+    environment:
+      INSTITUTION: "AGEXPORT"
