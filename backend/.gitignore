@@ -156,3 +156,7 @@ $RECYCLE.BIN/
 
 # application.properties file
 src/main/resources/application.properties
+
+# Adaptación GIZ (daBio TraDe): este application.properties NO contiene secretos —
+# la clave JWT, la BD y AgStack se leen de variables de entorno. Por eso sí se versiona.
+!src/main/resources/application.properties

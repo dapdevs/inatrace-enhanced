@@ -6,10 +6,11 @@
 *.key
 password.md
 
-# Datos y volúmenes
-data/
-file_storage/
-documents/
+# Datos y volúmenes de ejecución (solo en la raíz del repo, NO paquetes Java con esos nombres)
+/data/
+/file_storage/
+/documents/
+/deploy/*/data/
 
 # Builds
 target/
@@ -25,3 +26,7 @@ Thumbs.db
 .idea/
 .vscode/
 *.log
+
+# El application.properties de este repo NO contiene secretos (todo va por variables
+# de entorno), así que debe versionarse aunque upstream lo ignore.
+!backend/src/main/resources/application.properties
