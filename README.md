@@ -32,10 +32,23 @@ INATrace registra el recorrido del café desde la **parcela georreferenciada** d
 
 ## 🚀 Arranque rápido
 
+La aplicación es **sin estado**: la base de datos es **externa por defecto**. Hay dos caminos.
+
+**A · Producción con base gestionada** *(recomendado: respaldos automáticos y ciclo de vida propio)*
+
 ```bash
-cd deploy/anacafe          # o agexport
-cp .env.example .env       # completar los secretos
-docker compose -f ../base/docker-compose.yml -f docker-compose.yml --env-file .env up -d
+cd deploy/anacafe                     # o agexport
+cp .env.example .env                  # completar secretos y DB_HOST
+docker compose -f ../base/docker-compose.yml \
+               -f docker-compose.yml --env-file .env up -d
+```
+
+**B · Desarrollo u on-premise sin gestor** *(levanta también MySQL)*
+
+```bash
+docker compose -f ../base/docker-compose.yml \
+               -f ../base/docker-compose.local-db.yml \
+               -f docker-compose.yml --env-file .env up -d
 ```
 
 Generar los secretos:
@@ -48,6 +61,9 @@ openssl rand -base64 24    # DB_PASSWORD y DB_ROOT_PASSWORD
 La aplicación queda en `http://<host>:${PUBLIC_PORT}`. El frontend sirve la SPA y hace proxy de
 `/api` al backend **en el mismo origen**, así que basta publicar **un dominio por instancia**
 detrás de un reverse proxy con TLS.
+
+> 💡 **¿Por qué la base afuera?** Para que un redeploy —o un borrado descuidado del stack— no se
+> lleve los datos por delante, y para que los respaldos los gestione quien sabe hacerlo.
 
 ---
 
@@ -127,8 +143,11 @@ Ningún secreto vive en el código: todo entra por variables de entorno.
 | Variable | ¿Obligatoria? | Descripción |
 |----------|:---:|-------------|
 | `JWT_SIGNING_KEY` | ✅ | Clave de firma de los tokens de sesión |
-| `DB_PASSWORD` · `DB_ROOT_PASSWORD` | ✅ | Credenciales de MySQL |
+| `DB_PASSWORD` | ✅ | Contraseña de la base de datos |
+| `DB_HOST` · `DB_PORT` | — | Host de la base. Por defecto `db:3306` (el servicio del overlay local) |
 | `DB_NAME` · `DB_USERNAME` | — | Por defecto `inatrace` |
+| `DB_ROOT_PASSWORD` | solo local | Únicamente con el overlay `local-db`, que crea la instancia |
+| `DB_PARAMS` | — | Parámetros extra de conexión JDBC, p. ej. `?useSSL=true` |
 | `SMTP_HOST` · `SMTP_PORT` | recomendada | Correo saliente |
 | `AGSTACK_URL` · `AGSTACK_USER` · `AGSTACK_PASSWORD` | opcional | Asset Registry: GeoID para EUDR |
 | `MAPBOX_ACCESS_TOKEN` | recomendada | Sin token, los mapas se ven en blanco |
@@ -157,19 +176,21 @@ Pasos en Coolify:
 1. **Registry privado.** Este repositorio es privado, así que sus imágenes en GHCR también lo son.
    Agregá en Coolify una credencial de registry para `ghcr.io` con un **token de GitHub con scope
    `read:packages`**. Sin eso, el `pull` falla con *unauthorized*.
-2. **Crear una aplicación por institución** a partir de `deploy/base/docker-compose.yml` combinado
+2. **Crear la base de datos como recurso de Coolify** (una por institución, nunca compartida) y
+   copiar su host interno a `DB_HOST`. Activar ahí los **respaldos programados**.
+3. **Crear una aplicación por institución** a partir de `deploy/base/docker-compose.yml` combinado
    con el overlay correspondiente, o pegando el compose resultante:
 
    ```bash
    docker compose -f deploy/base/docker-compose.yml \
                   -f deploy/anacafe/docker-compose.yml config
    ```
-3. **Cargar las variables** de `deploy/<institución>/.env.example` en el panel de Coolify —
+4. **Cargar las variables** de `deploy/<institución>/.env.example` en el panel de Coolify —
    nunca subir el `.env` al repositorio.
-4. **Fijar versiones inmutables** (`:1.0.0`, no `:latest`) para que un redeploy no cambie el
+5. **Fijar versiones inmutables** (`:1.0.0`, no `:latest`) para que un redeploy no cambie el
    código sin avisar.
-5. **Persistencia:** conservar los volúmenes `db_data`, `files` y `documents`. El primero es la
-   base de datos; los otros dos guardan los archivos subidos.
+6. **Persistencia:** conservar los volúmenes `files` y `documents` (archivos subidos). La base
+   ya no vive en el stack: la respalda Coolify.
 
 > 💡 Como el frontend hace proxy de `/api` al backend en el mismo origen, **basta con exponer el
 > frontend**. El backend y MySQL pueden quedar sin publicar.
@@ -200,7 +221,7 @@ backend/           API REST · Java 17 · Spring Boot 3.3.3
 frontend/          SPA · Angular 10 · nginx
   branding/        personalización por sabor (anacafe · agexport)
 deploy/
-  base/            stack común: db + backend + frontend
+  base/            stack de aplicación (sin estado) + overlay opcional de MySQL local
   anacafe/         overlay + .env.example + branding
   agexport/        overlay + .env.example + branding
 docs/              hallazgos técnicos, puesta en marcha y notas

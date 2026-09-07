@@ -1,29 +1,23 @@
-# INATrace — stack base. Se combina con el overlay de cada institución:
-#   docker compose -f deploy/base/docker-compose.yml -f deploy/<institucion>/docker-compose.yml up -d
+# INATrace — stack de aplicación (sin estado). La base de datos es EXTERNA por defecto:
+# apuntá DB_HOST a un recurso gestionado (Coolify, RDS, etc.).
+#
+#   Producción con BD gestionada:
+#     docker compose -f deploy/base/docker-compose.yml \
+#                    -f deploy/<institución>/docker-compose.yml --env-file .env up -d
+#
+#   Desarrollo / on-premise (levanta también MySQL):
+#     docker compose -f deploy/base/docker-compose.yml \
+#                    -f deploy/base/docker-compose.local-db.yml \
+#                    -f deploy/<institución>/docker-compose.yml --env-file .env up -d
 name: inatrace
 
 services:
-  db:
-    image: mysql:8.4
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?falta DB_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME:-inatrace}
-      MYSQL_USER: ${DB_USERNAME:-inatrace}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD}
-    volumes: [db_data:/var/lib/mysql]
-    healthcheck:
-      test: ["CMD","mysqladmin","ping","-h","127.0.0.1","-uroot","-p${DB_ROOT_PASSWORD}"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-    restart: unless-stopped
-
   backend:
     image: ${BACKEND_IMAGE:-ghcr.io/dapdevs/inatrace-backend:latest}
-    depends_on:
-      db: {condition: service_healthy}
     environment:
-      DB_URL: jdbc:mysql://db:3306/${DB_NAME:-inatrace}
+      # DB_HOST por defecto "db": el nombre del servicio del overlay local-db.
+      # Con base gestionada, definir DB_HOST con el host que entregue el proveedor.
+      DB_URL: jdbc:mysql://${DB_HOST:-db}:${DB_PORT:-3306}/${DB_NAME:-inatrace}${DB_PARAMS:-}
       DB_USERNAME: ${DB_USERNAME:-inatrace}
       DB_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD}
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?falta JWT_SIGNING_KEY}
@@ -40,16 +34,21 @@ services:
     volumes:
       - files:/app/file_storage
       - documents:/app/documents
+    # Si la base todavía no acepta conexiones, Flyway falla y el proceso termina:
+    # el reinicio automático cubre ese arranque en frío.
     restart: unless-stopped
 
   frontend:
-    image: ${FRONTEND_IMAGE:-ghcr.io/dapdevs/inatrace-frontend:latest}
+    image: ${FRONTEND_IMAGE:?falta FRONTEND_IMAGE}
     depends_on: [backend]
+    environment:
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      MAPBOX_ACCESS_TOKEN: ${MAPBOX_ACCESS_TOKEN:-}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
     ports:
       - "${PUBLIC_PORT:-8080}:80"
     restart: unless-stopped
 
 volumes:
-  db_data:
   files:
   documents:
