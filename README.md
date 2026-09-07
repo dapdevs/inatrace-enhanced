@@ -158,6 +158,40 @@ existen valores por defecto inseguros.
 
 ---
 
+## 📐 Esquema de despliegue recomendado
+
+> **Estandarizá el _artefacto_, no la herramienta.**
+> Lo que este repositorio entrega es un `docker-compose.yml` + `.env` + imágenes con etiqueta
+> inmutable. Eso lo consume **Coolify, Portainer, Docker plano** o, más adelante, Kubernetes.
+> Imponer un panel que el equipo de TI no sabe operar es un riesgo de sostenibilidad: se cae
+> el día que la consultoría termina.
+
+Estos seis puntos son lo que separa un despliegue profesional de uno artesanal. Aplican
+**sin importar qué panel se use**:
+
+| # | Principio | Por qué importa | En este repo |
+|:-:|-----------|-----------------|:------------:|
+| 1 | **Imágenes inmutables desde un registry** | Nunca compilar en el servidor de producción. Lo que se probó es exactamente lo que corre. Usar `:1.0.0` o el tag por SHA, jamás `:latest`. | ✅ GHCR + tags por versión y SHA |
+| 2 | **Secretos por variables de entorno** | Ninguna credencial en el código ni en el repositorio. Rotables sin recompilar. | ✅ Todo por `.env`; el stack no arranca sin `JWT_SIGNING_KEY` ni `DB_PASSWORD` |
+| 3 | **Volúmenes persistentes declarados** | Lo que no está declarado, se pierde en el primer redeploy. | ✅ `files` y `documents` |
+| 4 | **Reverse proxy con TLS y un dominio por instancia** | Cifrado en tránsito y aislamiento entre instituciones. | ✅ Solo se expone el frontend, que proxya `/api` |
+| 5 | **Base de datos fuera del ciclo de vida de la app** | Un redeploy —o un borrado descuidado del stack— no puede llevarse los datos. | ✅ Base externa por defecto (`DB_HOST`) |
+| 6 | **Restauración probada, no solo configurada** | Un respaldo que nunca se restauró **no es un respaldo**. Ejecutarla al menos una vez por trimestre. | ⚠️ Depende de cada institución |
+
+### Qué panel elegir
+
+No hay una respuesta única: depende del equipo que va a **operarlo después**.
+
+| Perfil de la institución | Recomendación | Por qué |
+|--------------------------|---------------|---------|
+| Equipo chico, orientado a desarrollo | **Coolify** | Trae pilas incluidas: TLS automático, respaldos de base gestionados, despliegue desde git |
+| Departamento de TI tradicional, con hosts Docker y necesidad de roles y auditoría | **Portainer** | Control de accesos por equipos y auditoría más fuertes; encaja con su gobernanza |
+| Ya tienen Kubernetes corporativo | Ninguno de los dos | Se les entrega el compose y lo convierten a manifiestos |
+
+En los tres casos **el artefacto es el mismo**, y por eso la elección no compromete el futuro.
+
+---
+
 ## ☁️ Despliegue en Coolify
 
 **Una aplicación por institución.** El backend usa **la misma etiqueta** en ambas; el frontend
