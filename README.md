@@ -245,6 +245,38 @@ Y hay una prueba que lo respalda —`ProducerLookupWiringTest`, que corre en CI�
 *Ese tercer caso es deliberado: es el error que documentamos como hallazgo **H6** en la integración
 de AgStack, donde una excepción silenciada hacía que el GeoID no se generara y nadie se enterara.*
 
+### Catálogo de capas de mapa 🗺️
+
+La regla 1 —*configuración antes que código*— tiene su primer caso construido: las capas
+geoespaciales son **datos**, no desarrollo.
+
+```
+db/entities/codebook/MapLayer            entidad del catálogo
+components/codebook/maplayer/            CRUD siguiendo el patrón de los demás catálogos
+types/MapLayerType                       WMS · ARCGIS_REST · GEOJSON · XYZ
+```
+
+| Ruta | Para qué |
+|------|----------|
+| `GET /api/chain/map-layer/list` | Listado paginado, para la pantalla de administración |
+| `GET /api/chain/map-layer/active` | Solo las capas encendidas, en orden. **Es la que consume el mapa** |
+| `PUT /api/chain/map-layer` | Alta y edición — `SYSTEM_ADMIN` o `REGIONAL_ADMIN` |
+| `DELETE /api/chain/map-layer/{id}` | Baja — solo `SYSTEM_ADMIN` |
+
+> 💡 **Por qué el rol regional también edita.** A diferencia de los otros catálogos, acá el
+> `REGIONAL_ADMIN` sí puede crear y editar. Es el requerimiento D4 de ANACAFÉ: que la institución
+> incorpore fuentes nuevas *sin intervención del desarrollador*. El borrado sigue restringido,
+> para que nadie elimine por error una capa que otros están usando.
+
+El servicio rechaza al guardar lo que el mapa no podría dibujar —un WMS sin nombre de capa, una
+plantilla XYZ sin `{z}`, una opacidad fuera de rango, un código repetido—, respaldado por
+`MapLayerValidationTest`. Si ANACAFÉ va a cargar sus propias fuentes, el error tiene que salir
+en el formulario y no como un mapa en blanco.
+
+La migración de siembra deja un ejemplo funcional de cada protocolo (OpenStreetMap, imágenes
+satelitales de Esri y un WMS de la NASA). Son **ejemplos del mecanismo, no recomendaciones de
+fuentes**: ANACAFÉ los reemplaza por sus capas de deforestación desde la pantalla de administración.
+
 ---
 
 ## 📐 Esquema de despliegue recomendado
