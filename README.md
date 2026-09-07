@@ -1,25 +1,36 @@
-# INATrace — adaptación DAP / GIZ
+<div align="center">
 
-Adaptación de la plataforma de trazabilidad **INATrace** para el proyecto
-**daBio TraDe** (GIZ · G-011317-007), con instancias por institución
-(**ANACAFÉ**, **AGEXPORT**, **FEDECOVERA**).
+# ☕ INATrace · adaptación DAP
 
-> Un solo código, varios **"sabores"**: las diferencias entre instituciones se resuelven con
-> **configuración y overlays**, no con forks del código. Así cada corrección se hace una sola vez.
+**Trazabilidad de café de la finca a la taza, lista para el EUDR.**
+Adaptación de la plataforma INATrace para el proyecto *daBio TraDe* de la GIZ en Guatemala.
 
-## Estructura
+[![Build](https://github.com/dapdevs/inatrace-enhanced/actions/workflows/build.yml/badge.svg)](https://github.com/dapdevs/inatrace-enhanced/actions/workflows/build.yml)
+[![Licencia](https://img.shields.io/badge/licencia-MPL--2.0-brightgreen)](LICENSE)
+[![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)](backend/pom.xml)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.3-6DB33F?logo=springboot&logoColor=white)](backend/pom.xml)
+[![Angular](https://img.shields.io/badge/Angular-10-DD0031?logo=angular&logoColor=white)](frontend/package.json)
+[![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)](deploy/base/docker-compose.yml)
+[![GHCR](https://img.shields.io/badge/imágenes-GHCR-2496ED?logo=docker&logoColor=white)](https://github.com/orgs/dapdevs/packages)
 
-```
-backend/      API REST (Java 17 · Spring Boot) + Dockerfile
-frontend/     SPA (Angular · Nginx) + Dockerfile + nginx.conf
-deploy/
-  base/       stack común (db + backend + frontend)
-  anacafe/    overlay: puerto, branding, .env.example
-  agexport/   overlay: puerto, branding, .env.example
-docs/         hallazgos técnicos, puesta en marcha y notas
-```
+</div>
 
-## Puesta en marcha (por institución)
+---
+
+## ¿Qué es esto?
+
+INATrace registra el recorrido del café desde la **parcela georreferenciada** del productor hasta el
+**lote de exportación**, generando la evidencia que exige el reglamento europeo de deforestación
+(**EUDR**). Este repositorio contiene la adaptación para tres instituciones guatemaltecas —
+**ANACAFÉ**, **AGEXPORT** y **FEDECOVERA** — más el despliegue reproducible de cada instancia.
+
+> 🔑 **La idea que sostiene todo:** *un solo código, varios sabores.*
+> Las diferencias entre instituciones se resuelven con **configuración**, no con copias del código.
+> Así cada corrección se hace **una vez** y beneficia a todas.
+
+---
+
+## 🚀 Arranque rápido
 
 ```bash
 cd deploy/anacafe          # o agexport
@@ -35,64 +46,190 @@ openssl rand -base64 24    # DB_PASSWORD y DB_ROOT_PASSWORD
 ```
 
 La aplicación queda en `http://<host>:${PUBLIC_PORT}`. El frontend sirve la SPA y hace proxy de
-`/api` al backend en el mismo origen, así que **basta con publicar un dominio** por instancia
-(detrás de un reverse proxy con TLS).
+`/api` al backend **en el mismo origen**, así que basta publicar **un dominio por instancia**
+detrás de un reverse proxy con TLS.
 
-## Imágenes (GHCR)
+---
 
-Cada push a `main` y cada tag `v*` publica en GitHub Container Registry:
+## 🧩 Arquitectura del despliegue
+
+```mermaid
+flowchart LR
+    subgraph GH["GitHub Actions"]
+      BE["🏗️ build backend"]
+      FE["🏗️ build frontend<br/>(por sabor)"]
+    end
+    subgraph REG["GHCR"]
+      IB["inatrace-backend<br/><b>una imagen</b>"]
+      IF["inatrace-frontend<br/><b>-anacafe · -agexport</b>"]
+    end
+    subgraph A["Instancia ANACAFÉ"]
+      A1["frontend :latest-anacafe"] --> A2["backend"] --> A3[("MySQL")]
+    end
+    subgraph B["Instancia AGEXPORT"]
+      B1["frontend :latest-agexport"] --> B2["backend"] --> B3[("MySQL")]
+    end
+    BE --> IB
+    FE --> IF
+    IB -.pull.-> A2
+    IB -.pull.-> B2
+    IF -.pull.-> A1
+    IF -.pull.-> B1
+```
+
+Cada instancia tiene **su propia base de datos, su dominio y sus secretos**. Nada de una
+institución vive dentro de la imagen de otra.
+
+---
+
+## 📦 Imágenes publicadas
 
 | Imagen | Sabores | Por qué |
 |--------|---------|---------|
-| `ghcr.io/<owner>/inatrace-backend` | **uno solo** | Toda su configuración (BD, JWT, SMTP, AgStack) se inyecta por variables de entorno en runtime: no hay nada que diferenciar por institución. |
-| `ghcr.io/<owner>/inatrace-frontend` | `-anacafe`, `-agexport` | En Angular 10 los colores del tema **se compilan** (no hay CSS custom properties), así que la marca se aplica en build. |
+| `ghcr.io/dapdevs/inatrace-backend` | **una sola** | Toda su configuración (BD, JWT, SMTP, AgStack) entra por **variables de entorno en runtime**. No hay nada que diferenciar por institución. |
+| `ghcr.io/dapdevs/inatrace-frontend` | `-anacafe` · `-agexport` | En Angular 10 los colores del tema **se compilan** (no hay CSS custom properties), así que la marca se aplica en *build*. |
 
-Ejemplo de etiquetas: `inatrace-frontend:latest-anacafe`, `inatrace-frontend:1.2.0-agexport`.
+```
+ghcr.io/dapdevs/inatrace-backend:1.0.0
+ghcr.io/dapdevs/inatrace-frontend:1.0.0-anacafe
+ghcr.io/dapdevs/inatrace-frontend:1.0.0-agexport
+```
 
-### Cómo se personaliza un sabor
+> ⚠️ En producción **fijá una versión inmutable** (`:1.0.0` o el tag por SHA). Nunca `:latest`:
+> se mueve bajo tus pies y rompe la reproducibilidad.
 
-Lo que se coloque en `frontend/branding/<sabor>/src/` **sobrescribe** `frontend/src/` antes de
-compilar (colores en `_variables.scss`, `theme.service.ts`, logos en `assets/`). Sin
-personalización, el sabor compila con el tema por defecto de INATrace. Ver el README de cada
-carpeta de sabor.
+---
 
-La configuración **funcional** (URLs, `MAPBOX_ACCESS_TOKEN`, `GOOGLE_MAPS_API_KEY`, rutas de
-subida) sí es de runtime: se resuelve al arrancar el contenedor mediante `env.js`, sin recompilar.
+## 🎨 Personalizar un sabor
 
-En producción **fijá una versión inmutable** (`:1.2.0` o el tag por SHA), nunca `:latest`.
-Las instituciones solo hacen `docker compose pull && docker compose up -d`.
+Lo que se coloque en `frontend/branding/<sabor>/src/` **sobrescribe** `frontend/src/` justo antes
+de compilar:
 
-## Configuración
+| Archivo | Qué controla |
+|---------|--------------|
+| `src/_variables.scss` | Colores del tema (`$theme-primary`, `$theme-secondary`, `$secondary`…) |
+| `src/app/shared-services/theme.service.ts` | Los mismos colores para gráficos y elementos dinámicos |
+| `src/assets/…` | Logo, favicon e imágenes institucionales |
 
-Todos los secretos y parámetros se leen de **variables de entorno** (nada horneado en el código):
+Sin personalización, el sabor compila con el tema por defecto de INATrace. Detalles en el README
+de cada carpeta de sabor.
 
-| Variable | Obligatoria | Descripción |
-|----------|-------------|-------------|
-| `JWT_SIGNING_KEY` | sí | Clave de firma de los tokens |
-| `DB_PASSWORD`, `DB_ROOT_PASSWORD` | sí | Credenciales de MySQL |
-| `DB_NAME`, `DB_USERNAME` | no | Por defecto `inatrace` |
-| `SMTP_HOST`, `SMTP_PORT` | recomendada | Correo saliente |
-| `AGSTACK_URL`, `AGSTACK_USER`, `AGSTACK_PASSWORD` | opcional | Asset Registry (GeoID / EUDR) |
-| `PUBLIC_PORT` | no | Puerto publicado (por defecto 8080) |
+**En cambio, la configuración funcional sí es de runtime** — se resuelve al arrancar el contenedor
+mediante `env.js`, **sin recompilar**: `APP_BASE_URL`, `QR_CODE_BASE_PATH`, `MAPBOX_ACCESS_TOKEN`,
+`GOOGLE_MAPS_API_KEY` y las rutas de subida de archivos.
 
-## Instalación limpia
+---
 
-Sobre una base de datos nueva, el arranque requiere tres correcciones **ya incluidas** en este
-repositorio (detalle en [`docs/HALLAZGOS-tecnicos.md`](docs/HALLAZGOS-tecnicos.md)):
+## ⚙️ Configuración
 
-1. Proveer el servidor de correo (bean `JavaMailSender`) aunque el envío esté deshabilitado.
-2. Migraciones SQL `V2023_*` neutralizadas — hacían `DROP` de columnas ya inexistentes.
-3. `JpaMigrationResolver` corregido para que se siembren los datos base (países, unidades, tipos).
+Ningún secreto vive en el código: todo entra por variables de entorno.
 
-Verificación de éxito: la API responde en `/swagger-ui`, el login funciona y la base contiene los
-249 países sembrados.
+| Variable | ¿Obligatoria? | Descripción |
+|----------|:---:|-------------|
+| `JWT_SIGNING_KEY` | ✅ | Clave de firma de los tokens de sesión |
+| `DB_PASSWORD` · `DB_ROOT_PASSWORD` | ✅ | Credenciales de MySQL |
+| `DB_NAME` · `DB_USERNAME` | — | Por defecto `inatrace` |
+| `SMTP_HOST` · `SMTP_PORT` | recomendada | Correo saliente |
+| `AGSTACK_URL` · `AGSTACK_USER` · `AGSTACK_PASSWORD` | opcional | Asset Registry: GeoID para EUDR |
+| `MAPBOX_ACCESS_TOKEN` | recomendada | Sin token, los mapas se ven en blanco |
+| `PUBLIC_PORT` | — | Puerto publicado (por defecto `8080`) |
 
-## Branding por institución
+El stack **se niega a arrancar** si falta `JWT_SIGNING_KEY` o `DB_PASSWORD`. Es a propósito: no
+existen valores por defecto inseguros.
 
-Cada overlay monta `deploy/<institucion>/branding/` en el frontend (logo, favicon, colores).
-No requiere reconstruir la imagen.
+---
 
-## Licencia
+## ☁️ Despliegue en Coolify
 
-INATrace es software libre bajo **MPL-2.0**. Ver [`NOTICE.md`](NOTICE.md) para la procedencia
-upstream, los cambios aplicados y las condiciones de propiedad intelectual del contrato.
+**Una aplicación por institución.** El backend usa **la misma etiqueta** en ambas; el frontend
+usa **una etiqueta distinta** por sabor:
+
+| | Instancia ANACAFÉ | Instancia AGEXPORT |
+|---|---|---|
+| Backend | `inatrace-backend:1.0.0` | `inatrace-backend:1.0.0` ← *la misma* |
+| Frontend | `inatrace-frontend:1.0.0-anacafe` | `inatrace-frontend:1.0.0-agexport` ← *distinta* |
+| Base de datos | propia | propia |
+| Dominio | propio | propio |
+| Variables | propias | propias |
+
+Pasos en Coolify:
+
+1. **Registry privado.** Este repositorio es privado, así que sus imágenes en GHCR también lo son.
+   Agregá en Coolify una credencial de registry para `ghcr.io` con un **token de GitHub con scope
+   `read:packages`**. Sin eso, el `pull` falla con *unauthorized*.
+2. **Crear una aplicación por institución** a partir de `deploy/base/docker-compose.yml` combinado
+   con el overlay correspondiente, o pegando el compose resultante:
+
+   ```bash
+   docker compose -f deploy/base/docker-compose.yml \
+                  -f deploy/anacafe/docker-compose.yml config
+   ```
+3. **Cargar las variables** de `deploy/<institución>/.env.example` en el panel de Coolify —
+   nunca subir el `.env` al repositorio.
+4. **Fijar versiones inmutables** (`:1.0.0`, no `:latest`) para que un redeploy no cambie el
+   código sin avisar.
+5. **Persistencia:** conservar los volúmenes `db_data`, `files` y `documents`. El primero es la
+   base de datos; los otros dos guardan los archivos subidos.
+
+> 💡 Como el frontend hace proxy de `/api` al backend en el mismo origen, **basta con exponer el
+> frontend**. El backend y MySQL pueden quedar sin publicar.
+
+---
+
+## 🩹 Correcciones para instalación limpia
+
+Sobre una base de datos nueva, INATrace no arranca sin estos tres ajustes, **ya incluidos** aquí:
+
+| # | Problema | Solución |
+|:-:|----------|----------|
+| 1 | Falta el bean `JavaMailSender` y el contexto no levanta | Proveer host SMTP aunque el envío esté deshabilitado |
+| 2 | 20 migraciones `V2023_*` hacen `DROP` de columnas que ya no existen y **bloquean todo arranque** | Neutralizadas conservando su número de versión |
+| 3 | `JpaMigrationResolver` ignora la *location* real y **no siembra los datos base** | Corregido con `.locations(location.getDescriptor())` |
+
+✅ **Verificación:** la API responde en `/swagger-ui`, el login funciona y la base trae los
+**249 países** sembrados.
+
+El análisis completo está en [`docs/HALLAZGOS-tecnicos.md`](docs/HALLAZGOS-tecnicos.md).
+
+---
+
+## 🗂️ Estructura
+
+```
+backend/           API REST · Java 17 · Spring Boot 3.3.3
+frontend/          SPA · Angular 10 · nginx
+  branding/        personalización por sabor (anacafe · agexport)
+deploy/
+  base/            stack común: db + backend + frontend
+  anacafe/         overlay + .env.example + branding
+  agexport/        overlay + .env.example + branding
+docs/              hallazgos técnicos, puesta en marcha y notas
+```
+
+---
+
+## 🛠️ Stack
+
+| Componente | Tecnología |
+|-----------|-----------|
+| Backend | Java 17 · Spring Boot 3.3.3 · Flyway · MySQL 8.4 |
+| Frontend | Angular 10 · TypeScript 3.9 · SCSS · nginx |
+| Móvil *(upstream)* | React Native 0.79 · Expo 53 |
+| Geoespacial | AgStack Asset Registry (GeoID) · MapBox |
+| Entrega | Docker · GitHub Actions · GHCR |
+
+> ℹ️ El frontend corre sobre **Angular 10 / Node 14**, ambos fuera de soporte. Funciona y se
+> compila de forma aislada en contenedor, pero conviene planificar su actualización como una
+> iniciativa aparte.
+
+---
+
+## 📄 Licencia y procedencia
+
+INATrace es software libre bajo **MPL-2.0**. Este repositorio adapta los repos de
+[agstack](https://github.com/agstack), conservando licencia y avisos de atribución.
+
+👉 [`NOTICE.md`](NOTICE.md) detalla el origen upstream, **cada cambio aplicado** y las condiciones
+de propiedad intelectual del contrato con la GIZ.
+
+<div align="center"><sub>Proyecto daBio TraDe · G-011317-007 · GIZ</sub></div>
