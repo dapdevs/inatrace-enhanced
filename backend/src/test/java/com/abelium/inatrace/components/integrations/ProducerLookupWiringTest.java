@@ -53,6 +53,9 @@ class ProducerLookupWiringTest {
 				.run(context -> assertThat(context)
 						.hasFailed()
 						.getFailure()
-						.hasMessageContaining("baseURL"));
+						// Spring envuelve el error en un BeanCreationException, así que el
+						// mensaje original vive en la causa: se busca en toda la traza.
+						.hasStackTraceContaining("baseURL")
+						.hasRootCauseInstanceOf(IllegalStateException.class));
 	}
 }
