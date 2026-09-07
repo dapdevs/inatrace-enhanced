@@ -10,6 +10,21 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  # Ejecuta la prueba del patrón de integraciones. La imagen se construye con -DskipTests
+  # para que el build sea rápido, así que sin este job la garantía sería decorativa.
+  test-integraciones:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: maven
+      - name: El núcleo arranca con las integraciones apagadas
+        working-directory: ./backend
+        run: mvn -B -Dtest=ProducerLookupWiringTest -DfailIfNoTests=false test
+
   # El backend es UNA sola imagen para todas las instituciones: toda su configuración
   # (BD, JWT, SMTP, AgStack) se inyecta por variables de entorno en tiempo de ejecución.
   backend:

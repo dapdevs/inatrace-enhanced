@@ -1,9 +1,10 @@
 <div align="center">
 
-# ☕ INATrace · adaptación DAP
+# 🌱 INATrace · adaptación DAP
 
-**Trazabilidad de café de la finca a la taza, lista para el EUDR.**
+**Trazabilidad agrícola de la finca al mercado, lista para el EUDR.**
 Adaptación de la plataforma INATrace para el proyecto *daBio TraDe* de la GIZ en Guatemala.
+Café, cacao y las cadenas de valor que hagan falta.
 
 [![Build](https://github.com/dapdevs/inatrace-enhanced/actions/workflows/build.yml/badge.svg)](https://github.com/dapdevs/inatrace-enhanced/actions/workflows/build.yml)
 [![Licencia](https://img.shields.io/badge/licencia-MPL--2.0-brightgreen)](LICENSE)
@@ -19,10 +20,27 @@ Adaptación de la plataforma INATrace para el proyecto *daBio TraDe* de la GIZ e
 
 ## ¿Qué es esto?
 
-INATrace registra el recorrido del café desde la **parcela georreferenciada** del productor hasta el
-**lote de exportación**, generando la evidencia que exige el reglamento europeo de deforestación
-(**EUDR**). Este repositorio contiene la adaptación para tres instituciones guatemaltecas —
-**ANACAFÉ**, **AGEXPORT** y **FEDECOVERA** — más el despliegue reproducible de cada instancia.
+INATrace registra el recorrido de un producto agrícola desde la **parcela georreferenciada** del
+productor hasta el **lote de exportación**, generando la evidencia que exige el reglamento europeo
+de deforestación (**EUDR**). Este repositorio contiene la adaptación para tres instituciones
+guatemaltecas — **ANACAFÉ**, **AGEXPORT** y **FEDECOVERA** — más el despliegue reproducible de
+cada instancia.
+
+### 🌾 No es solo café
+
+INATrace es **multi-cultivo por diseño**. Un cultivo no es código: es un **tipo de producto** con
+su **cadena de valor**, sus semi-productos, sus unidades y sus pasos de proceso — todo configurable
+desde la propia aplicación.
+
+| | |
+|---|---|
+| ☕ **Café** | Cereza → pergamino → oro. Es la cadena que estamos modelando primero. |
+| 🍫 **Cacao** | Baba → fermentado → seco. Se agrega como otra cadena de valor. |
+| 🌴 **Palma, caña, otros** | El programa daBio TraDe cubre cuatro cadenas; el modelo no las limita. |
+
+Agregar cacao **no requiere otra instancia, ni otra rama, ni tocar el código**: se define una
+cadena de valor nueva. Por eso el objetivo de *«que sirva más allá del café»* ya está cubierto por
+la arquitectura, no es un desarrollo pendiente.
 
 > 🔑 **La idea que sostiene todo:** *un solo código, varios sabores.*
 > Las diferencias entre instituciones se resuelven con **configuración**, no con copias del código.
@@ -155,6 +173,77 @@ Ningún secreto vive en el código: todo entra por variables de entorno.
 
 El stack **se niega a arrancar** si falta `JWT_SIGNING_KEY` o `DB_PASSWORD`. Es a propósito: no
 existen valores por defecto inseguros.
+
+---
+
+## 🧱 Un backend, varias instituciones
+
+> **Para quien vaya a programar acá: este es el patrón que hay que seguir.**
+
+Hay **una sola imagen de backend** para todas las instituciones. Cuando una necesita algo que las
+demás no —integrarse con Coffee Search, con ArcGIS, con lo que venga—, **no se abre una rama ni un
+repositorio**: el código viaja apagado en la misma imagen y la instancia que lo necesita lo enciende.
+
+### Las tres herramientas, en orden de preferencia
+
+**1 · Configuración antes que código.** Si algo se puede resolver con datos, no se programa.
+Unidades, factores de conversión, sellos, capas de mapas: todo eso son **catálogos**, y la
+institución los gestiona sin depender de un desarrollador.
+
+**2 · Un puerto con varias implementaciones.** El núcleo depende de una interfaz, nunca de una
+integración concreta:
+
+```java
+public interface ProducerLookup {                 // el núcleo solo conoce esto
+    Optional<ApiExternalProducer> findByAffiliateCode(String code);
+}
+```
+
+**3 · La implementación se elige por bandera**, y Spring ni siquiera crea el bean si está apagada:
+
+```java
+@Service
+@ConditionalOnProperty(name = "INATrace.integrations.coffeeSearch.enabled", havingValue = "true")
+public class CoffeeSearchProducerLookup implements ProducerLookup { … }
+```
+
+```bash
+# solo en el .env de ANACAFÉ
+INATRACE_INTEGRATIONS_COFFEESEARCH_ENABLED=true
+INATRACE_INTEGRATIONS_COFFEESEARCH_BASE_URL=https://…
+```
+
+Para AGEXPORT esa clase existe en la imagen, pero **nunca se instancia**. No cuesta nada.
+
+### Reglas de la casa
+
+| ✅ Hacé | ❌ No hagas |
+|---------|-------------|
+| Poné cada integración en su propio paquete (`components/coffeesearch/`) | Salpicar `if (institucion == …)` por el núcleo |
+| Migraciones **solo aditivas**: tablas nuevas, columnas *nullable* | Esquemas distintos por institución |
+| Fallá **ruidosamente** al arrancar si una integración está encendida y mal configurada | Quedarte en silencio devolviendo vacío |
+| Dejá siempre una implementación por defecto que no haga nada | Asumir que la integración siempre está activa |
+
+> ⚠️ **Las migraciones son el punto delicado.** Corren en **todas** las instancias, así que una
+> tabla que pida ANACAFÉ también se crea en AGEXPORT. Mientras sean aditivas, es inofensivo —una
+> tabla sin usar no molesta a nadie—. Esquemas divergentes, en cambio, son prácticamente
+> irreversibles.
+
+### El molde ya está puesto
+
+```
+components/integrations/     ProducerLookup (puerto) · NoopProducerLookup (por defecto)
+components/coffeesearch/     CoffeeSearchProducerLookup (bajo bandera)
+```
+
+Y hay una prueba que lo respalda —`ProducerLookupWiringTest`, que corre en CI— verificando que:
+
+1. sin banderas, el núcleo arranca con la implementación por defecto;
+2. con la bandera encendida, queda **solo** la integración, sin duplicados;
+3. encendida pero sin configurar, **falla al arrancar** en vez de callar.
+
+*Ese tercer caso es deliberado: es el error que documentamos como hallazgo **H6** en la integración
+de AgStack, donde una excepción silenciada hacía que el GeoID no se generara y nadie se enterara.*
 
 ---
 
