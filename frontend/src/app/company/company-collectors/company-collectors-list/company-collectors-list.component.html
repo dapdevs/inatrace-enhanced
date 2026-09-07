@@ -52,28 +52,28 @@
 
                         <ng-container *ngIf="showRwanda">
                             <td [attr.data-label]="sortOptions[4].name">
-                                <span>{{ collector.location.address.village }}</span>
+                                <span>{{ collector.location?.address?.village }}</span>
                             </td>
                             <td [attr.data-label]="sortOptions[5].name">
-                                <span>{{ collector.location.address.cell }}</span>
+                                <span>{{ collector.location?.address?.cell }}</span>
                             </td>
                         </ng-container>
 
                         <ng-container *ngIf="showHonduras">
                             <td [attr.data-label]="sortOptions[4].name">
-                                <span>{{ collector.location.address.hondurasMunicipality }}</span>
+                                <span>{{ collector.location?.address?.hondurasMunicipality }}</span>
                             </td>
                             <td [attr.data-label]="sortOptions[5].name">
-                                <span>{{ collector.location.address.hondurasVillage }}</span>
+                                <span>{{ collector.location?.address?.hondurasVillage }}</span>
                             </td>
                         </ng-container>
 
                         <ng-container *ngIf="!showRwanda && !showHonduras">
                             <td [attr.data-label]="sortOptions[4].name">
-                                <span>{{ collector.location.address.city }}</span>
+                                <span>{{ collector.location?.address?.city }}</span>
                             </td>
                             <td [attr.data-label]="sortOptions[5].name">
-                                <span>{{ collector.location.address.state }}</span>
+                                <span>{{ collector.location?.address?.state }}</span>
                             </td>
                         </ng-container>
 

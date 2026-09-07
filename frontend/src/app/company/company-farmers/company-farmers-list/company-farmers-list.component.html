@@ -79,28 +79,28 @@
 
                         <ng-container *ngIf="showRwanda">
                             <td [attr.data-label]="sortOptions[4].name">
-                                <span>{{ farmer.location.address.village }}</span>
+                                <span>{{ farmer.location?.address?.village }}</span>
                             </td>
                             <td [attr.data-label]="sortOptions[5].name">
-                                <span>{{ farmer.location.address.cell }}</span>
+                                <span>{{ farmer.location?.address?.cell }}</span>
                             </td>
                         </ng-container>
 
                         <ng-container *ngIf="showHonduras">
                             <td [attr.data-label]="sortOptions[4].name">
-                                <span>{{ farmer.location.address.hondurasMunicipality }}</span>
+                                <span>{{ farmer.location?.address?.hondurasMunicipality }}</span>
                             </td>
                             <td [attr.data-label]="sortOptions[5].name">
-                                <span>{{ farmer.location.address.hondurasVillage }}</span>
+                                <span>{{ farmer.location?.address?.hondurasVillage }}</span>
                             </td>
                         </ng-container>
 
                         <ng-container *ngIf="!showRwanda && !showHonduras">
                             <td [attr.data-label]="sortOptions[4].name">
-                                <span>{{ farmer.location.address.city }}</span>
+                                <span>{{ farmer.location?.address?.city }}</span>
                             </td>
                             <td [attr.data-label]="sortOptions[5].name">
-                                <span>{{ farmer.location.address.state }}</span>
+                                <span>{{ farmer.location?.address?.state }}</span>
                             </td>
                         </ng-container>
 

@@ -19,7 +19,7 @@
 | H6 | Integración AgStack: **falla silenciosa** y **deshabilitada por defecto** | Backend / AgStack | 🔴 | Reportado (Hito 6) |
 | H7 | Sin registro por lote de GeoID en import masivo de farmers | Backend / AgStack | 🔴 | Reportado (Hito 6) |
 | H8 | Repo de blockchain incompleto (falta el compose de la red principal) | Blockchain | 🟠 | Reportado |
-| H9 | Lista de farmers en el frontend muestra filas en blanco (data/API correctos) | Frontend | 🟡 | Reportado |
+| H9 | Lista de farmers en el frontend muestra filas en blanco (data/API correctos) | Frontend | 🟡 | **Corregido** |
 | H10 | Frontend en Angular 10 / Node 14 (EOL, sin parches de seguridad) | Frontend | 🟠 | Reportado |
 | H11 | Discrepancia de versión de MySQL (README 8.4.6 vs ci 8.0.26) | Infra | 🟡 | Reportado |
 
@@ -78,9 +78,20 @@ de la red principal** que menciona el README (solo hay `base.yaml` sin usar y un
 sin tag). No es desplegable directamente. *(Ver `NOTAS-FASE5-blockchain.md`.)* Es **opcional** (el backend no
 depende del blockchain).
 
-### H9 — Lista de farmers muestra filas en blanco 🟡
-El frontend muestra "5/5" pero solo una fila con datos; **la BD y el API devuelven los 5 correctamente**
-(verificado). Es un problema de **render** (Angular 10). A reproducir con devtools; posible hard-refresh.
+### H9 — Lista de farmers muestra filas en blanco 🟡 *(corregido)*
+El frontend muestra "5/5" pero solo la primera fila con datos; **la BD y el API devuelven los 5
+correctamente** (verificado).
+
+**Causa raíz:** la plantilla accedía a `farmer.location.address.city` **sin navegación segura**.
+Cuando un productor no tiene dirección registrada, el API devuelve `location: {}` sin `address`,
+de modo que la expresión lanza `TypeError` durante el *change detection* y Angular **aborta el
+render de las filas siguientes**. Por eso la primera fila sí aparecía y el resto quedaba vacío.
+
+**Solución aplicada:** navegación segura (`farmer.location?.address?.city`) en las seis columnas.
+El mismo patrón estaba en la **lista de acopiadores** y en el **importador de productores**:
+13 accesos corregidos en total.
+
+**Upstream:** es un fix limpio y de una línea por columna; buen candidato a PR.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
