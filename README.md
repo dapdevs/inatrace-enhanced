@@ -40,10 +40,24 @@ La aplicación queda en `http://<host>:${PUBLIC_PORT}`. El frontend sirve la SPA
 
 ## Imágenes (GHCR)
 
-Cada push a `main` y cada tag `v*` construye y publica en GitHub Container Registry:
+Cada push a `main` y cada tag `v*` publica en GitHub Container Registry:
 
-- `ghcr.io/<owner>/inatrace-backend`
-- `ghcr.io/<owner>/inatrace-frontend`
+| Imagen | Sabores | Por qué |
+|--------|---------|---------|
+| `ghcr.io/<owner>/inatrace-backend` | **uno solo** | Toda su configuración (BD, JWT, SMTP, AgStack) se inyecta por variables de entorno en runtime: no hay nada que diferenciar por institución. |
+| `ghcr.io/<owner>/inatrace-frontend` | `-anacafe`, `-agexport` | En Angular 10 los colores del tema **se compilan** (no hay CSS custom properties), así que la marca se aplica en build. |
+
+Ejemplo de etiquetas: `inatrace-frontend:latest-anacafe`, `inatrace-frontend:1.2.0-agexport`.
+
+### Cómo se personaliza un sabor
+
+Lo que se coloque en `frontend/branding/<sabor>/src/` **sobrescribe** `frontend/src/` antes de
+compilar (colores en `_variables.scss`, `theme.service.ts`, logos en `assets/`). Sin
+personalización, el sabor compila con el tema por defecto de INATrace. Ver el README de cada
+carpeta de sabor.
+
+La configuración **funcional** (URLs, `MAPBOX_ACCESS_TOKEN`, `GOOGLE_MAPS_API_KEY`, rutas de
+subida) sí es de runtime: se resuelve al arrancar el contenedor mediante `env.js`, sin recompilar.
 
 En producción **fijá una versión inmutable** (`:1.2.0` o el tag por SHA), nunca `:latest`.
 Las instituciones solo hacen `docker compose pull && docker compose up -d`.
