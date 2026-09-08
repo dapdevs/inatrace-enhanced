@@ -1,6 +1,9 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { GenericEditableItemComponent } from 'src/app/shared/generic-editable-item/generic-editable-item.component';
+import { CertificationTypeService } from '../../shared-services/certification-type.service';
+import { EnumSifrant } from '../../shared-services/enum-sifrant';
+import { take } from 'rxjs/operators';
 import { GlobalEventManagerService } from 'src/app/core/global-event-manager.service';
 import { defaultEmptyObject, generateFormFromMetadata } from 'src/shared/utils';
 import { ApiCertification } from 'src/api/model/apiCertification';
@@ -10,13 +13,6 @@ import { FileSaverService } from 'ngx-filesaver';
 import { CommonControllerService } from 'src/api/api/commonController.service';
 import { ApiDocument } from 'src/api/model/apiDocument';
 import { ApiCertificationValidationScheme } from 'src/app/m-product/product-label/validation';
-
-enum CertificationTypes {
-  EU_ORGANIC = 'EU_ORGANIC',
-  RAINFOREST_ALLIANCE = 'RAINFOREST_ALLIANCE',
-  CARBON_NEUTRAL = 'CARBON_NEUTRAL',
-  FAIRTRADE = 'FAIRTRADE'
-}
 
 @Component({
   selector: 'app-certification-and-standard-item',
@@ -29,12 +25,22 @@ export class CertificationAndStandardItemComponent extends GenericEditableItemCo
     protected globalEventsManager: GlobalEventManagerService,
     protected router: Router,
     private fileSaverService: FileSaverService,
-    private commonController: CommonControllerService
+    private commonController: CommonControllerService,
+    private certificationTypeService: CertificationTypeService
   ) {
     super(globalEventsManager);
+
+    this.certificationTypeService.getAsChoices().pipe(take(1)).subscribe(choices => {
+      this.certificationTypesCodebook = EnumSifrant.fromObject(choices);
+    });
   }
 
-  certificationTypes = CertificationTypes;
+  /**
+   * Sellos disponibles, leídos del catálogo. Antes eran cuatro valores escritos acá mismo,
+   * de modo que añadir una denominación de origen exigía tocar código y desplegar.
+   * Arranca vacío y se llena al recibir el catálogo.
+   */
+  certificationTypesCodebook: EnumSifrant = EnumSifrant.fromObject({});
 
   @Input()
   readOnly = false;

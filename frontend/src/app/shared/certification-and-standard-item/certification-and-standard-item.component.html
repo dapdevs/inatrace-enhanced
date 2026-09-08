@@ -81,7 +81,7 @@
         <single-choice label="Type"
           i18n-label="@@certAndStdItems.textinput.type.label"
           [formControlInput]="form.get('type')"
-          [enumChoices]="certificationTypes"
+          [codebookService]="certificationTypesCodebook"
           [isInvalidChoice]="submitted && form.get('type').invalid">
           <ng-container *ngIf="submitted">
             <div *ngIf="form.get('type').errors as errors" class="sc-invalid-feedback">
