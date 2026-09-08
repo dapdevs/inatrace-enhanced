@@ -7,6 +7,7 @@ import com.abelium.inatrace.components.common.mappers.ActivityProofMapper;
 import com.abelium.inatrace.components.company.mappers.CompanyCustomerMapper;
 import com.abelium.inatrace.components.company.mappers.CompanyMapper;
 import com.abelium.inatrace.components.company.mappers.UserCustomerMapper;
+import com.abelium.inatrace.components.stockorder.api.ApiStockOrderPlot;
 import com.abelium.inatrace.components.facility.FacilityMapper;
 import com.abelium.inatrace.components.payment.PaymentMapper;
 import com.abelium.inatrace.components.processingorder.mappers.ProcessingOrderMapper;
@@ -19,6 +20,9 @@ import com.abelium.inatrace.db.entities.stockorder.StockOrder;
 import com.abelium.inatrace.types.Language;
 import org.apache.commons.lang3.BooleanUtils;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Collectors;
 
 public class StockOrderMapper {
@@ -61,7 +65,34 @@ public class StockOrderMapper {
         apiStockOrder.setRepresentativeOfProducerUserCustomer(
                 UserCustomerMapper.toApiUserCustomerBase(entity.getRepresentativeOfProducerUserCustomer()));
 
+        // Parcelas de origen
+        apiStockOrder.setPlots(toApiStockOrderPlots(entity));
+
         return apiStockOrder;
+    }
+
+    /**
+     * Parcelas de origen del lote, en orden estable por nombre para que la lista no baile
+     * entre peticiones.
+     */
+    public static List<ApiStockOrderPlot> toApiStockOrderPlots(StockOrder entity) {
+
+        if (entity.getPlots() == null || entity.getPlots().isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        return entity.getPlots().stream()
+                .map(plot -> {
+                    ApiStockOrderPlot apiPlot = new ApiStockOrderPlot();
+                    apiPlot.setId(plot.getId());
+                    apiPlot.setPlotName(plot.getPlotName());
+                    apiPlot.setGeoId(plot.getGeoId());
+                    apiPlot.setExternalId(plot.getExternalId());
+                    return apiPlot;
+                })
+                .sorted(Comparator.comparing(ApiStockOrderPlot::getPlotName,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
     }
 
     public static ApiStockOrder toApiStockOrder(StockOrder entity, Long userId, Language language) {
@@ -88,6 +119,10 @@ public class StockOrderMapper {
                 UserCustomerMapper.toApiUserCustomer(entity.getRepresentativeOfProducerUserCustomer()));
         apiStockOrder.setProducerUserCustomer(
                 UserCustomerMapper.toApiUserCustomer(entity.getProducerUserCustomer()));
+
+        // Parcelas de origen. Va también acá y no solo en la variante base porque este
+        // método construye su propia respuesta en vez de reutilizarla.
+        apiStockOrder.setPlots(toApiStockOrderPlots(entity));
 
         // Map the activity proofs
         if (!entity.getActivityProofs().isEmpty()) {

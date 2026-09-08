@@ -18,6 +18,12 @@ export function ApiStockOrderValidationScheme(orderType: StockOrderType) {
       representativeOfProducerUserCustomer: {
         validators: []
       },
+      // Control plano en vez de FormArray: el origen se fija de una vez con la lista
+      // completa de parcelas elegidas, no elemento por elemento.
+      plots: {
+        validators: [],
+        forceFormControl: true
+      },
       totalQuantity: {
         validators: []
       },

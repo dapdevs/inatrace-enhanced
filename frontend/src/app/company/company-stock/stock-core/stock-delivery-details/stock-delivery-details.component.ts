@@ -11,6 +11,7 @@ import { ApiFacility } from '../../../../../api/model/apiFacility';
 import { ApiSemiProduct } from '../../../../../api/model/apiSemiProduct';
 import { CodebookTranslations } from '../../../../shared-services/codebook-translations';
 import { CompanyControllerService } from '../../../../../api/api/companyController.service';
+import { ApiPlot } from '../../../../../api/model/apiPlot';
 import { ApiUserCustomer } from '../../../../../api/model/apiUserCustomer';
 import { ApiStockOrder } from '../../../../../api/model/apiStockOrder';
 import {dateISOString, defaultEmptyObject, generateFormFromMetadata} from '../../../../../shared/utils';
@@ -55,6 +56,9 @@ export class StockDeliveryDetailsComponent implements OnInit, OnDestroy {
   searchFarmers = new FormControl(null, Validators.required);
   searchCollectors = new FormControl(null);
   farmersCodebook: CompanyUserCustomersByRoleService;
+
+  /** Parcelas del productor seleccionado, para declarar el origen del lote. */
+  farmerPlots: Array<ApiPlot> = [];
   collectorsCodebook: CompanyUserCustomersByRoleService;
 
   employeeForm = new FormControl(null, Validators.required);
@@ -529,6 +533,61 @@ export class StockDeliveryDetailsComponent implements OnInit, OnDestroy {
     this.stockOrderForm.get('producerUserCustomer').markAsDirty();
     this.stockOrderForm.get('producerUserCustomer').updateValueAndValidity();
     this.codebookPreferredWayOfPayment = EnumSifrant.fromObject(this.preferredWayOfPaymentList);
+
+    // Cambiar de productor invalida el origen declarado: las parcelas de uno no son las del
+    // otro, y el servidor rechazaría la mezcla.
+    this.stockOrderForm.get('plots')?.setValue([]);
+    this.loadFarmerPlots(event ? event.id : null);
+  }
+
+  /**
+   * Parcelas del productor seleccionado, para poder declarar de cuáles proviene el lote.
+   *
+   * <p>Es el eslabón que permite sostener una declaración de origen: sin él un lote sabe de
+   * quién viene, pero no de qué terreno ni con qué GeoID.</p>
+   */
+  private async loadFarmerPlots(farmerId: number) {
+
+    this.farmerPlots = [];
+
+    if (!farmerId) {
+      return;
+    }
+
+    try {
+      const response = await this.companyControllerService
+        .getUserCustomer(farmerId).pipe(take(1)).toPromise();
+
+      if (response && response.status === StatusEnum.OK && response.data) {
+        this.farmerPlots = response.data.plots ?? [];
+      }
+    } catch (e) {
+      // Que no se puedan cargar las parcelas no debe impedir registrar la entrega:
+      // declarar el origen es opcional.
+      this.farmerPlots = [];
+    }
+  }
+
+  isPlotSelected(plot: ApiPlot): boolean {
+    const selected = this.stockOrderForm.get('plots')?.value as Array<{ id?: number }>;
+    return !!selected && selected.some(p => p && p.id === plot.id);
+  }
+
+  togglePlot(plot: ApiPlot) {
+
+    const control = this.stockOrderForm.get('plots');
+
+    if (!control) {
+      return;
+    }
+
+    const selected = (control.value as Array<{ id?: number }>) ?? [];
+
+    control.setValue(this.isPlotSelected(plot)
+      ? selected.filter(p => p.id !== plot.id)
+      : [...selected, { id: plot.id }]);
+
+    control.markAsDirty();
   }
 
   setCollector(event: ApiUserCustomer) {

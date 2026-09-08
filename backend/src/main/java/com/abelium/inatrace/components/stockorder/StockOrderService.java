@@ -1096,6 +1096,8 @@ public class StockOrderService extends BaseService {
                 entity.setProducerUserCustomer(fetchEntity(apiStockOrder.getProducerUserCustomer().getId(), UserCustomer.class));
                 entity.setPurchaseOrder(true);
 
+                asignarParcelasDeOrigen(entity, apiStockOrder);
+
                 // Optional
                 if(apiStockOrder.getRepresentativeOfProducerUserCustomer() != null)
                     entity.setRepresentativeOfProducerUserCustomer(fetchEntity(apiStockOrder.getRepresentativeOfProducerUserCustomer().getId(), UserCustomer.class));
@@ -1718,4 +1720,44 @@ public class StockOrderService extends BaseService {
         // if areaSum is < 0, polygon order is counter-clockwise
         return areaSum < 0;
     }
+
+    /**
+     * Registra de qué parcelas proviene el lote.
+     *
+     * <p>Solo se aceptan parcelas <b>del productor del propio lote</b>. Sin esa comprobación
+     * se podría atribuir a un lote el terreno de otra persona, que es justo lo que una
+     * declaración de origen no puede permitirse.</p>
+     */
+    private void asignarParcelasDeOrigen(StockOrder entity, ApiStockOrder apiStockOrder) throws ApiException {
+
+        entity.getPlots().clear();
+
+        if (apiStockOrder.getPlots() == null || apiStockOrder.getPlots().isEmpty()) {
+            return;
+        }
+
+        UserCustomer productor = entity.getProducerUserCustomer();
+
+        if (productor == null) {
+            throw new ApiException(ApiStatus.INVALID_REQUEST,
+                    "Cannot record plots of origin without a producer");
+        }
+
+        for (ApiStockOrderPlot apiPlot : apiStockOrder.getPlots()) {
+
+            if (apiPlot == null || apiPlot.getId() == null) {
+                continue;
+            }
+
+            Plot plot = fetchEntity(apiPlot.getId(), Plot.class);
+
+            if (plot.getFarmer() == null || !plot.getFarmer().getId().equals(productor.getId())) {
+                throw new ApiException(ApiStatus.INVALID_REQUEST,
+                        "Plot " + apiPlot.getId() + " does not belong to the producer of this order");
+            }
+
+            entity.getPlots().add(plot);
+        }
+    }
+
 }

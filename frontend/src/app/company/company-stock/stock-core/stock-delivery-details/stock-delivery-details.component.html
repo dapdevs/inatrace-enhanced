@@ -76,6 +76,31 @@
               </div>
             </div>
 
+            <!-- Origen del lote. Solo aparece si el productor elegido tiene parcelas
+                 registradas; declararlo es opcional. -->
+            <div class="af-row" *ngIf="farmerPlots.length > 0">
+              <div class="af-c12">
+                <label class="plots-origin-label" i18n="@@stockDelivery.plotsOfOrigin.label">
+                  Plots of origin
+                </label>
+                <div class="plots-origin-hint" i18n="@@stockDelivery.plotsOfOrigin.hint">
+                  Which of this producer's plots this lot comes from. Needed to trace the lot back
+                  to a specific piece of land.
+                </div>
+                <div class="plots-origin-list">
+                  <label class="plots-origin-item" *ngFor="let plot of farmerPlots">
+                    <input type="checkbox"
+                           [checked]="isPlotSelected(plot)"
+                           (change)="togglePlot(plot)">
+                    <span class="plots-origin-name">{{ plot.plotName }}</span>
+                    <span class="plots-origin-geoid" *ngIf="plot.geoId">{{ plot.geoId }}</span>
+                    <span class="plots-origin-nogeoid" *ngIf="!plot.geoId"
+                          i18n="@@stockDelivery.plotsOfOrigin.noGeoId">without Geo-ID</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
             <div class="af-row" *ngIf="showCollector">
               <div class="af-c12">
                 <single-choice

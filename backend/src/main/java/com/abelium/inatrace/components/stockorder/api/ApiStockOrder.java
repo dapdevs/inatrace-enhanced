@@ -54,6 +54,10 @@ public class ApiStockOrder extends ApiBaseEntity {
     private ApiUserCustomer producerUserCustomer;
 
     // Relevant only for order type: PURCHASE_ORDER
+    @Schema(description = "Plots this lot comes from. Only the id is read when saving.")
+    private List<ApiStockOrderPlot> plots = new ArrayList<>();
+
+    // Relevant only for order type: PURCHASE_ORDER
     @Schema(description = "Production location")
     private ApiStockOrderLocation productionLocation;
 
@@ -255,6 +259,17 @@ public class ApiStockOrder extends ApiBaseEntity {
 
     public void setRepresentativeOfProducerUserCustomer(ApiUserCustomer representativeOfProducerUserCustomer) {
         this.representativeOfProducerUserCustomer = representativeOfProducerUserCustomer;
+    }
+
+    public List<ApiStockOrderPlot> getPlots() {
+        if (plots == null) {
+            plots = new ArrayList<>();
+        }
+        return plots;
+    }
+
+    public void setPlots(List<ApiStockOrderPlot> plots) {
+        this.plots = plots;
     }
 
     public ApiUserCustomer getProducerUserCustomer() {

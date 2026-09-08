@@ -70,6 +70,10 @@ export interface ApiStockOrder {
      */
     activityProofs?: Array<ApiActivityProof>;
     /**
+     * Plots this lot comes from. Only the id is read when saving.
+     */
+    plots?: Array<{ id?: number; plotName?: string; geoId?: string; externalId?: string }>;
+    /**
      * Processing evidence fields stored values for this stock order
      */
     requiredEvidenceFieldValues?: Array<ApiStockOrderEvidenceFieldValue>;
@@ -258,6 +262,7 @@ export namespace ApiStockOrder {
          * Activity proofs
          */
         activityProofs = 'activityProofs',
+        plots = 'plots',
         /**
          * Processing evidence fields stored values for this stock order
          */
@@ -564,6 +569,17 @@ export namespace ApiStockOrder {
                     isPrimitiveType: false,
                     isListContainer: true,
                     complexType: 'ApiActivityProof'
+                },
+                {
+                    isReadOnly: false,
+                    isEnum: false,
+                    required: false,
+                    name: 'plots',
+                    classname: 'ApiStockOrder',
+                    dataType: 'Array&lt;ApiStockOrderPlot&gt;',
+                    isPrimitiveType: false,
+                    isListContainer: true,
+                    complexType: 'ApiStockOrderPlot'
                 },
                 {
                     metadata: ApiStockOrderEvidenceFieldValue.formMetadata,
@@ -1133,6 +1149,8 @@ export namespace ApiStockOrder {
                 productionLocation: [
                 ],
                 activityProofs: [
+                ],
+                plots: [
                 ],
                 requiredEvidenceFieldValues: [
                 ],

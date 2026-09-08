@@ -4,6 +4,7 @@ import com.abelium.inatrace.api.types.Lengths;
 import com.abelium.inatrace.db.base.TimestampEntity;
 import com.abelium.inatrace.db.entities.codebook.MeasureUnitType;
 import com.abelium.inatrace.db.entities.codebook.SemiProduct;
+import com.abelium.inatrace.db.entities.common.Plot;
 import com.abelium.inatrace.db.entities.common.User;
 import com.abelium.inatrace.db.entities.common.UserCustomer;
 import com.abelium.inatrace.db.entities.company.Company;
@@ -56,6 +57,19 @@ public class StockOrder extends TimestampEntity {
 	// Farmer
 	@ManyToOne
 	private UserCustomer producerUserCustomer;
+
+	/**
+	 * Parcelas de las que proviene este lote.
+	 *
+	 * <p>Es el eslabón que faltaba para la trazabilidad hasta el origen: sin él un lote sabe de
+	 * qué productor viene, pero no de qué terreno, y sin terreno no hay GeoID con el que
+	 * sustentar una declaración de libre deforestación.</p>
+	 *
+	 * <p>Varias parcelas por lote, porque un productor con más de un terreno puede entregar de
+	 * todos a la vez. Queda vacío en los lotes que no declaren origen.</p>
+	 */
+	@ManyToMany(fetch = FetchType.LAZY)
+	private Set<Plot> plots = new HashSet<>();
 
 	// Farmer representative - collector
 	@ManyToOne
@@ -290,6 +304,17 @@ public class StockOrder extends TimestampEntity {
 
 	public void setRepresentativeOfProducerUserCustomer(UserCustomer representativeOfProducerCustomer) {
 		this.representativeOfProducerUserCustomer = representativeOfProducerCustomer;
+	}
+
+	public Set<Plot> getPlots() {
+		if (plots == null) {
+			plots = new HashSet<>();
+		}
+		return plots;
+	}
+
+	public void setPlots(Set<Plot> plots) {
+		this.plots = plots;
 	}
 
 	public UserCustomer getProducerUserCustomer() {
