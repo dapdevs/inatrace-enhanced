@@ -412,6 +412,11 @@ export class StockDeliveryDetailsComponent implements OnInit, OnDestroy {
     if (this.orderType === 'PURCHASE_ORDER') {
       this.selectedCurrency = this.stockOrderForm.get('currency').value ? this.stockOrderForm.get('currency').value : '-';
       this.searchFarmers.setValue(this.order.producerUserCustomer);
+
+      // Al editar, fijar el control no dispara setFarmer(), así que las parcelas del
+      // productor hay que pedirlas acá o el bloque de origen no aparecería nunca.
+      this.loadFarmerPlots(this.order.producerUserCustomer?.id);
+
       if (this.order.representativeOfProducerUserCustomer && this.order.representativeOfProducerUserCustomer.id) {
         this.searchCollectors.setValue(this.order.representativeOfProducerUserCustomer);
       }
