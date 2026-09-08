@@ -18,6 +18,50 @@ Café, cacao y las cadenas de valor que hagan falta.
 
 ---
 
+## 📊 Estado del desarrollo
+
+> Actualizado al **08.09.2026**. Detalle de cada cambio en
+> [`docs/RESUMEN-CAMBIOS.md`](docs/RESUMEN-CAMBIOS.md).
+
+**11 de los 19 requerimientos de INATrace están implementados.** Los ocho restantes no están
+frenados por desarrollo: cada uno espera algo de la institución.
+
+| Bloque | Requerimientos | Estado |
+|--------|----------------|--------|
+| **Geoespacial** | Catálogo de capas, mapa multi-fuente, administración, adaptador ArcGIS, importación de parcelas | ✅ Completo |
+| **Trazabilidad** | Lotes ↔ parcelas de origen · Conversiones y rendimientos | ✅ Completo |
+| | Mejoras al registro de productores | ⏸ Falta definir qué mejorar |
+| **Comercial** | Sellos y certificaciones · Productos de marca propia | ✅ Completo |
+| | Perfil del productor en el sistema externo | ⏸ Falta documentación de su API |
+| **Línea gráfica** | Mecanismo de marca por institución | ✅ Construido |
+| | Colores, logotipos y disclaimers | ⏸ Falta el manual de marca y los textos |
+
+### Lo que hace falta para seguir
+
+| Insumo | Qué destraba |
+|--------|--------------|
+| Priorización de los requerimientos | Ordena lo que queda |
+| Definición de alcance sobre el sistema externo de comercialización | Seis requerimientos apuntan a otro sistema, no a INATrace |
+| Credenciales del GIS institucional | Encender el adaptador, que ya funciona contra un servicio público |
+| Documentación de la API del sistema de productores | El adaptador está construido y apagado |
+| Manual de marca y textos legales | El mecanismo está; faltan los valores |
+| Factores de conversión y rendimiento | El motor está; falta llenar el catálogo |
+| Clave del proveedor de mapas | Sin ella el mapa no se inicializa |
+
+> 💡 **El patrón de todo lo construido es el mismo:** lo que falta es *contenido*, no
+> *mecanismo*. Capas, factores y sellos son catálogos que la institución llena sin tocar código
+> ni desplegar; las integraciones están detrás de una interfaz y se encienden con una variable
+> de entorno.
+
+Por el camino se corrigieron **defectos de la plataforma** que afectan a cualquier instalación,
+no solo a esta: una instalación limpia que no arrancaba, una clave de firma escrita en el código,
+y una asunción repetida —que todo productor tiene dirección registrada— que rompía listas,
+formularios y el guardado por API. Están documentados en
+[`docs/HALLAZGOS-tecnicos.md`](docs/HALLAZGOS-tecnicos.md) y son candidatos a devolver al
+proyecto original.
+
+---
+
 ## ¿Qué es esto?
 
 INATrace registra el recorrido de un producto agrícola desde la **parcela georreferenciada** del
