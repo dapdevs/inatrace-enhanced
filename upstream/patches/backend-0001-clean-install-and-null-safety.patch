@@ -1,0 +1,306 @@
+diff --git a/src/main/java/com/abelium/inatrace/components/beycoorder/BeycoOrderService.java b/src/main/java/com/abelium/inatrace/components/beycoorder/BeycoOrderService.java
+index 68844c6..592f51e 100644
+--- a/src/main/java/com/abelium/inatrace/components/beycoorder/BeycoOrderService.java
++++ b/src/main/java/com/abelium/inatrace/components/beycoorder/BeycoOrderService.java
+@@ -6,6 +6,8 @@ import com.abelium.inatrace.components.beycoorder.api.*;
+ import com.abelium.inatrace.components.common.BaseService;
+ import com.abelium.inatrace.components.company.CompanyQueries;
+ import com.abelium.inatrace.components.stockorder.StockOrderService;
++import com.abelium.inatrace.db.entities.common.Address;
++import com.abelium.inatrace.db.entities.facility.FacilityLocation;
+ import com.abelium.inatrace.db.entities.company.Company;
+ import com.abelium.inatrace.db.entities.company.CompanyCertification;
+ import com.abelium.inatrace.db.entities.stockorder.StockOrder;
+@@ -138,20 +140,40 @@ public class BeycoOrderService extends BaseService {
+         beycoOrderFields.setPortOfExport(new ApiBeycoPortOfExport());
+         beycoOrderFields.setOfferCoffees(new ArrayList<>());
+ 
+-        String cityAddress = Stream.of(
+-                stockOrder.getFacility().getFacilityLocation().getAddress().getAddress(),
+-                stockOrder.getFacility().getFacilityLocation().getAddress().getCity(),
+-                stockOrder.getFacility().getFacilityLocation().getAddress().getZip()
+-        ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
+-        String villageAddress = Stream.of(
+-                stockOrder.getFacility().getFacilityLocation().getAddress().getCell(),
+-                stockOrder.getFacility().getFacilityLocation().getAddress().getSector(),
+-                stockOrder.getFacility().getFacilityLocation().getAddress().getVillage()
+-        ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
+-        beycoOrderFields.getPortOfExport().setAddress(!cityAddress.isEmpty() ? cityAddress : villageAddress);
+-        beycoOrderFields.getPortOfExport().setCountry(stockOrder.getFacility().getFacilityLocation().getAddress().getCountry().getName());
+-        beycoOrderFields.getPortOfExport().setLatitude(stockOrder.getFacility().getFacilityLocation().getLatitude());
+-        beycoOrderFields.getPortOfExport().setLongitude(stockOrder.getFacility().getFacilityLocation().getLongitude());
++        // The location is resolved once, checking every link in the chain. Previously the
++        // null strings were filtered but the address itself was never checked: the guard was
++        // on the leaf and not on the branch, so a facility without a complete address made the
++        // export fail with a NullPointerException.
++        FacilityLocation facilityLocation = stockOrder.getFacility() != null
++                ? stockOrder.getFacility().getFacilityLocation()
++                : null;
++        Address facilityAddress = facilityLocation != null ? facilityLocation.getAddress() : null;
++
++        if (facilityAddress != null) {
++
++            String cityAddress = Stream.of(
++                    facilityAddress.getAddress(),
++                    facilityAddress.getCity(),
++                    facilityAddress.getZip()
++            ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
++
++            String villageAddress = Stream.of(
++                    facilityAddress.getCell(),
++                    facilityAddress.getSector(),
++                    facilityAddress.getVillage()
++            ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
++
++            beycoOrderFields.getPortOfExport().setAddress(!cityAddress.isEmpty() ? cityAddress : villageAddress);
++
++            if (facilityAddress.getCountry() != null) {
++                beycoOrderFields.getPortOfExport().setCountry(facilityAddress.getCountry().getName());
++            }
++        }
++
++        if (facilityLocation != null) {
++            beycoOrderFields.getPortOfExport().setLatitude(facilityLocation.getLatitude());
++            beycoOrderFields.getPortOfExport().setLongitude(facilityLocation.getLongitude());
++        }
+ 
+         for(Long stockOrderId : stockOrderIds) {
+             stockOrder = stockOrderService.fetchEntity(stockOrderId, StockOrder.class);
+diff --git a/src/main/java/com/abelium/inatrace/components/flyway/JpaMigrationResolver.java b/src/main/java/com/abelium/inatrace/components/flyway/JpaMigrationResolver.java
+index 085d405..f60ddb0 100644
+--- a/src/main/java/com/abelium/inatrace/components/flyway/JpaMigrationResolver.java
++++ b/src/main/java/com/abelium/inatrace/components/flyway/JpaMigrationResolver.java
+@@ -1,115 +1,118 @@
+-package com.abelium.inatrace.components.flyway;
+-
+-import jakarta.persistence.EntityManagerFactory;
+-import org.flywaydb.core.api.CoreMigrationType;
+-import org.flywaydb.core.api.FlywayException;
+-import org.flywaydb.core.api.Location;
+-import org.flywaydb.core.api.MigrationVersion;
+-import org.flywaydb.core.api.configuration.Configuration;
+-import org.flywaydb.core.api.configuration.FluentConfiguration;
+-import org.flywaydb.core.api.resolver.MigrationResolver;
+-import org.flywaydb.core.api.resolver.ResolvedMigration;
+-import org.flywaydb.core.internal.resolver.MigrationInfoHelper;
+-import org.flywaydb.core.internal.resolver.ResolvedMigrationComparator;
+-import org.flywaydb.core.internal.resolver.ResolvedMigrationImpl;
+-import org.flywaydb.core.internal.scanner.LocationScannerCache;
+-import org.flywaydb.core.internal.scanner.ResourceNameCache;
+-import org.flywaydb.core.internal.scanner.Scanner;
+-import org.flywaydb.core.internal.util.ClassUtils;
+-import org.flywaydb.core.internal.util.Pair;
+-import org.springframework.core.env.Environment;
+-
+-import java.nio.charset.StandardCharsets;
+-import java.util.ArrayList;
+-import java.util.Collection;
+-import java.util.List;
+-
+-/**
+- * Migration resolver for JPA migrations. 
+- * (Modified JDBC migrations)
+- */
+-public class JpaMigrationResolver implements MigrationResolver {
+-
+-    private final EntityManagerFactory entityManagerFactory;
+-    
+-    /**
+-     * The base package on the classpath where the migrations are located.
+-     */
+-    private final Location[] locations;
+-
+-    /**
+-     * The ClassLoader to use.
+-     */
+-    private final ClassLoader classLoader;
+-    
+-    /**
+-     * The application environment
+-     */
+-    private final Environment environment;
+-
+-    public JpaMigrationResolver(Configuration configuration, EntityManagerFactory entityManagerFactory, Environment environment) {
+-        this.locations = configuration.getLocations();
+-        this.classLoader = configuration.getClassLoader();
+-        this.entityManagerFactory = entityManagerFactory;
+-        this.environment = environment;
+-    }
+-
+-    @Override
+-    public Collection<ResolvedMigration> resolveMigrations(Context context) {
+-        List<ResolvedMigration> migrations = new ArrayList<>();
+-
+-        for (Location location : locations) {
+-            if (!location.isClassPath()) {
+-                continue;
+-            }
+-
+-            try {
+-
+-                Collection<Class<? extends JpaMigration>> classes = new Scanner<>(
+-                        JpaMigration.class,
+-                        true,
+-                        new ResourceNameCache(),
+-                        new LocationScannerCache(),
+-                        new FluentConfiguration(classLoader).encoding(StandardCharsets.UTF_8)
+-                ).getClasses();
+-
+-                for (Class<?> clazz : classes) {
+-                    JpaMigration migration = ClassUtils.instantiate(clazz.getName(), classLoader);
+-                    ResolvedMigrationImpl migrationInfo = extractMigrationInfo(migration, clazz);
+-                    migrations.add(migrationInfo);
+-                }
+-            } catch (Exception e) {
+-                throw new FlywayException("Unable to resolve Custom JPA migrations in location: " + location, e);
+-            }
+-        }
+-
+-        migrations.sort(new ResolvedMigrationComparator());
+-        return migrations;
+-    }
+-
+-    /**
+-     * Extracts the migration info from this migration.
+-     *
+-     * @param migration The migration to analyze.
+-     * @param clazz 
+-     * @return The migration info.
+-     */
+-    ResolvedMigrationImpl extractMigrationInfo(JpaMigration migration, Class<?> clazz) {
+-        String className = getShortName(migration.getClass());
+-        Pair<MigrationVersion, String> info = MigrationInfoHelper.extractVersionAndDescription(className, "V", "__", new String[] { "" }, false);
+-        MigrationVersion version = info.getLeft();
+-        String description = info.getRight();
+-
+-        Integer checksum = null;
+-        String script = migration.getClass().getName();
+-        String physicalLocation = ClassUtils.getLocationOnDisk(clazz);
+-        JpaMigrationExecutor executor = new JpaMigrationExecutor(migration, entityManagerFactory, environment);
+-
+-        return new ResolvedMigrationImpl(version, description, script, checksum, checksum, CoreMigrationType.CUSTOM, physicalLocation, executor);
+-    }
+-
+-    private static String getShortName(Class<?> aClass) {
+-        String name = aClass.getName();
+-        return name.substring(name.lastIndexOf('.') + 1);
+-    }
+-} 
++package com.abelium.inatrace.components.flyway;
++
++import jakarta.persistence.EntityManagerFactory;
++import org.flywaydb.core.api.CoreMigrationType;
++import org.flywaydb.core.api.FlywayException;
++import org.flywaydb.core.api.Location;
++import org.flywaydb.core.api.MigrationVersion;
++import org.flywaydb.core.api.configuration.Configuration;
++import org.flywaydb.core.api.configuration.FluentConfiguration;
++import org.flywaydb.core.api.resolver.MigrationResolver;
++import org.flywaydb.core.api.resolver.ResolvedMigration;
++import org.flywaydb.core.internal.resolver.MigrationInfoHelper;
++import org.flywaydb.core.internal.resolver.ResolvedMigrationComparator;
++import org.flywaydb.core.internal.resolver.ResolvedMigrationImpl;
++import org.flywaydb.core.internal.scanner.LocationScannerCache;
++import org.flywaydb.core.internal.scanner.ResourceNameCache;
++import org.flywaydb.core.internal.scanner.Scanner;
++import org.flywaydb.core.internal.util.ClassUtils;
++import org.flywaydb.core.internal.util.Pair;
++import org.springframework.core.env.Environment;
++
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.Collection;
++import java.util.List;
++
++/**
++ * Migration resolver for JPA migrations. 
++ * (Modified JDBC migrations)
++ */
++public class JpaMigrationResolver implements MigrationResolver {
++
++    private final EntityManagerFactory entityManagerFactory;
++    
++    /**
++     * The base package on the classpath where the migrations are located.
++     */
++    private final Location[] locations;
++
++    /**
++     * The ClassLoader to use.
++     */
++    private final ClassLoader classLoader;
++    
++    /**
++     * The application environment
++     */
++    private final Environment environment;
++
++    public JpaMigrationResolver(Configuration configuration, EntityManagerFactory entityManagerFactory, Environment environment) {
++        this.locations = configuration.getLocations();
++        this.classLoader = configuration.getClassLoader();
++        this.entityManagerFactory = entityManagerFactory;
++        this.environment = environment;
++    }
++
++    @Override
++    public Collection<ResolvedMigration> resolveMigrations(Context context) {
++        List<ResolvedMigration> migrations = new ArrayList<>();
++
++        for (Location location : locations) {
++            if (!location.isClassPath()) {
++                continue;
++            }
++
++            try {
++
++                // The Scanner must scan the 'location' currently being iterated, not Flyway's
++                // default locations. Without this, JpaMigration classes are never resolved and
++                // the base data is never seeded on a clean install.
++                Collection<Class<? extends JpaMigration>> classes = new Scanner<>(
++                        JpaMigration.class,
++                        true,
++                        new ResourceNameCache(),
++                        new LocationScannerCache(),
++                        new FluentConfiguration(classLoader).encoding(StandardCharsets.UTF_8).locations(location.getDescriptor())
++                ).getClasses();
++
++                for (Class<?> clazz : classes) {
++                    JpaMigration migration = ClassUtils.instantiate(clazz.getName(), classLoader);
++                    ResolvedMigrationImpl migrationInfo = extractMigrationInfo(migration, clazz);
++                    migrations.add(migrationInfo);
++                }
++            } catch (Exception e) {
++                throw new FlywayException("Unable to resolve Custom JPA migrations in location: " + location, e);
++            }
++        }
++
++        migrations.sort(new ResolvedMigrationComparator());
++        return migrations;
++    }
++
++    /**
++     * Extracts the migration info from this migration.
++     *
++     * @param migration The migration to analyze.
++     * @param clazz 
++     * @return The migration info.
++     */
++    ResolvedMigrationImpl extractMigrationInfo(JpaMigration migration, Class<?> clazz) {
++        String className = getShortName(migration.getClass());
++        Pair<MigrationVersion, String> info = MigrationInfoHelper.extractVersionAndDescription(className, "V", "__", new String[] { "" }, false);
++        MigrationVersion version = info.getLeft();
++        String description = info.getRight();
++
++        Integer checksum = null;
++        String script = migration.getClass().getName();
++        String physicalLocation = ClassUtils.getLocationOnDisk(clazz);
++        JpaMigrationExecutor executor = new JpaMigrationExecutor(migration, entityManagerFactory, environment);
++
++        return new ResolvedMigrationImpl(version, description, script, checksum, checksum, CoreMigrationType.CUSTOM, physicalLocation, executor);
++    }
++
++    private static String getShortName(Class<?> aClass) {
++        String name = aClass.getName();
++        return name.substring(name.lastIndexOf('.') + 1);
++    }
++} 

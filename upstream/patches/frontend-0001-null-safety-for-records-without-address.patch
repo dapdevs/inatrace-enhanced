@@ -1,0 +1,376 @@
+diff --git a/src/app/company/company-collectors/company-collectors-details/company-collectors-details.component.html b/src/app/company/company-collectors/company-collectors-details/company-collectors-details.component.html
+index 0f29028..ac9ce94 100644
+--- a/src/app/company/company-collectors/company-collectors-details/company-collectors-details.component.html
++++ b/src/app/company/company-collectors/company-collectors-details/company-collectors-details.component.html
+@@ -78,7 +78,7 @@
+                         <div class="label-card">
+                             <img src="assets/logo-INATrace/logo-INA.png" class="logo-image" alt="Logo image">
+                             <div class="name-sector">{{collectorForm.get('name').value}} {{collectorForm.get('surname').value}}</div>
+-                            <div class="location-sector">{{collectorForm.get('location.address.village').value}}, {{collectorForm.get('location.address.cell').value}}, {{collectorForm.get('location.address.sector').value}}</div>
++                            <div class="location-sector">{{collectorForm.get('location.address.village')?.value}}, {{collectorForm.get('location.address.cell')?.value}}, {{collectorForm.get('location.address.sector')?.value}}</div>
+                             <div class="qr-code-container">
+                                 <qr-code [value]="collectorForm.get('id').value.toString()"
+                                          [foreground]="theme.primary"
+@@ -189,7 +189,7 @@
+                                      i18n-addText="@@collectorDetail.list-editor.cooperatives.addText"
+                                      [invalid]="submitted && collectorForm.get('cooperatives')?.invalid">
+                             <list-editor-items>
+-                                <div *ngFor="let item of collectorForm.get('cooperatives').controls; let i=index;">
++                                <div *ngFor="let item of collectorForm.get('cooperatives')?.controls; let i=index;">
+                                     <app-producers-item *ngIf="codebookCoop"
+                                                         [codebookCoop]="codebookCoop"
+                                                         [assocCoop]="assocCoop"
+@@ -286,7 +286,7 @@
+                               [companyId]="companyId"
+                               [representativeOfRecepientUserCustomerIdPing$]="representativeOfUserCustomerIdPing$"
+                               [selectedPayments]="selectedPayments"
+-                              [currency]="company.currency.code"
++                              [currency]="company?.currency?.code"
+                               (selectedPaymentsChanged)="selectedIdsChanged($event)"
+                               (showing)="onShowPayments($event)"
+                               (countAll)="onCountAllPayments($event)">
+diff --git a/src/app/company/company-collectors/company-collectors-list/company-collectors-list.component.html b/src/app/company/company-collectors/company-collectors-list/company-collectors-list.component.html
+index 2dd7eec..dd1a590 100644
+--- a/src/app/company/company-collectors/company-collectors-list/company-collectors-list.component.html
++++ b/src/app/company/company-collectors/company-collectors-list/company-collectors-list.component.html
+@@ -52,28 +52,28 @@
+ 
+                         <ng-container *ngIf="showRwanda">
+                             <td [attr.data-label]="sortOptions[4].name">
+-                                <span>{{ collector.location.address.village }}</span>
++                                <span>{{ collector.location?.address?.village }}</span>
+                             </td>
+                             <td [attr.data-label]="sortOptions[5].name">
+-                                <span>{{ collector.location.address.cell }}</span>
++                                <span>{{ collector.location?.address?.cell }}</span>
+                             </td>
+                         </ng-container>
+ 
+                         <ng-container *ngIf="showHonduras">
+                             <td [attr.data-label]="sortOptions[4].name">
+-                                <span>{{ collector.location.address.hondurasMunicipality }}</span>
++                                <span>{{ collector.location?.address?.hondurasMunicipality }}</span>
+                             </td>
+                             <td [attr.data-label]="sortOptions[5].name">
+-                                <span>{{ collector.location.address.hondurasVillage }}</span>
++                                <span>{{ collector.location?.address?.hondurasVillage }}</span>
+                             </td>
+                         </ng-container>
+ 
+                         <ng-container *ngIf="!showRwanda && !showHonduras">
+                             <td [attr.data-label]="sortOptions[4].name">
+-                                <span>{{ collector.location.address.city }}</span>
++                                <span>{{ collector.location?.address?.city }}</span>
+                             </td>
+                             <td [attr.data-label]="sortOptions[5].name">
+-                                <span>{{ collector.location.address.state }}</span>
++                                <span>{{ collector.location?.address?.state }}</span>
+                             </td>
+                         </ng-container>
+ 
+diff --git a/src/app/company/company-common/plots-form/plots-form.component.ts b/src/app/company/company-common/plots-form/plots-form.component.ts
+index 386afee..84a6a2c 100644
+--- a/src/app/company/company-common/plots-form/plots-form.component.ts
++++ b/src/app/company/company-common/plots-form/plots-form.component.ts
+@@ -75,11 +75,15 @@ export class PlotsFormComponent implements OnInit {
+ 
+   ngOnInit(): void {
+ 
+-    this.plots = this.form.get('plots').value;
++    this.plots = this.form.get('plots')?.value ?? [];
++
++    // Safe navigation: a farmer with no location registered made this throw a TypeError,
++    // aborting the rest of ngOnInit and leaving the plots editor half initialised.
++    const location = this.form.get('location')?.value;
+ 
+     this.pin = {
+-      latitude: this.form.get('location').value.latitude,
+-      longitude: this.form.get('location').value.latitude,
++      latitude: location?.latitude,
++      longitude: location?.longitude,
+     };
+ 
+     this.initialLat = this.form.get('location')?.get('address')?.get('country')?.value?.latitude;
+diff --git a/src/app/company/company-farmers/company-farmers-details/company-farmers-details.component.html b/src/app/company/company-farmers/company-farmers-details/company-farmers-details.component.html
+index 2bd3bf4..a40705a 100644
+--- a/src/app/company/company-farmers/company-farmers-details/company-farmers-details.component.html
++++ b/src/app/company/company-farmers/company-farmers-details/company-farmers-details.component.html
+@@ -30,9 +30,9 @@
+                                 placeholder="Enter first name"
+                                 i18n-label="@@collectorDetail.textinput.name.label"
+                                 i18n-placeholder="@@collectorDetail.textinput.name.placeholder"
+-                                [isInvalid]="submitted && farmerForm.get('name').invalid">
++                                [isInvalid]="submitted && farmerForm.get('name')?.invalid">
+                             <ng-container *ngIf="submitted">
+-                                <div *ngIf="farmerForm.get('name').errors as errors" class="sc-invalid-feedback">
++                                <div *ngIf="farmerForm.get('name')?.errors as errors" class="sc-invalid-feedback">
+                                     <div *ngIf="errors.required" i18n="@@collectorDetail.textinput.name.error">
+                                         Name is required
+                                     </div>
+@@ -47,9 +47,9 @@
+                                 placeholder="Enter last name"
+                                 i18n-label="@@collectorDetail.textinput.surname.label"
+                                 i18n-placeholder="@@collectorDetail.textinput.surname.placeholder"
+-                                [isInvalid]="submitted && farmerForm.get('surname').invalid">
++                                [isInvalid]="submitted && farmerForm.get('surname')?.invalid">
+                             <ng-container *ngIf="submitted">
+-                                <div *ngIf="farmerForm.get('surname').errors as errors" class="sc-invalid-feedback">
++                                <div *ngIf="farmerForm.get('surname')?.errors as errors" class="sc-invalid-feedback">
+                                     <div *ngIf="errors.required" i18n="@@collectorDetail.textinput.name.error">
+                                         Last name is required
+                                     </div>
+@@ -62,9 +62,9 @@
+                                 i18n-label="@@collectorDetail.label.gender"
+                                 [formControlInput]="$any(farmerForm.get('gender'))"
+                                 [codebookService]="genderCodebook"
+-                                [isInvalidChoice]="submitted && farmerForm.get('gender').invalid">
++                                [isInvalidChoice]="submitted && farmerForm.get('gender')?.invalid">
+                             <ng-container *ngIf="submitted">
+-                                <div *ngIf="farmerForm.get('gender').errors as errors" class="sc-invalid-feedback">
++                                <div *ngIf="farmerForm.get('gender')?.errors as errors" class="sc-invalid-feedback">
+                                     <div *ngIf="errors.required" i18n="@@collectorDetail.textinput.name.error">
+                                         Gender is required
+                                     </div>
+@@ -90,7 +90,7 @@
+                             i18n-label="@@collectorDetail.textinput.farmerCompanyInternalId.label"
+                             i18n-placeholder="@@collectorDetail.textinput.farmerCompanyInternalId.placeholder">
+                             <ng-container *ngIf="submitted">
+-                                <div *ngIf="farmerForm.get('farmerCompanyInternalId').errors as errors" class="sc-invalid-feedback">
++                                <div *ngIf="farmerForm.get('farmerCompanyInternalId')?.errors as errors" class="sc-invalid-feedback">
+                                     <div *ngIf="errors.required" i18n="@@collectorDetail.textinput.farmerCompanyInternalId.error">
+                                         Company internal ID is required
+                                     </div>
+@@ -104,10 +104,13 @@
+                     <div class="d-flex justify-content-center align-items-center" style="margin-top: 32px;">
+                         <div class="label-card">
+                             <img src="assets/logo-INATrace/logo-INA.png" class="logo-image" alt="Logo">
+-                            <div class="name-sector">{{farmerForm.get('name').value}} {{farmerForm.get('surname').value}}</div>
+-                            <div class="location-sector">{{farmerForm.get('location.address.village').value}}, {{farmerForm.get('location.address.cell').value}}, {{farmerForm.get('location.address.sector').value}}</div>
+-                            <div class="qr-code-container">
+-                                <qr-code [value]="farmerForm.get('id').value.toString()"
++                            <div class="name-sector">{{farmerForm.get('name')?.value}} {{farmerForm.get('surname')?.value}}</div>
++                            <!-- Safe navigation: a farmer with no address registered does not have
++                                 these controls, and without the question mark the expression throws a
++                                 TypeError that leaves the whole form blank. -->
++                            <div class="location-sector">{{farmerForm.get('location.address.village')?.value}}, {{farmerForm.get('location.address.cell')?.value}}, {{farmerForm.get('location.address.sector')?.value}}</div>
++                            <div class="qr-code-container" *ngIf="farmerForm.get('id')?.value">
++                                <qr-code [value]="farmerForm.get('id')?.value.toString()"
+                                          [foreground]="theme.primary"
+                                          [size]="qrCodeSize"></qr-code>
+                             </div>
+@@ -236,7 +239,7 @@
+                                      i18n-addText="@@collectorDetail.list-editor.cooperatives.addText"
+                                      [invalid]="submitted && farmerForm.get('cooperatives')?.invalid">
+                             <list-editor-items>
+-                                <div *ngFor="let item of farmerForm.get('cooperatives').controls; let i=index;">
++                                <div *ngFor="let item of farmerForm.get('cooperatives')?.controls; let i=index;">
+                                     <app-producers-item *ngIf="codebookCoop"
+                                             [codebookCoop]="codebookCoop"
+                                             [assocCoop]="assocCoop"
+@@ -251,7 +254,7 @@
+                             </list-editor-items>
+                             <list-editor-errors>
+                                 <ng-container *ngIf="submitted">
+-                                    <div *ngIf="farmerForm.get('cooperatives').errors as errors" class="sc-invalid-feedback">
++                                    <div *ngIf="farmerForm.get('cooperatives')?.errors as errors" class="sc-invalid-feedback">
+                                         <div *ngIf="errors.required" i18n-title="@@collectorDetail.list-editor.cooperatives.error">
+                                             <span>
+                                                 Cooperative is required
+@@ -319,8 +322,8 @@
+                         <textinput
+                             [form]="$any(farmerForm.get('farm.totalCultivatedArea'))"
+                             style="width: 100%"
+-                            [label]="appendAreaUnit(areaTranslations.totalCultivatedLabel, areaUnit.value)"
+-                            [placeholder]="appendAreaUnit(areaTranslations.totalCultivatedPlaceholder, areaUnit.value)">
++                            [label]="appendAreaUnit(areaTranslations.totalCultivatedLabel, areaUnit?.value)"
++                            [placeholder]="appendAreaUnit(areaTranslations.totalCultivatedPlaceholder, areaUnit?.value)">
+                         </textinput>
+ 
+                         <div class="farm-info-spacer"></div>
+@@ -331,8 +334,8 @@
+                                 <textinput
+                                         [form]="$any(farmPlantInfo.get('plantCultivatedArea'))"
+                                         style="width: 100%"
+-                                        [label]="appendAreaUnitAndProductType(areaTranslations.plantCultivatedLabel, areaUnit.value, i)"
+-                                        [placeholder]="appendAreaUnitAndProductType(areaTranslations.plantCultivatedPlaceholder, areaUnit.value, i)">
++                                        [label]="appendAreaUnitAndProductType(areaTranslations.plantCultivatedLabel, areaUnit?.value, i)"
++                                        [placeholder]="appendAreaUnitAndProductType(areaTranslations.plantCultivatedPlaceholder, areaUnit?.value, i)">
+                                 </textinput>
+ 
+                                 <textinput
+@@ -357,8 +360,8 @@
+                         <textinput
+                             [form]="$any(farmerForm.get('farm.areaOrganicCertified'))"
+                             style="width: 100%"
+-                            [label]="appendAreaUnit(areaTranslations.organicCertifiedLabel, areaUnit.value)"
+-                            [placeholder]="appendAreaUnit(areaTranslations.organicCertifiedPlaceholder, areaUnit.value)">
++                            [label]="appendAreaUnit(areaTranslations.organicCertifiedLabel, areaUnit?.value)"
++                            [placeholder]="appendAreaUnit(areaTranslations.organicCertifiedPlaceholder, areaUnit?.value)">
+                         </textinput>
+ 
+                         <app-datepicker
+@@ -395,7 +398,7 @@
+                             </list-editor-items>
+                             <list-editor-errors>
+                                 <ng-container *ngIf="submitted">
+-                                    <div *ngIf="farmerForm.get('certifications').errors as errors" class="sc-invalid-feedback">
++                                    <div *ngIf="farmerForm.get('certifications')?.errors as errors" class="sc-invalid-feedback">
+                                         <div *ngIf="errors.required" i18n-title="@@companyDetail.list-editor.certificationsAndStandards.error">
+                                             <span>Certifications are required</span>
+                                         </div>
+@@ -413,7 +416,7 @@
+                               [codebookService]="productTypesCodebook"
+                               (onChange)="addSelectedProductType($event)">
+                                 <ng-container *ngIf="submitted">
+-                                    <div *ngIf="farmerForm.get('productTypes').errors as errors" class="sc-invalid-feedback">
++                                    <div *ngIf="farmerForm.get('productTypes')?.errors as errors" class="sc-invalid-feedback">
+                                         <div *ngIf="errors.required" i18n-title="@@collectorDetail.list-editor.productTypes.error">
+                                             <span>Product types are required</span>
+                                         </div>
+@@ -476,7 +479,7 @@
+                           [companyId]="companyId"
+                           [farmerIdPing$]="farmerIdPing$"
+                           [selectedPayments]="selectedPayments"
+-                          [currency]="company.currency.code"
++                          [currency]="company?.currency?.code"
+                           (selectedPaymentsChanged)="selectedIdsChanged($event)"
+                           (showing)="onShowPayments($event)"
+                           (countAll)="onCountAllPayments($event)">
+diff --git a/src/app/company/company-farmers/company-farmers-details/company-farmers-details.component.ts b/src/app/company/company-farmers/company-farmers-details/company-farmers-details.component.ts
+index d0c5fe4..d8fbe69 100644
+--- a/src/app/company/company-farmers/company-farmers-details/company-farmers-details.component.ts
++++ b/src/app/company/company-farmers/company-farmers-details/company-farmers-details.component.ts
+@@ -207,12 +207,15 @@ export class CompanyFarmersDetailsComponent implements OnInit, OnDestroy {
+     };
+   }
+ 
++  // The template evaluates these on every change detection cycle. When the group does not
++  // exist — a farmer with no certifications, or with no crops declared — returning null made
++  // the expression throw a TypeError that aborted the rendering of the form.
+   get certifications(): AbstractControl[] {
+-    return (this.farmerForm.get('certifications') as FormArray).controls;
++    return (this.farmerForm.get('certifications') as FormArray)?.controls ?? [];
+   }
+ 
+   get farmPlantInfos(): AbstractControl[] {
+-    return (this.farmerForm.get('farm.farmPlantInformationList') as FormArray).controls;
++    return (this.farmerForm.get('farm.farmPlantInformationList') as FormArray)?.controls ?? [];
+   }
+ 
+   ngOnInit(): void {
+@@ -303,7 +306,7 @@ export class CompanyFarmersDetailsComponent implements OnInit, OnDestroy {
+     });
+ 
+     // add missing product type in lists
+-    const listProductTypeControls = (this.farmerForm.get('productTypes') as FormArray).controls;
++    const listProductTypeControls = (this.farmerForm.get('productTypes') as FormArray)?.controls ?? [];
+     listProductTypeControls.forEach(ptControl =>  {
+       const productType = ptControl.value as ApiProductType;
+ 
+@@ -345,6 +348,10 @@ export class CompanyFarmersDetailsComponent implements OnInit, OnDestroy {
+ 
+     const plantInfoListArray = this.farmerForm.get('farm.farmPlantInformationList') as FormArray;
+ 
++    if (plantInfoListArray == null) {
++      return;
++    }
++
+     const resultArrayControls = plantInfoListArray.controls.filter(control => control.get('productType').value.id !== productType.id);
+ 
+     plantInfoListArray.clear();
+@@ -391,6 +398,13 @@ export class CompanyFarmersDetailsComponent implements OnInit, OnDestroy {
+   }
+ 
+   private addControlValueChangeListener(control: FormControl) {
++
++    // The control may not exist: area groups are only created when the farmer has crops
++    // declared. Without this guard, subscribing throws a TypeError.
++    if (!control) {
++      return;
++    }
++
+     this.subscriptions.push(control.valueChanges.pipe(
+       startWith(null),
+       debounceTime(100)).subscribe(
+diff --git a/src/app/company/company-farmers/company-farmers-import/company-farmers-import.component.html b/src/app/company/company-farmers/company-farmers-import/company-farmers-import.component.html
+index bbe3a72..885e78f 100644
+--- a/src/app/company/company-farmers/company-farmers-import/company-farmers-import.component.html
++++ b/src/app/company/company-farmers/company-farmers-import/company-farmers-import.component.html
+@@ -35,7 +35,7 @@
+                     <ng-container *ngIf="duplicates && duplicates.length > 0">
+                         <h4 i18n="@@companyDetail.farmers.import.duplicates.label">Duplicates</h4>
+                         <div class="d-flex justify-content-between mb-3" *ngFor="let duplicate of duplicates; index as i">
+-                            <p class="m-0">{{ duplicate.name }} {{ duplicate.surname }}, {{ duplicate.location.address.village}}</p>
++                            <p class="m-0">{{ duplicate.name }} {{ duplicate.surname }}, {{ duplicate.location?.address?.village }}</p>
+                             <div class="d-flex justify-content-end">
+                                 <button class="btn btn-solid round btn-table-new content-element--btn"
+                                         i18n="@@companyDetail.farmers.import.accept"
+diff --git a/src/app/company/company-farmers/company-farmers-list/company-farmers-list.component.html b/src/app/company/company-farmers/company-farmers-list/company-farmers-list.component.html
+index 8136c80..3c39621 100644
+--- a/src/app/company/company-farmers/company-farmers-list/company-farmers-list.component.html
++++ b/src/app/company/company-farmers/company-farmers-list/company-farmers-list.component.html
+@@ -79,28 +79,28 @@
+ 
+                         <ng-container *ngIf="showRwanda">
+                             <td [attr.data-label]="sortOptions[4].name">
+-                                <span>{{ farmer.location.address.village }}</span>
++                                <span>{{ farmer.location?.address?.village }}</span>
+                             </td>
+                             <td [attr.data-label]="sortOptions[5].name">
+-                                <span>{{ farmer.location.address.cell }}</span>
++                                <span>{{ farmer.location?.address?.cell }}</span>
+                             </td>
+                         </ng-container>
+ 
+                         <ng-container *ngIf="showHonduras">
+                             <td [attr.data-label]="sortOptions[4].name">
+-                                <span>{{ farmer.location.address.hondurasMunicipality }}</span>
++                                <span>{{ farmer.location?.address?.hondurasMunicipality }}</span>
+                             </td>
+                             <td [attr.data-label]="sortOptions[5].name">
+-                                <span>{{ farmer.location.address.hondurasVillage }}</span>
++                                <span>{{ farmer.location?.address?.hondurasVillage }}</span>
+                             </td>
+                         </ng-container>
+ 
+                         <ng-container *ngIf="!showRwanda && !showHonduras">
+                             <td [attr.data-label]="sortOptions[4].name">
+-                                <span>{{ farmer.location.address.city }}</span>
++                                <span>{{ farmer.location?.address?.city }}</span>
+                             </td>
+                             <td [attr.data-label]="sortOptions[5].name">
+-                                <span>{{ farmer.location.address.state }}</span>
++                                <span>{{ farmer.location?.address?.state }}</span>
+                             </td>
+                         </ng-container>
+ 
+diff --git a/src/app/shared/location-form/location-form.component.ts b/src/app/shared/location-form/location-form.component.ts
+index a9f6851..9bda6e4 100644
+--- a/src/app/shared/location-form/location-form.component.ts
++++ b/src/app/shared/location-form/location-form.component.ts
+@@ -58,8 +58,14 @@ export class LocationFormComponent implements OnInit, OnDestroy {
+         )
+     );
+ 
++    // The control may not exist: a record with no address has no 'address' group. Without
++    // this check, subscribing throws a TypeError and aborts the rest of the form
++    // initialisation.
++    const countryControl = this.form.get('address.country');
++
++    if (countryControl) {
+     this.subs.push(
+-        this.form.get('address.country').valueChanges
++        countryControl.valueChanges
+             .subscribe(() => {
+ 
+               // Honduras specifics
+@@ -91,7 +97,8 @@ export class LocationFormComponent implements OnInit, OnDestroy {
+     );
+ 
+     // Trigger valueChanges to set validators accordingly
+-    this.form.get('address.country').updateValueAndValidity({ emitEvent: true });
++    countryControl.updateValueAndValidity({ emitEvent: true });
++    }
+   }
+ 
+   ngOnDestroy(): void {
