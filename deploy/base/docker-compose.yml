@@ -31,6 +31,18 @@ services:
       INATRACE_AGSTACK_LOGINBASEURL: ${AGSTACK_URL:-}
       INATRACE_AGSTACK_EMAIL: ${AGSTACK_USER:-}
       INATRACE_AGSTACK_PASSWORD: ${AGSTACK_PASSWORD:-}
+      # Integraciones por institución. Llegan APAGADAS: la instancia que las necesita
+      # las enciende en su .env. Si se encienden a medias, el backend no arranca.
+      COFFEESEARCH_ENABLED: ${COFFEESEARCH_ENABLED:-false}
+      COFFEESEARCH_BASE_URL: ${COFFEESEARCH_BASE_URL:-}
+      COFFEESEARCH_API_KEY: ${COFFEESEARCH_API_KEY:-}
+      ARCGIS_ENABLED: ${ARCGIS_ENABLED:-false}
+      ARCGIS_BASE_URL: ${ARCGIS_BASE_URL:-}
+      ARCGIS_LAYER_ID: ${ARCGIS_LAYER_ID:-0}
+      ARCGIS_TOKEN: ${ARCGIS_TOKEN:-}
+      ARCGIS_PRODUCER_CODE_FIELD: ${ARCGIS_PRODUCER_CODE_FIELD:-}
+      ARCGIS_PLOT_ID_FIELD: ${ARCGIS_PLOT_ID_FIELD:-OBJECTID}
+      ARCGIS_PLOT_NAME_FIELD: ${ARCGIS_PLOT_NAME_FIELD:-}
     volumes:
       - files:/app/file_storage
       - documents:/app/documents

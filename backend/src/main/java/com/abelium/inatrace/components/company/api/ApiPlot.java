@@ -29,6 +29,9 @@ public class ApiPlot extends ApiBaseEntity {
 	@Schema(description = "The Geoid of the plot")
 	private String geoId;
 
+	@Schema(description = "Identifier of this plot in the institution's geospatial system, when it came from there")
+	private String externalId;
+
 	@Schema(description = "Date of transitioning into organic production")
 	private Date organicStartOfTransition;
 
@@ -40,6 +43,14 @@ public class ApiPlot extends ApiBaseEntity {
 
 	@Schema(description = "Date of last update")
 	private Long farmerId;
+
+	public String getExternalId() {
+		return externalId;
+	}
+
+	public void setExternalId(String externalId) {
+		this.externalId = externalId;
+	}
 
 	public String getPlotName() {
 		return plotName;

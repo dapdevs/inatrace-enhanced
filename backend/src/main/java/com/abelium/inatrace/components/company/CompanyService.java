@@ -1117,6 +1117,7 @@ public class CompanyService extends BaseService {
 			plot.setPlotName(apiPlot.getPlotName());
 			plot.setNumberOfPlants(apiPlot.getNumberOfPlants());
 			plot.setSize(apiPlot.getSize());
+			plot.setExternalId(apiPlot.getExternalId());
 			plot.setLastUpdated(new Date());
 			plot.setOrganicStartOfTransition(apiPlot.getOrganicStartOfTransition());
 			plot.setUnit(apiPlot.getUnit());

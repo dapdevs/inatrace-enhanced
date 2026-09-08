@@ -1,0 +1,24 @@
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.search-row .form-control {
+  flex: 1;
+}
+
+.gis-empty {
+  padding: 1.5rem;
+  text-align: center;
+  color: #939393;
+}
+
+tr.already {
+  color: #939393;
+}
+
+.already-tag,
+.no-geometry {
+  font-size: 0.78rem;
+  color: #939393;
+}

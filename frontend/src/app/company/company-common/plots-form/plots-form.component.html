@@ -9,6 +9,9 @@
         <button *ngIf="updateMode" (click)="exportGeoData.emit()" class="btn" i18n="@@collectorDetail.plots.button.exportGeo">
             <span>Export geo-data</span>
         </button>
+        <button *ngIf="gisEnabled" (click)="importFromGis()" class="btn ml-2" i18n="@@collectorDetail.plots.button.importGis">
+            <span>Import from GIS</span>
+        </button>
     </div>
 </div>
 

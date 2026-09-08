@@ -26,6 +26,7 @@ public class PlotMapper {
 		apiPlot.setUnit(plot.getUnit());
 		apiPlot.setSize(plot.getSize());
 		apiPlot.setGeoId(plot.getGeoId());
+		apiPlot.setExternalId(plot.getExternalId());
 		apiPlot.setOrganicStartOfTransition(plot.getOrganicStartOfTransition());
 		apiPlot.setCoordinates(
 				plot.getCoordinates().stream().map(PlotMapper::toApiPlotCoordinate).collect(Collectors.toList()));

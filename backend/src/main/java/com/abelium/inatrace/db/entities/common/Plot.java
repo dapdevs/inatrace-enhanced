@@ -32,6 +32,13 @@ public class Plot extends BaseEntity {
 	@Column
 	private String geoId;
 
+	/**
+	 * Identificador de esta parcela en el sistema geoespacial de la institución, cuando
+	 * proviene de él. Nulo en las parcelas dibujadas a mano.
+	 */
+	@Column
+	private String externalId;
+
 	@Column
 	private Date organicStartOfTransition;
 
@@ -89,6 +96,14 @@ public class Plot extends BaseEntity {
 
 	public String getGeoId() {
 		return geoId;
+	}
+
+	public String getExternalId() {
+		return externalId;
+	}
+
+	public void setExternalId(String externalId) {
+		this.externalId = externalId;
 	}
 
 	public void setGeoId(String geoId) {

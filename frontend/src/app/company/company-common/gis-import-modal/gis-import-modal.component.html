@@ -1,0 +1,68 @@
+<div class="modal-header">
+  <h4 class="modal-title" i18n="@@gisImport.title">Import plots from the geospatial system</h4>
+</div>
+
+<div class="modal-body">
+
+  <div class="form-group">
+    <label i18n="@@gisImport.field.producerCode">Producer code</label>
+    <div class="search-row">
+      <input class="form-control" [formControl]="searchControl"
+             (keyup.enter)="search()"
+             i18n-placeholder="@@gisImport.field.producerCode.placeholder"
+             placeholder="Code used in the geospatial system">
+      <button class="btn btn-solid round" type="button" (click)="search()" [disabled]="searching">
+        <span *ngIf="!searching" i18n="@@gisImport.button.search">Search</span>
+        <span *ngIf="searching" i18n="@@gisImport.button.searching">Searching…</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+  <div class="gis-empty" *ngIf="searched && !searching && results.length === 0 && !errorMessage"
+       i18n="@@gisImport.empty">
+    No plots found for that producer code.
+  </div>
+
+  <table class="af-table" *ngIf="results.length > 0">
+    <thead>
+      <tr>
+        <th></th>
+        <th i18n="@@gisImport.col.name">Plot</th>
+        <th i18n="@@gisImport.col.externalId">Code</th>
+        <th i18n="@@gisImport.col.vertices">Vertices</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let plot of results" [class.already]="isAlreadyImported(plot)">
+        <td>
+          <input type="checkbox"
+                 [checked]="selected[plot.externalId]"
+                 [disabled]="isAlreadyImported(plot)"
+                 (change)="toggle(plot)">
+        </td>
+        <td>
+          {{ plot.plotName }}
+          <span class="already-tag" *ngIf="isAlreadyImported(plot)" i18n="@@gisImport.alreadyImported">
+            · already imported
+          </span>
+        </td>
+        <td>{{ plot.externalId }}</td>
+        <td>
+          {{ vertexCount(plot) }}
+          <span class="no-geometry" *ngIf="vertexCount(plot) === 0" i18n="@@gisImport.noGeometry">
+            · without geometry
+          </span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="modal-footer">
+  <button class="btn btn-outline round" (click)="activeModal.dismiss()" i18n="@@gisImport.button.cancel">Cancel</button>
+  <button class="btn btn-solid round" (click)="confirm()" [disabled]="selectedCount === 0">
+    <ng-container i18n="@@gisImport.button.import">Import {{ selectedCount }}</ng-container>
+  </button>
+</div>

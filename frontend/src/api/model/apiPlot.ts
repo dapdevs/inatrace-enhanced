@@ -53,6 +53,10 @@ export interface ApiPlot {
      */
     geoId?: string;
     /**
+     * Identifier of this plot in the institution's geospatial system, when it came from there
+     */
+    externalId?: string;
+    /**
      * Date of transitioning into organic production
      */
     organicStartOfTransition?: Date;
@@ -103,6 +107,10 @@ export namespace ApiPlot {
          * The Geoid of the plot
          */
         geoId = 'geoId',
+        /**
+         * Identifier of this plot in the institution's geospatial system
+         */
+        externalId = 'externalId',
         /**
          * Date of transitioning into organic production
          */
@@ -209,6 +217,17 @@ export namespace ApiPlot {
                     isReadOnly: false,
                     isEnum: false,
                     required: false,
+                    name: 'externalId',
+                    classname: 'ApiPlot',
+                    dataType: 'string',
+                    isPrimitiveType: true,
+                    isListContainer: false,
+                    complexType: ''
+                },
+                {
+                    isReadOnly: false,
+                    isEnum: false,
+                    required: false,
                     name: 'organicStartOfTransition',
                     classname: 'ApiPlot',
                     dataType: 'Date',
@@ -265,6 +284,8 @@ export namespace ApiPlot {
                 size: [
                 ],
                 geoId: [
+                ],
+                externalId: [
                 ],
                 organicStartOfTransition: [
                 ],

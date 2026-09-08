@@ -74,6 +74,7 @@ import { CompanyProcessingActionsComponent } from './company/company-detail/comp
 import { CompanyDetailProcessingActionsListComponent } from './company/company-detail/company-processing-actions/company-detail-processing-actions-list/company-detail-processing-actions-list.component';
 import { CurrencyListComponent } from './currency-list/currency-list.component';
 import { MapLayerListComponent } from './map-layer-list/map-layer-list.component';
+import { GisImportModalComponent } from './company/company-common/gis-import-modal/gis-import-modal.component';
 import { MapLayerDetailModalComponent } from './map-layer-list/map-layer-detail-modal/map-layer-detail-modal.component';
 import { LanguageInterceptor } from './core/language.interceptor';
 import { NgxEchartsModule } from 'ngx-echarts';
@@ -151,6 +152,7 @@ export function getConfiguration(): Configuration {
     CompanyDetailProcessingActionsListComponent,
     CurrencyListComponent,
     MapLayerListComponent,
+    GisImportModalComponent,
     MapLayerDetailModalComponent,
     SelfOnboardingWelcomeModalComponent,
     SelfOnboardingChecklistModalComponent,

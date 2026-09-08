@@ -13,6 +13,9 @@ import {NgbModalImproved} from '../../../core/ngb-modal-improved/ngb-modal-impro
 import {
   OpenPlotDetailsExternallyModalComponent
 } from '../../company-farmers/open-plot-details-externally-modal/open-plot-details-externally-modal.component';
+import { GisService } from '../../../shared-services/gis.service';
+import { GisImportModalComponent } from '../gis-import-modal/gis-import-modal.component';
+import { first } from 'rxjs/operators';
 
 @Component({
   selector: 'app-plots-form',
@@ -70,16 +73,29 @@ export class PlotsFormComponent implements OnInit {
     };
   }
   
-  constructor(private modalService: NgbModalImproved) {
+  /** Solo se ofrece importar del GIS si la instancia tiene uno conectado. */
+  gisEnabled = false;
+
+  constructor(private modalService: NgbModalImproved,
+              private gisService: GisService) {
   }
 
   ngOnInit(): void {
 
-    this.plots = this.form.get('plots').value;
+    this.gisService.getStatus().pipe(first()).subscribe(status => {
+      this.gisEnabled = !!status?.enabled;
+    });
+
+    this.plots = this.form.get('plots')?.value ?? [];
+
+    // Navegación segura: un productor sin ubicación registrada hacía que esto lanzara
+    // TypeError y abortara el resto de ngOnInit, dejando el editor de parcelas a medio
+    // inicializar. Ver hallazgo H13.
+    const location = this.form.get('location')?.value;
 
     this.pin = {
-      latitude: this.form.get('location').value.latitude,
-      longitude: this.form.get('location').value.latitude,
+      latitude: location?.latitude,
+      longitude: location?.longitude,
     };
 
     this.initialLat = this.form.get('location')?.get('address')?.get('country')?.value?.latitude;
@@ -139,6 +155,48 @@ export class PlotsFormComponent implements OnInit {
     });
     // update
     this.form.get('plots').setValue(currentPlotsValue);
+  }
+
+  /**
+   * Trae parcelas del GIS institucional y las añade al formulario como candidatas.
+   *
+   * <p>No se guarda nada acá: quedan en el formulario para revisarse y se persisten con el
+   * resto del productor. Al guardarse obtienen su GeoID como cualquier otra parcela.</p>
+   */
+  importFromGis() {
+
+    const plotsArray = this.form.get('plots') as FormArray;
+    const yaImportadas = (plotsArray.value as Array<ApiPlot>)
+      .map(plot => plot.externalId)
+      .filter(externalId => !!externalId);
+
+    const modalRef = this.modalService.open(GisImportModalComponent, {
+      centered: true,
+      size: 'lg'
+    }, {
+      producerCode: this.form.get('farmerCompanyInternalId')?.value ?? null,
+      alreadyImported: yaImportadas
+    });
+
+    modalRef.result.then((seleccionadas: Array<ApiPlot>) => {
+
+      if (!seleccionadas || seleccionadas.length === 0) {
+        return;
+      }
+
+      seleccionadas.forEach(parcelaExterna => {
+        const parcela = PlotsFormComponent.ApiPlotCreateEmptyObject();
+        parcela.plotName = parcelaExterna.plotName;
+        parcela.externalId = parcelaExterna.externalId;
+        parcela.coordinates = parcelaExterna.coordinates;
+        plotsArray.push(new FormControl(parcela, ApiPlotValidationScheme.validators));
+      });
+
+      plotsArray.markAsDirty();
+      this.plots = plotsArray.value;
+    }, () => {
+      // El modal se cerró sin importar nada.
+    });
   }
 
   openGeoIdWhisp($geoId: string) {

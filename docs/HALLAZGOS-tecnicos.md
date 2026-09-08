@@ -112,6 +112,34 @@ arreglo y su propia prueba.
 **Upstream:** afecta a cualquier instalación de INATrace, no solo a las nuestras. Buen candidato
 a PR junto con [H9].
 
+### H13 — El editor de parcelas se rompe si el productor no tiene ubicación 🔴 *(corregido)*
+En `plots-form.component.ts`, `ngOnInit` hacía `this.form.get('location').value.latitude` **sin
+navegación segura**. Cuando el productor no tiene ubicación registrada —que es justo el caso de
+los productores importados o sembrados sin dirección—, `value` es nulo y la expresión lanza
+`TypeError`. Como ocurre dentro de `ngOnInit`, **aborta el resto de la inicialización**: el
+gestor de la lista de parcelas nunca se construye y la sección queda a medio montar, sin que
+nada lo explique en pantalla.
+
+Es el mismo mecanismo de [H9], una capa más adentro: allí el `TypeError` abortaba el pintado de
+filas; acá aborta la inicialización del componente.
+
+**Y un segundo error en las mismas cuatro líneas:** el marcador del mapa se armaba con
+`longitude: …value.latitude`. La longitud recibía la latitud, de modo que el marcador aterrizaba
+en (lat, lat) en vez de la posición real. Un copy-paste que nadie notó porque la sección estaba
+rota por el primer error.
+
+**Solución aplicada:** navegación segura al leer la ubicación y al leer las parcelas, y la
+longitud tomando la longitud. Verificado: en el alta de productor el editor de parcelas monta
+completo, con sus botones y el control de capas.
+
+**Queda pendiente y es distinto:** la pantalla de **edición** de un productor sigue lanzando
+`TypeError` —`valueChanges` y `value` sobre nulo— desde `company-farmers-details.component.ts`,
+y ahí los campos del formulario aparecen vacíos. Es otro componente y otro error; se anota para
+tratarlo aparte. El alta funciona con normalidad.
+
+**Upstream:** afecta a cualquier instalación con productores sin ubicación. Buen candidato a PR
+junto con [H9] y [H12].
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
