@@ -75,6 +75,10 @@ import { CompanyDetailProcessingActionsListComponent } from './company/company-d
 import { CurrencyListComponent } from './currency-list/currency-list.component';
 import { MapLayerListComponent } from './map-layer-list/map-layer-list.component';
 import { GisImportModalComponent } from './company/company-common/gis-import-modal/gis-import-modal.component';
+import { CertificationTypeListComponent } from './certification-type-list/certification-type-list.component';
+import { CertificationTypeDetailModalComponent } from './certification-type-list/certification-type-detail-modal/certification-type-detail-modal.component';
+import { ConversionFactorListComponent } from './conversion-factor-list/conversion-factor-list.component';
+import { ConversionFactorDetailModalComponent } from './conversion-factor-list/conversion-factor-detail-modal/conversion-factor-detail-modal.component';
 import { MapLayerDetailModalComponent } from './map-layer-list/map-layer-detail-modal/map-layer-detail-modal.component';
 import { LanguageInterceptor } from './core/language.interceptor';
 import { NgxEchartsModule } from 'ngx-echarts';
@@ -153,6 +157,10 @@ export function getConfiguration(): Configuration {
     CurrencyListComponent,
     MapLayerListComponent,
     GisImportModalComponent,
+    CertificationTypeListComponent,
+    CertificationTypeDetailModalComponent,
+    ConversionFactorListComponent,
+    ConversionFactorDetailModalComponent,
     MapLayerDetailModalComponent,
     SelfOnboardingWelcomeModalComponent,
     SelfOnboardingChecklistModalComponent,

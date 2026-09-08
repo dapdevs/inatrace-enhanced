@@ -1,0 +1,67 @@
+<app-authorised-layout class="af-layout--system">
+  <app-system-left-panel title="System" [isAdmin]="true"></app-system-left-panel>
+
+  <div class="main">
+    <div class="main-inside-top content-element">
+      <div class="d-flex justify-content-between content-element--row1">
+        <div class="title-page content-element--title" i18n="@@convFactorList.title">Conversion factors</div>
+        <button class="btn btn-solid round btn-table-new content-element--btn" (click)="newFactor()">
+          <span i18n="@@convFactorList.button.add">+ Add</span>
+        </button>
+      </div>
+      <div class="d-flex justify-content-between content-element--row2">
+        <div>
+          <div class="sub-title-page content-element--subtitle" i18n="@@convFactorList.subtitle">
+            How much comes out of what goes in, along the chain
+          </div>
+          <div class="counting-page content-element--counting">
+            <ng-container i18n="@@convFactorList.count">Showing {{ factors.length }}</ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-inside-main">
+      <table class="af-table" *ngIf="factors.length > 0; else noFactors">
+        <thead>
+          <tr>
+            <th i18n="@@convFactorList.col.conversion">Conversion</th>
+            <th i18n="@@convFactorList.col.factor">Factor</th>
+            <th i18n="@@convFactorList.col.meaning">Meaning</th>
+            <th i18n="@@convFactorList.col.state">State</th>
+            <th i18n="@@convFactorList.col.actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let factor of factors">
+            <td>
+              <span class="limit-chars">{{ factor.inputSemiProductName }} → {{ factor.outputSemiProductName }}</span>
+              <div class="factor-notes" *ngIf="factor.notes">{{ factor.notes }}</div>
+            </td>
+            <td>{{ factor.factor }}</td>
+            <td class="meaning">
+              <ng-container i18n="@@convFactorList.col.meaning.text">100 in → {{ perHundred(factor) }} out</ng-container>
+            </td>
+            <td>
+              <span *ngIf="factor.enabled !== false" class="state-on" i18n="@@convFactorList.state.enabled">In use</span>
+              <span *ngIf="factor.enabled === false" class="state-off" i18n="@@convFactorList.state.disabled">Retired</span>
+            </td>
+            <td>
+              <a class="value-chain-action enabled-action" (click)="editFactor(factor)"
+                 i18n="@@convFactorList.action.edit">Edit</a>
+              <a class="value-chain-action enabled-action ml-2" (click)="deleteFactor(factor)"
+                 [class.disabled-action]="isRegionalAdmin"
+                 i18n="@@convFactorList.action.delete">Delete</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ng-template #noFactors>
+        <div class="no-factors" i18n="@@convFactorList.empty">
+          No conversion factors yet. Without them, yields cannot be calculated.
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</app-authorised-layout>

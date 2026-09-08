@@ -1,0 +1,60 @@
+<div class="modal-header">
+  <h4 class="modal-title">{{ title }}</h4>
+</div>
+
+<div class="modal-body" [formGroup]="form">
+  <div class="form-row">
+    <div class="form-group col-md-5">
+      <label i18n="@@certType.field.code">Code</label>
+      <input class="form-control" formControlName="code" placeholder="DO_HUEHUETENANGO">
+      <small class="form-text text-muted" *ngIf="update" i18n="@@certType.field.code.locked">
+        Certifications already registered store this code, so it cannot be changed.
+      </small>
+      <div class="invalid-feedback d-block" *ngIf="submitted && form.get('code').invalid"
+           i18n="@@certType.field.required">This field is required.</div>
+    </div>
+    <div class="form-group col-md-7">
+      <label i18n="@@certType.field.label">Name</label>
+      <input class="form-control" formControlName="label"
+             i18n-placeholder="@@certType.field.label.placeholder"
+             placeholder="Denominación de Origen Café Huehuetenango">
+      <div class="invalid-feedback d-block" *ngIf="submitted && form.get('label').invalid"
+           i18n="@@certType.field.required">This field is required.</div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label i18n="@@certType.field.description">What it means</label>
+    <textarea class="form-control" rows="2" formControlName="description"></textarea>
+  </div>
+
+  <div class="form-group">
+    <label i18n="@@certType.field.logoUrl">Seal image address</label>
+    <input class="form-control" formControlName="logoUrl" placeholder="https://…">
+    <small class="form-text text-muted" i18n="@@certType.field.logoUrl.hint">
+      Optional. Without it the certification is shown by name.
+    </small>
+  </div>
+
+  <div class="form-row align-items-center">
+    <div class="form-group col-md-4">
+      <label i18n="@@certType.field.sortOrder">Order</label>
+      <input class="form-control" type="number" formControlName="sortOrder">
+    </div>
+    <div class="form-group col-md-8 pt-3">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="certEnabled" formControlName="enabled">
+        <label class="form-check-label" for="certEnabled" i18n="@@certType.field.enabled">
+          Offered when registering a certification
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+</div>
+
+<div class="modal-footer">
+  <button class="btn btn-outline round" (click)="activeModal.dismiss()" i18n="@@certType.button.cancel">Cancel</button>
+  <button class="btn btn-solid round" (click)="save()" i18n="@@certType.button.save">Save</button>
+</div>

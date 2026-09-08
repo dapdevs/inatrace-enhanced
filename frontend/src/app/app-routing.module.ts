@@ -21,6 +21,8 @@ import { ResetPasswordComponent } from './user/reset-password/reset-password.com
 import { SettingsAdditionalComponent } from './settings/settings-additional/settings-additional.component';
 import { SettingsTypesComponent } from './settings/settings-types/settings-types.component';
 import { MapLayerListComponent } from './map-layer-list/map-layer-list.component';
+import { CertificationTypeListComponent } from './certification-type-list/certification-type-list.component';
+import { ConversionFactorListComponent } from './conversion-factor-list/conversion-factor-list.component';
 import { SystemOrRegionalAdminGuardService } from './core/guards/system-or-regional-admin-guard.service';
 import { DeactivateGuardService } from './shared-services/deactivate-guard.service';
 import { VersionComponent } from './shared/version/version.component';
@@ -137,6 +139,24 @@ const routes: Routes = [
     // administre sus propias capas sin depender del desarrollador.
     path: 'map-layers',
     component: MapLayerListComponent,
+    pathMatch: 'full',
+    canActivate: [SystemOrRegionalAdminGuardService],
+    data: {
+      drobtinice: null
+    }
+  },
+  {
+    path: 'certification-types',
+    component: CertificationTypeListComponent,
+    pathMatch: 'full',
+    canActivate: [SystemOrRegionalAdminGuardService],
+    data: {
+      drobtinice: null
+    }
+  },
+  {
+    path: 'conversion-factors',
+    component: ConversionFactorListComponent,
     pathMatch: 'full',
     canActivate: [SystemOrRegionalAdminGuardService],
     data: {

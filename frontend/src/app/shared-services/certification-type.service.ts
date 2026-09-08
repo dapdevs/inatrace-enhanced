@@ -46,6 +46,24 @@ export class CertificationTypeService {
     return this.activos$;
   }
 
+  /** Todos, incluidos los retirados: es lo que necesita la pantalla de administración. */
+  getAllCertificationTypes(): Observable<Array<ApiCertificationType>> {
+    return this.http
+      .get<{ data?: Array<ApiCertificationType> }>(`${this.basePath}/api/chain/certification-type/list`)
+      .pipe(map(response => response?.data ?? []), catchError(() => of([])));
+  }
+
+  save(tipo: ApiCertificationType): Observable<any> {
+    // Se olvida lo memorizado: el desplegable debe reflejar el cambio de inmediato.
+    this.activos$ = null;
+    return this.http.put(`${this.basePath}/api/chain/certification-type`, tipo);
+  }
+
+  delete(id: number): Observable<any> {
+    this.activos$ = null;
+    return this.http.delete(`${this.basePath}/api/chain/certification-type/${id}`);
+  }
+
   /**
    * El catálogo con la forma que espera el desplegable: código como clave y nombre visible
    * como valor.

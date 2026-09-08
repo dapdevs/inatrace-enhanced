@@ -1,0 +1,67 @@
+<app-authorised-layout class="af-layout--system">
+  <app-system-left-panel title="System" [isAdmin]="true"></app-system-left-panel>
+
+  <div class="main">
+    <div class="main-inside-top content-element">
+      <div class="d-flex justify-content-between content-element--row1">
+        <div class="title-page content-element--title" i18n="@@certTypeList.title">Certification types</div>
+        <button class="btn btn-solid round btn-table-new content-element--btn" (click)="newType()">
+          <span i18n="@@certTypeList.button.add">+ Add</span>
+        </button>
+      </div>
+      <div class="d-flex justify-content-between content-element--row2">
+        <div>
+          <div class="sub-title-page content-element--subtitle" i18n="@@certTypeList.subtitle">
+            Seals and certifications offered when registering a certification
+          </div>
+          <div class="counting-page content-element--counting">
+            <ng-container i18n="@@certTypeList.count">Showing {{ types.length }}</ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-warning" *ngIf="message">{{ message }}</div>
+
+    <div class="main-inside-main">
+      <table class="af-table" *ngIf="types.length > 0; else noTypes">
+        <thead>
+          <tr>
+            <th></th>
+            <th i18n="@@certTypeList.col.label">Name</th>
+            <th i18n="@@certTypeList.col.code">Code</th>
+            <th i18n="@@certTypeList.col.state">State</th>
+            <th i18n="@@certTypeList.col.actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let type of types">
+            <td class="seal-cell">
+              <img class="seal" *ngIf="type.logoUrl" [src]="type.logoUrl" [alt]="type.label">
+            </td>
+            <td>
+              <span class="limit-chars">{{ type.label }}</span>
+              <div class="type-description" *ngIf="type.description">{{ type.description }}</div>
+            </td>
+            <td><span class="limit-chars">{{ type.code }}</span></td>
+            <td>
+              <span *ngIf="type.enabled" class="state-on" i18n="@@certTypeList.state.enabled">Offered</span>
+              <span *ngIf="!type.enabled" class="state-off" i18n="@@certTypeList.state.disabled">Retired</span>
+            </td>
+            <td>
+              <a class="value-chain-action enabled-action" (click)="editType(type)"
+                 i18n="@@certTypeList.action.edit">Edit</a>
+              <a class="value-chain-action enabled-action ml-2" (click)="deleteType(type)"
+                 [class.disabled-action]="isRegionalAdmin"
+                 i18n="@@certTypeList.action.delete">Delete</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ng-template #noTypes>
+        <div class="no-types" i18n="@@certTypeList.empty">No certification types yet.</div>
+      </ng-template>
+    </div>
+  </div>
+</app-authorised-layout>

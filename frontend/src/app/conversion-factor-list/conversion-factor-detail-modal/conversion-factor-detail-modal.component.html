@@ -1,0 +1,51 @@
+<div class="modal-header">
+  <h4 class="modal-title">{{ title }}</h4>
+</div>
+
+<div class="modal-body" [formGroup]="form">
+
+  <single-choice label="What goes in"
+    i18n-label="@@convFactor.field.input"
+    [formControlInput]="inputSemiProduct"
+    [codebookService]="semiProductsCodebook"
+    (onChange)="setInput($event)"
+    [isInvalidChoice]="submitted && !form.get('inputSemiProductId').value">
+  </single-choice>
+
+  <single-choice label="What comes out"
+    i18n-label="@@convFactor.field.output"
+    [formControlInput]="outputSemiProduct"
+    [codebookService]="semiProductsCodebook"
+    (onChange)="setOutput($event)"
+    [isInvalidChoice]="submitted && !form.get('outputSemiProductId').value">
+  </single-choice>
+
+  <div class="form-group mt-3">
+    <label i18n="@@convFactor.field.factor">Factor</label>
+    <input class="form-control" type="number" step="0.0001" min="0" formControlName="factor" placeholder="0.20">
+    <div class="factor-preview" *ngIf="preview !== null && preview > 0">
+      <ng-container i18n="@@convFactor.field.factor.preview">For every 100 that go in, {{ preview }} come out.</ng-container>
+    </div>
+    <div class="invalid-feedback d-block" *ngIf="submitted && form.get('factor').invalid"
+         i18n="@@convFactor.field.factor.error">The factor is required.</div>
+  </div>
+
+  <div class="form-group">
+    <label i18n="@@convFactor.field.notes">Notes</label>
+    <textarea class="form-control" rows="2" formControlName="notes"
+              i18n-placeholder="@@convFactor.field.notes.placeholder"
+              placeholder="Where the figure comes from, which harvest it refers to…"></textarea>
+  </div>
+
+  <div class="form-check">
+    <input class="form-check-input" type="checkbox" id="convEnabled" formControlName="enabled">
+    <label class="form-check-label" for="convEnabled" i18n="@@convFactor.field.enabled">In use</label>
+  </div>
+
+  <div class="alert alert-danger mt-3" *ngIf="errorMessage">{{ errorMessage }}</div>
+</div>
+
+<div class="modal-footer">
+  <button class="btn btn-outline round" (click)="activeModal.dismiss()" i18n="@@convFactor.button.cancel">Cancel</button>
+  <button class="btn btn-solid round" (click)="save()" i18n="@@convFactor.button.save">Save</button>
+</div>

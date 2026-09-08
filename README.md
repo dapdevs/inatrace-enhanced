@@ -32,6 +32,7 @@ frenados por desarrollo: cada uno espera algo de la institución.
 | **Trazabilidad** | Lotes ↔ parcelas de origen · Conversiones y rendimientos | ✅ Completo |
 | | Mejoras al registro de productores | ⏸ Falta definir qué mejorar |
 | **Comercial** | Sellos y certificaciones · Productos de marca propia | ✅ Completo |
+| **Administración** | Pantallas para capas, sellos y factores de conversión | ✅ Completo |
 | | Perfil del productor en el sistema externo | ⏸ Falta documentación de su API |
 | **Línea gráfica** | Mecanismo de marca por institución | ✅ Construido |
 | | Colores, logotipos y disclaimers | ⏸ Falta el manual de marca y los textos |
