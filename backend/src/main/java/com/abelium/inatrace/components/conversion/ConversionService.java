@@ -1,0 +1,222 @@
+package com.abelium.inatrace.components.conversion;
+
+import com.abelium.inatrace.api.ApiBaseEntity;
+import com.abelium.inatrace.api.ApiStatus;
+import com.abelium.inatrace.api.errors.ApiException;
+import com.abelium.inatrace.components.common.BaseService;
+import com.abelium.inatrace.tools.Queries;
+import com.abelium.inatrace.components.conversion.api.ApiConversionEstimate;
+import com.abelium.inatrace.components.conversion.api.ApiConversionFactor;
+import com.abelium.inatrace.db.entities.codebook.ConversionFactor;
+import com.abelium.inatrace.db.entities.codebook.SemiProduct;
+import com.abelium.inatrace.db.entities.company.Company;
+import jakarta.transaction.Transactional;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * Conversiones y rendimientos entre productos intermedios de la cadena.
+ *
+ * <p>Los factores son datos que carga la institución, no reglas escritas en el código. Este
+ * servicio decide cuál aplica y hace la cuenta.</p>
+ */
+@Lazy
+@Service
+public class ConversionService extends BaseService {
+
+	/** Decimales de los resultados. Suficiente para pesos y porcentajes de rendimiento. */
+	private static final int ESCALA = 4;
+
+	public List<ApiConversionFactor> getConversionFactors(Long companyId) {
+
+		String consulta = companyId == null
+				? "SELECT cf FROM ConversionFactor cf ORDER BY cf.id"
+				: "SELECT cf FROM ConversionFactor cf WHERE cf.company IS NULL OR cf.company.id = :companyId ORDER BY cf.id";
+
+		var query = em.createQuery(consulta, ConversionFactor.class);
+
+		if (companyId != null) {
+			query.setParameter("companyId", companyId);
+		}
+
+		return query.getResultList().stream()
+				.map(ConversionService::toApi)
+				.collect(Collectors.toList());
+	}
+
+	/**
+	 * Calcula cuánto debería salir, y si se informa lo que salió de verdad, el rendimiento
+	 * obtenido y cuánto se aparta de lo esperado.
+	 *
+	 * @param actualOutputQuantity cantidad real de salida, o nulo si todavía no se conoce
+	 */
+	public ApiConversionEstimate estimate(Long inputSemiProductId,
+	                                      Long outputSemiProductId,
+	                                      BigDecimal inputQuantity,
+	                                      BigDecimal actualOutputQuantity,
+	                                      Long companyId) throws ApiException {
+
+		if (inputQuantity == null || inputQuantity.signum() <= 0) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST, "Input quantity must be greater than zero");
+		}
+
+		ConversionFactor factor = buscarFactor(inputSemiProductId, outputSemiProductId, companyId)
+				.orElseThrow(() -> new ApiException(ApiStatus.INVALID_REQUEST,
+						"No conversion factor configured between those semi-products"));
+
+		ApiConversionEstimate estimacion = new ApiConversionEstimate();
+		estimacion.setInputQuantity(inputQuantity);
+		estimacion.setFactor(factor.getFactor());
+		estimacion.setCompanySpecific(factor.getCompany() != null);
+		estimacion.setExpectedOutputQuantity(
+				inputQuantity.multiply(factor.getFactor()).setScale(ESCALA, RoundingMode.HALF_UP));
+
+		if (actualOutputQuantity != null) {
+
+			estimacion.setActualOutputQuantity(actualOutputQuantity);
+			estimacion.setActualYield(
+					actualOutputQuantity.divide(inputQuantity, ESCALA, RoundingMode.HALF_UP));
+
+			BigDecimal esperado = estimacion.getExpectedOutputQuantity();
+
+			// Un factor de cero haría estallar la división. No debería existir —se valida al
+			// guardar— pero un dato viejo o cargado por otra vía podría traerlo.
+			if (esperado.signum() > 0) {
+				estimacion.setPerformance(
+						actualOutputQuantity.divide(esperado, ESCALA, RoundingMode.HALF_UP));
+			}
+		}
+
+		return estimacion;
+	}
+
+	/**
+	 * El factor de la institución gana sobre el compartido: una cooperativa que midió sus
+	 * propios rendimientos debe ver los suyos, no un promedio ajeno.
+	 */
+	private Optional<ConversionFactor> buscarFactor(Long inputSemiProductId, Long outputSemiProductId, Long companyId) {
+
+		List<ConversionFactor> candidatos = em.createQuery(
+						"SELECT cf FROM ConversionFactor cf "
+								+ "WHERE cf.inputSemiProduct.id = :input "
+								+ "AND cf.outputSemiProduct.id = :output "
+								+ "AND (cf.enabled IS NULL OR cf.enabled = TRUE) "
+								+ "AND (cf.company IS NULL OR cf.company.id = :companyId)",
+						ConversionFactor.class)
+				.setParameter("input", inputSemiProductId)
+				.setParameter("output", outputSemiProductId)
+				.setParameter("companyId", companyId)
+				.getResultList();
+
+		return candidatos.stream()
+				.filter(cf -> cf.getCompany() != null)
+				.findFirst()
+				.or(() -> candidatos.stream().findFirst());
+	}
+
+	@Transactional
+	public ApiBaseEntity createOrUpdate(ApiConversionFactor api) throws ApiException {
+
+		validar(api);
+
+		ConversionFactor entity = api.getId() != null
+				? fetch(api.getId())
+				: new ConversionFactor();
+
+		entity.setInputSemiProduct(fetchEntity(api.getInputSemiProductId(), SemiProduct.class));
+		entity.setOutputSemiProduct(fetchEntity(api.getOutputSemiProductId(), SemiProduct.class));
+		entity.setFactor(api.getFactor());
+		entity.setNotes(api.getNotes());
+		entity.setEnabled(api.getEnabled() == null || api.getEnabled());
+		entity.setCompany(api.getCompanyId() != null
+				? fetchEntity(api.getCompanyId(), Company.class)
+				: null);
+
+		if (entity.getId() == null) {
+			em.persist(entity);
+		}
+
+		return new ApiBaseEntity(entity);
+	}
+
+	private void validar(ApiConversionFactor api) throws ApiException {
+
+		if (api.getInputSemiProductId() == null || api.getOutputSemiProductId() == null) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST,
+					"A conversion factor needs both the input and the output semi-product");
+		}
+
+		if (api.getInputSemiProductId().equals(api.getOutputSemiProductId())) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST,
+					"A semi-product cannot convert into itself");
+		}
+
+		if (api.getFactor() == null || api.getFactor().signum() <= 0) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST,
+					"The factor must be greater than zero");
+		}
+	}
+
+	@Transactional
+	public void delete(Long id) throws ApiException {
+		em.remove(fetch(id));
+	}
+
+	/**
+	 * Cada servicio del proyecto define su propio ayudante de este tipo; se sigue la
+	 * convención existente en vez de introducir una excepción aislada.
+	 */
+	private <E> E fetchEntity(Long id, Class<E> entityClass) throws ApiException {
+
+		E entity = Queries.get(em, entityClass, id);
+
+		if (entity == null) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST,
+					"Invalid " + entityClass.getSimpleName() + " ID");
+		}
+
+		return entity;
+	}
+
+	private ConversionFactor fetch(Long id) throws ApiException {
+
+		ConversionFactor entity = em.find(ConversionFactor.class, id);
+
+		if (entity == null) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST, "Invalid conversion factor ID");
+		}
+
+		return entity;
+	}
+
+	static ApiConversionFactor toApi(ConversionFactor entity) {
+
+		ApiConversionFactor api = new ApiConversionFactor();
+		api.setId(entity.getId());
+		api.setFactor(entity.getFactor());
+		api.setNotes(entity.getNotes());
+		api.setEnabled(entity.getEnabled());
+
+		if (entity.getInputSemiProduct() != null) {
+			api.setInputSemiProductId(entity.getInputSemiProduct().getId());
+			api.setInputSemiProductName(entity.getInputSemiProduct().getName());
+		}
+
+		if (entity.getOutputSemiProduct() != null) {
+			api.setOutputSemiProductId(entity.getOutputSemiProduct().getId());
+			api.setOutputSemiProductName(entity.getOutputSemiProduct().getName());
+		}
+
+		if (entity.getCompany() != null) {
+			api.setCompanyId(entity.getCompany().getId());
+		}
+
+		return api;
+	}
+}

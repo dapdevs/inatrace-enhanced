@@ -153,7 +153,34 @@ real: los errores llegan con HTTP 200 dentro del cuerpo, los vértices vienen co
 latitud en ese orden, y la geometría puede traer varios anillos de los que solo el primero es el
 contorno.
 
-### B.3 · Patrón de integraciones por institución
+### B.3 · Trazabilidad hasta el terreno
+
+Un lote sabía de qué **productor** venía, pero no de qué **terreno**. Sin terreno no hay GeoID,
+y sin GeoID no hay declaración de libre deforestación que sostener. Ese eslabón faltaba, y es
+el que le da sentido a todo el trabajo geoespacial.
+
+- Un lote declara de qué parcelas proviene, y la consulta las devuelve con su GeoID.
+- Al guardar solo se aceptan parcelas **del productor del propio lote**: sin esa comprobación se
+  podría atribuir a un lote el terreno de otra persona.
+- En el formulario de entrega se marcan las parcelas de origen, con el GeoID a la vista o el
+  aviso de que no lo tiene, que es lo que alguien necesita ver antes de comprometerse.
+
+### B.4 · Conversiones y rendimientos
+
+Cuánto pergamino sale de cien kilos de cereza es una cifra **de la institución**, distinta en
+cada una y cambiante en el tiempo. Se modela como catálogo, no como regla escrita en el código.
+
+- Factores entre productos intermedios, con alcance global o por institución. El de la
+  institución gana sobre el compartido: quien midió sus propios rendimientos ve los suyos.
+- El cálculo devuelve tres cifras, no una: lo que debería salir, lo que rindió sobre lo que
+  entró, y **cuánto se aparta de lo esperado** —que es lo que convierte el dato en información.
+- Sin factor configurado **avisa en vez de inventar un número**: una liquidación calculada con
+  un factor imaginado es peor que una que no se puede calcular.
+
+> La plataforma ya traía un campo de «cantidad estimada de salida por unidad», pero no se usaba
+> en ningún cálculo: era dato muerto.
+
+### B.5 · Patrón de integraciones por institución
 
 La pieza que permite **una sola imagen de backend para todas las instituciones**.
 
