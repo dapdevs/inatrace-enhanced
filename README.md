@@ -83,6 +83,18 @@ detrás de un reverse proxy con TLS.
 > 💡 **¿Por qué la base afuera?** Para que un redeploy —o un borrado descuidado del stack— no se
 > lleve los datos por delante, y para que los respaldos los gestione quien sabe hacerlo.
 
+**C · Demo interna con todo incluido** *(base de datos, correo simulado y mock de AgStack)*
+
+```bash
+docker compose -f deploy/base/docker-compose.yml \
+               -f deploy/base/docker-compose.local-db.yml \
+               -f deploy/dev/docker-compose.yml \
+               --env-file deploy/dev/.env up -d
+```
+
+Es el entorno donde probamos los cambios antes de publicarlos. Detalle en
+[`deploy/dev/README.md`](deploy/dev/README.md).
+
 ---
 
 ## 🧩 Arquitectura del despliegue

@@ -1,0 +1,50 @@
+# Overlay: DESARROLLO / demo interna. No usar en producción.
+#
+# Añade lo que el stack base deliberadamente no trae: base de datos local, servidor de
+# correo de mentira, un simulador de AgStack y el puerto del backend abierto para poder
+# inspeccionar la API. También fija nombres de contenedor, porque el túnel que publica
+# la demo apunta a puertos concretos de esta máquina.
+#
+#   docker compose -f deploy/base/docker-compose.yml \
+#                  -f deploy/base/docker-compose.local-db.yml \
+#                  -f deploy/dev/docker-compose.yml \
+#                  --env-file deploy/dev/.env up -d
+services:
+  db:
+    container_name: inatrace-db
+
+  mail:
+    image: mailhog/mailhog:v1.0.1
+    container_name: inatrace-mail
+    restart: unless-stopped
+
+  # Simulador del Asset Registry de AgStack: permite probar el registro de parcelas y la
+  # generación de GeoID sin credenciales reales.
+  agstack-mock:
+    image: node:20-alpine
+    container_name: agstack-mock
+    command: node /app/mock.js
+    volumes:
+      - ./agstack-mock:/app:ro
+    restart: unless-stopped
+
+  backend:
+    container_name: inatrace-be
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      INATRACE_AGSTACK_BASEURL: "http://agstack-mock:5001"
+      INATRACE_AGSTACK_LOGINBASEURL: "http://agstack-mock:5001"
+      INATRACE_AGSTACK_EMAIL: "demo@inatrace.local"
+      INATRACE_AGSTACK_PASSWORD: "demo"
+    ports:
+      - "${BACKEND_PORT:-8081}:8080"
+    networks: [default, npm]
+
+  frontend:
+    container_name: inatrace-fe
+    networks: [default, npm]
+
+networks:
+  npm:
+    external: true

@@ -42,9 +42,23 @@ services:
     image: ${FRONTEND_IMAGE:?falta FRONTEND_IMAGE}
     depends_on: [backend]
     environment:
+      # El contenedor sustituye estas variables en env.js al arrancar (envsubst).
+      # Una variable sin definir queda como cadena vacía, así que las rutas de la API
+      # se fijan acá: son estructurales, no configuración de la institución.
+      ENVIRONMENT_NAME: ${ENVIRONMENT_NAME:-PROD}
       APP_BASE_URL: ${APP_BASE_URL:-}
+      QR_CODE_BASE_PATH: ${QR_CODE_BASE_PATH:-q-cd}
+      RELATIVE_FILE_UPLOAD_URL: /api/common/document
+      RELATIVE_FILE_UPLOAD_URL_MANUAL_TYPE: /api/common/document
+      RELATIVE_IMAGE_UPLOAD_URL: /api/common/image
+      RELATIVE_IMAGE_UPLOAD_URL_ALL_SIZES: /api/common/image
+      # Debe coincidir con INATrace.requestLog.token del backend.
+      TOKEN_FOR_PUBLIC_LOG_ROUTE: ${PUBLIC_LOG_TOKEN:-token}
+      # Sin token, los mapas cargan pero sin fondo cartográfico.
       MAPBOX_ACCESS_TOKEN: ${MAPBOX_ACCESS_TOKEN:-}
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      BEYCO_AUTH_URL: ${BEYCO_AUTH_URL:-}
+      BEYCO_CLIENT_ID: ${BEYCO_CLIENT_ID:-}
     ports:
       - "${PUBLIC_PORT:-8080}:80"
     restart: unless-stopped
