@@ -1,0 +1,107 @@
+<div class="modal-header">
+  <h4 class="modal-title">{{ title }}</h4>
+</div>
+
+<div class="modal-body" [formGroup]="form">
+
+  <div class="form-row">
+    <div class="form-group col-md-6">
+      <label i18n="@@mapLayer.field.code">Code</label>
+      <input class="form-control" formControlName="code" placeholder="FOREST_COVER">
+      <small class="form-text text-muted" *ngIf="update" i18n="@@mapLayer.field.code.locked">
+        The code identifies the layer and cannot be changed.
+      </small>
+      <div class="invalid-feedback d-block" *ngIf="submitted && form.get('code').invalid"
+           i18n="@@mapLayer.field.required">This field is required.</div>
+    </div>
+
+    <div class="form-group col-md-6">
+      <label i18n="@@mapLayer.field.label">Name</label>
+      <input class="form-control" formControlName="label" i18n-placeholder="@@mapLayer.field.label.placeholder"
+             placeholder="Forest cover">
+      <div class="invalid-feedback d-block" *ngIf="submitted && form.get('label').invalid"
+           i18n="@@mapLayer.field.required">This field is required.</div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label i18n="@@mapLayer.field.type">Service type</label>
+    <select class="form-control" formControlName="type">
+      <option *ngFor="let t of types" [value]="t.value">{{ t.label }}</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label i18n="@@mapLayer.field.url">Service URL</label>
+    <input class="form-control" formControlName="url" placeholder="https://…">
+    <small class="form-text text-muted" [ngSwitch]="selectedType">
+      <span *ngSwitchCase="'XYZ'">
+        <span i18n="@@mapLayer.hint.xyz">Tile template, for example:</span>
+        <code class="tile-example">{{ xyzExample }}</code>
+      </span>
+      <span *ngSwitchCase="'WMS'" i18n="@@mapLayer.hint.wms">Base address of the WMS service, without parameters.</span>
+      <span *ngSwitchCase="'ARCGIS_REST'" i18n="@@mapLayer.hint.arcgis">Address of the MapServer, without /tile at the end.</span>
+      <span *ngSwitchCase="'GEOJSON'" i18n="@@mapLayer.hint.geojson">Direct address of the GeoJSON document.</span>
+    </small>
+    <div class="invalid-feedback d-block" *ngIf="submitted && form.get('url').invalid"
+         i18n="@@mapLayer.field.required">This field is required.</div>
+  </div>
+
+  <div class="form-group" *ngIf="needsLayerName">
+    <label i18n="@@mapLayer.field.layerName">Layer name inside the service</label>
+    <input class="form-control" formControlName="layerName" placeholder="MODIS_Terra_CorrectedReflectance_TrueColor">
+  </div>
+
+  <div class="form-group">
+    <label i18n="@@mapLayer.field.description">Description</label>
+    <textarea class="form-control" rows="2" formControlName="description"></textarea>
+  </div>
+
+  <div class="form-group">
+    <label i18n="@@mapLayer.field.attribution">Attribution</label>
+    <input class="form-control" formControlName="attribution" placeholder="© …">
+    <small class="form-text text-muted" i18n="@@mapLayer.field.attribution.hint">
+      Credit line shown on the map. Most public data providers require it.
+    </small>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group col-md-4">
+      <label i18n="@@mapLayer.field.opacity">Opacity</label>
+      <input class="form-control" type="number" min="0" max="1" step="0.05" formControlName="opacity">
+    </div>
+    <div class="form-group col-md-4">
+      <label i18n="@@mapLayer.field.sortOrder">Order</label>
+      <input class="form-control" type="number" formControlName="sortOrder">
+    </div>
+    <div class="form-group col-md-4 d-flex flex-column justify-content-center">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="visibleByDefault" formControlName="visibleByDefault">
+        <label class="form-check-label" for="visibleByDefault" i18n="@@mapLayer.field.visibleByDefault">
+          Visible by default
+        </label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="enabled" formControlName="enabled">
+        <label class="form-check-label" for="enabled" i18n="@@mapLayer.field.enabled">Enabled</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="test-row">
+    <button class="btn btn-outline round" type="button" (click)="testConnection()" [disabled]="testing">
+      <span *ngIf="!testing" i18n="@@mapLayer.button.test">Test connection</span>
+      <span *ngIf="testing" i18n="@@mapLayer.button.testing">Testing…</span>
+    </button>
+    <span class="test-result" *ngIf="testResult" [class.test-ok]="testResult.ok" [class.test-fail]="!testResult.ok">
+      {{ testResult.message }}
+    </span>
+  </div>
+
+  <div class="alert alert-danger mt-3" *ngIf="errorMessage">{{ errorMessage }}</div>
+</div>
+
+<div class="modal-footer">
+  <button class="btn btn-outline round" (click)="activeModal.dismiss()" i18n="@@mapLayer.button.cancel">Cancel</button>
+  <button class="btn btn-solid round" (click)="save()" i18n="@@mapLayer.button.save">Save</button>
+</div>

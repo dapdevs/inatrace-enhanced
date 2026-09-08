@@ -1,0 +1,67 @@
+<app-authorised-layout class="af-layout--system">
+  <app-system-left-panel title="System" [isAdmin]="true"></app-system-left-panel>
+
+  <div class="main">
+    <div class="main-inside-top content-element">
+      <div class="d-flex justify-content-between content-element--row1">
+        <div class="title-page content-element--title" i18n="@@mapLayerList.title">Map layers</div>
+        <button class="btn btn-solid round btn-table-new content-element--btn" (click)="newLayer()">
+          <span i18n="@@mapLayerList.button.add">+ Add</span>
+        </button>
+      </div>
+      <div class="d-flex justify-content-between content-element--row2">
+        <div>
+          <div class="sub-title-page content-element--subtitle" i18n="@@mapLayerList.subtitle">
+            Geospatial layers offered on the map
+          </div>
+          <div class="counting-page content-element--counting">
+            <ng-container i18n="@@mapLayerList.count">Showing {{ layers.length }}/{{ count }}</ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-inside-main">
+      <table class="af-table" *ngIf="layers.length > 0; else noLayers">
+        <thead>
+          <tr>
+            <th i18n="@@mapLayerList.col.label">Name</th>
+            <th i18n="@@mapLayerList.col.code">Code</th>
+            <th i18n="@@mapLayerList.col.type">Type</th>
+            <th i18n="@@mapLayerList.col.state">State</th>
+            <th i18n="@@mapLayerList.col.actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let layer of layers">
+            <td [attr.data-label]="'Name'">
+              <span class="limit-chars">{{ layer.label }}</span>
+              <div class="layer-url">{{ layer.url }}</div>
+            </td>
+            <td [attr.data-label]="'Code'"><span class="limit-chars">{{ layer.code }}</span></td>
+            <td [attr.data-label]="'Type'">{{ typeLabel(layer.type) }}</td>
+            <td [attr.data-label]="'State'">
+              <span *ngIf="layer.enabled" class="state-on" i18n="@@mapLayerList.state.enabled">Enabled</span>
+              <span *ngIf="!layer.enabled" class="state-off" i18n="@@mapLayerList.state.disabled">Disabled</span>
+              <span *ngIf="layer.visibleByDefault" class="state-default"
+                    i18n="@@mapLayerList.state.default">· on by default</span>
+            </td>
+            <td [attr.data-label]="'Actions'">
+              <a class="value-chain-action enabled-action" (click)="editLayer(layer)"
+                 i18n="@@mapLayerList.action.edit">Edit</a>
+              <a class="value-chain-action enabled-action ml-2" (click)="deleteLayer(layer)"
+                 [class.disabled-action]="isRegionalAdmin"
+                 i18n="@@mapLayerList.action.delete">Delete</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ng-template #noLayers>
+        <div class="no-layers" i18n="@@mapLayerList.empty">
+          No layers configured yet. Add one to offer it on the map.
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</app-authorised-layout>

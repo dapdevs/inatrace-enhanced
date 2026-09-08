@@ -20,6 +20,7 @@ import { ResetPasswordRequestComponent } from './user/reset-password-request/res
 import { ResetPasswordComponent } from './user/reset-password/reset-password.component';
 import { SettingsAdditionalComponent } from './settings/settings-additional/settings-additional.component';
 import { SettingsTypesComponent } from './settings/settings-types/settings-types.component';
+import { MapLayerListComponent } from './map-layer-list/map-layer-list.component';
 import { SystemOrRegionalAdminGuardService } from './core/guards/system-or-regional-admin-guard.service';
 import { DeactivateGuardService } from './shared-services/deactivate-guard.service';
 import { VersionComponent } from './shared/version/version.component';
@@ -127,6 +128,17 @@ const routes: Routes = [
     pathMatch: 'full',
     canActivate: [SystemOrRegionalAdminGuardService],
     canDeactivate: [DeactivateGuardService],
+    data: {
+      drobtinice: null
+    }
+  },
+  {
+    // El rol regional también entra: es el requerimiento de que la institución
+    // administre sus propias capas sin depender del desarrollador.
+    path: 'map-layers',
+    component: MapLayerListComponent,
+    pathMatch: 'full',
+    canActivate: [SystemOrRegionalAdminGuardService],
     data: {
       drobtinice: null
     }

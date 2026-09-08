@@ -73,6 +73,8 @@ import { CompanyDetailProcessingActionsDetailComponent } from './company/company
 import { CompanyProcessingActionsComponent } from './company/company-detail/company-processing-actions/company-processing-actions.component';
 import { CompanyDetailProcessingActionsListComponent } from './company/company-detail/company-processing-actions/company-detail-processing-actions-list/company-detail-processing-actions-list.component';
 import { CurrencyListComponent } from './currency-list/currency-list.component';
+import { MapLayerListComponent } from './map-layer-list/map-layer-list.component';
+import { MapLayerDetailModalComponent } from './map-layer-list/map-layer-detail-modal/map-layer-detail-modal.component';
 import { LanguageInterceptor } from './core/language.interceptor';
 import { NgxEchartsModule } from 'ngx-echarts';
 import { CompanyDashboardComponent } from './company/company-dashboard/company-dashboard.component';
@@ -148,6 +150,8 @@ export function getConfiguration(): Configuration {
     CompanyProcessingActionsComponent,
     CompanyDetailProcessingActionsListComponent,
     CurrencyListComponent,
+    MapLayerListComponent,
+    MapLayerDetailModalComponent,
     SelfOnboardingWelcomeModalComponent,
     SelfOnboardingChecklistModalComponent,
     SelfOnboardingAssistantModalComponent,
