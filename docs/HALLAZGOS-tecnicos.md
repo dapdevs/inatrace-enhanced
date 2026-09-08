@@ -212,6 +212,41 @@ así que conviene revisar el resto con esa misma lente.
 **Upstream:** afecta a cualquier instalación con productores sin dirección. Va con [H9], [H12] y
 [H13].
 
+### H15 — Barrido dirigido: «todo registro tiene dirección» 🟠 *(corregido)*
+Tras ver el mismo patrón en [H9], [H13], [H14] y los NPE de [H5], se buscó específicamente esa
+asunción en el resto de la plataforma, en vez de barrer toda la navegación insegura.
+
+**Por qué acotado y no masivo:** hay unos 529 accesos de la forma `algo.get('x').y` en las
+plantillas y 26 casts a `FormArray` sin comprobar. Cambiarlos todos de golpe tocaría decenas de
+archivos sin razonar y la mayoría son controles que siempre existen: sería ruido con riesgo. La
+búsqueda dirigida a *una* asunción concreta sí es revisable.
+
+Dos casos encontrados:
+
+**La ficha de acopiadores repetía la tarjeta de etiqueta de [H14]**, con los mismos tres accesos
+sin navegación segura. Es una copia de la ficha de productores, así que heredó el defecto.
+
+**`BeycoOrderService` filtraba los nulos en el sitio equivocado.** Al armar la exportación
+componía la dirección de la instalación así:
+
+```java
+Stream.of(
+    stockOrder.getFacility().getFacilityLocation().getAddress().getAddress(),
+    …
+).filter(s -> s != null && !s.isEmpty())
+```
+
+Se protege de que cada **texto** sea nulo, pero nunca comprueba que la **dirección** exista. La
+protección estaba en la hoja y no en la rama, de modo que una instalación sin dirección completa
+hacía fallar la exportación con `NullPointerException`. Más abajo, en el mismo archivo, la
+dirección del productor **sí** se comprueba: el fichero es inconsistente consigo mismo.
+
+**Solución aplicada:** navegación segura en la ficha de acopiadores, y en la exportación se
+resuelve la ubicación una sola vez comprobando cada eslabón.
+
+**Upstream:** ambos afectan a cualquier instalación. Van con [H9], [H12], [H13] y [H14] como un
+solo PR: *el modelo permite registros sin dirección, pero media plataforma asume que la tienen*.
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver

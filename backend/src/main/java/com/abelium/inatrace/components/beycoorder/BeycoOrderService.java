@@ -6,6 +6,8 @@ import com.abelium.inatrace.components.beycoorder.api.*;
 import com.abelium.inatrace.components.common.BaseService;
 import com.abelium.inatrace.components.company.CompanyQueries;
 import com.abelium.inatrace.components.stockorder.StockOrderService;
+import com.abelium.inatrace.db.entities.common.Address;
+import com.abelium.inatrace.db.entities.facility.FacilityLocation;
 import com.abelium.inatrace.db.entities.company.Company;
 import com.abelium.inatrace.db.entities.company.CompanyCertification;
 import com.abelium.inatrace.db.entities.stockorder.StockOrder;
@@ -138,20 +140,40 @@ public class BeycoOrderService extends BaseService {
         beycoOrderFields.setPortOfExport(new ApiBeycoPortOfExport());
         beycoOrderFields.setOfferCoffees(new ArrayList<>());
 
-        String cityAddress = Stream.of(
-                stockOrder.getFacility().getFacilityLocation().getAddress().getAddress(),
-                stockOrder.getFacility().getFacilityLocation().getAddress().getCity(),
-                stockOrder.getFacility().getFacilityLocation().getAddress().getZip()
-        ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
-        String villageAddress = Stream.of(
-                stockOrder.getFacility().getFacilityLocation().getAddress().getCell(),
-                stockOrder.getFacility().getFacilityLocation().getAddress().getSector(),
-                stockOrder.getFacility().getFacilityLocation().getAddress().getVillage()
-        ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
-        beycoOrderFields.getPortOfExport().setAddress(!cityAddress.isEmpty() ? cityAddress : villageAddress);
-        beycoOrderFields.getPortOfExport().setCountry(stockOrder.getFacility().getFacilityLocation().getAddress().getCountry().getName());
-        beycoOrderFields.getPortOfExport().setLatitude(stockOrder.getFacility().getFacilityLocation().getLatitude());
-        beycoOrderFields.getPortOfExport().setLongitude(stockOrder.getFacility().getFacilityLocation().getLongitude());
+        // Se resuelve la ubicación una sola vez y comprobando cada eslabón. Antes se filtraban
+        // los textos nulos pero no se comprobaba que la dirección existiera: la protección
+        // estaba en la hoja y no en la rama, así que una instalación sin dirección completa
+        // hacía fallar la exportación con NullPointerException.
+        FacilityLocation facilityLocation = stockOrder.getFacility() != null
+                ? stockOrder.getFacility().getFacilityLocation()
+                : null;
+        Address facilityAddress = facilityLocation != null ? facilityLocation.getAddress() : null;
+
+        if (facilityAddress != null) {
+
+            String cityAddress = Stream.of(
+                    facilityAddress.getAddress(),
+                    facilityAddress.getCity(),
+                    facilityAddress.getZip()
+            ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
+
+            String villageAddress = Stream.of(
+                    facilityAddress.getCell(),
+                    facilityAddress.getSector(),
+                    facilityAddress.getVillage()
+            ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
+
+            beycoOrderFields.getPortOfExport().setAddress(!cityAddress.isEmpty() ? cityAddress : villageAddress);
+
+            if (facilityAddress.getCountry() != null) {
+                beycoOrderFields.getPortOfExport().setCountry(facilityAddress.getCountry().getName());
+            }
+        }
+
+        if (facilityLocation != null) {
+            beycoOrderFields.getPortOfExport().setLatitude(facilityLocation.getLatitude());
+            beycoOrderFields.getPortOfExport().setLongitude(facilityLocation.getLongitude());
+        }
 
         for(Long stockOrderId : stockOrderIds) {
             stockOrder = stockOrderService.fetchEntity(stockOrderId, StockOrder.class);

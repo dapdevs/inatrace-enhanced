@@ -78,7 +78,7 @@
                         <div class="label-card">
                             <img src="assets/logo-INATrace/logo-INA.png" class="logo-image" alt="Logo image">
                             <div class="name-sector">{{collectorForm.get('name').value}} {{collectorForm.get('surname').value}}</div>
-                            <div class="location-sector">{{collectorForm.get('location.address.village').value}}, {{collectorForm.get('location.address.cell').value}}, {{collectorForm.get('location.address.sector').value}}</div>
+                            <div class="location-sector">{{collectorForm.get('location.address.village')?.value}}, {{collectorForm.get('location.address.cell')?.value}}, {{collectorForm.get('location.address.sector')?.value}}</div>
                             <div class="qr-code-container">
                                 <qr-code [value]="collectorForm.get('id').value.toString()"
                                          [foreground]="theme.primary"
