@@ -207,12 +207,15 @@ export class CompanyFarmersDetailsComponent implements OnInit, OnDestroy {
     };
   }
 
+  // Estos dos los evalúa la plantilla en cada ciclo de detección de cambios. Si el grupo no
+  // existe —un productor sin certificaciones o sin cultivos declarados—, devolver nulo hacía
+  // que la expresión lanzara TypeError y abortara el render del formulario. Ver hallazgo H14.
   get certifications(): AbstractControl[] {
-    return (this.farmerForm.get('certifications') as FormArray).controls;
+    return (this.farmerForm.get('certifications') as FormArray)?.controls ?? [];
   }
 
   get farmPlantInfos(): AbstractControl[] {
-    return (this.farmerForm.get('farm.farmPlantInformationList') as FormArray).controls;
+    return (this.farmerForm.get('farm.farmPlantInformationList') as FormArray)?.controls ?? [];
   }
 
   ngOnInit(): void {
@@ -303,7 +306,7 @@ export class CompanyFarmersDetailsComponent implements OnInit, OnDestroy {
     });
 
     // add missing product type in lists
-    const listProductTypeControls = (this.farmerForm.get('productTypes') as FormArray).controls;
+    const listProductTypeControls = (this.farmerForm.get('productTypes') as FormArray)?.controls ?? [];
     listProductTypeControls.forEach(ptControl =>  {
       const productType = ptControl.value as ApiProductType;
 
@@ -344,6 +347,10 @@ export class CompanyFarmersDetailsComponent implements OnInit, OnDestroy {
   private removeFarmPlantInformation(productType: ApiProductType): void {
 
     const plantInfoListArray = this.farmerForm.get('farm.farmPlantInformationList') as FormArray;
+
+    if (plantInfoListArray == null) {
+      return;
+    }
 
     const resultArrayControls = plantInfoListArray.controls.filter(control => control.get('productType').value.id !== productType.id);
 
@@ -391,6 +398,13 @@ export class CompanyFarmersDetailsComponent implements OnInit, OnDestroy {
   }
 
   private addControlValueChangeListener(control: FormControl) {
+
+    // El control puede no existir: los grupos de área solo se crean cuando el productor
+    // tiene cultivos declarados. Sin esta guarda, suscribirse lanza TypeError.
+    if (!control) {
+      return;
+    }
+
     this.subscriptions.push(control.valueChanges.pipe(
       startWith(null),
       debounceTime(100)).subscribe(

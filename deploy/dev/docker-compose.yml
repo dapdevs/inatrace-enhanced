@@ -25,7 +25,9 @@ services:
     container_name: agstack-mock
     command: node /app/mock.js
     volumes:
-      - ./agstack-mock:/app:ro
+      # Ojo con la ruta: Compose resuelve las rutas relativas contra el directorio del
+      # PRIMER archivo -f (deploy/base), no contra este. De ahí el ../dev.
+      - ../dev/agstack-mock:/app:ro
     restart: unless-stopped
 
   backend:

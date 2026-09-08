@@ -58,8 +58,14 @@ export class LocationFormComponent implements OnInit, OnDestroy {
         )
     );
 
+    // El control puede no existir: un registro sin dirección no trae el grupo 'address'.
+    // Sin esta comprobación, suscribirse lanza TypeError y aborta el resto de la
+    // inicialización del formulario. Ver hallazgo H14.
+    const countryControl = this.form.get('address.country');
+
+    if (countryControl) {
     this.subs.push(
-        this.form.get('address.country').valueChanges
+        countryControl.valueChanges
             .subscribe(() => {
 
               // Honduras specifics
@@ -91,7 +97,8 @@ export class LocationFormComponent implements OnInit, OnDestroy {
     );
 
     // Trigger valueChanges to set validators accordingly
-    this.form.get('address.country').updateValueAndValidity({ emitEvent: true });
+    countryControl.updateValueAndValidity({ emitEvent: true });
+    }
   }
 
   ngOnDestroy(): void {

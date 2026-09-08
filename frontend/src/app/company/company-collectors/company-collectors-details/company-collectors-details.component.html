@@ -189,7 +189,7 @@
                                      i18n-addText="@@collectorDetail.list-editor.cooperatives.addText"
                                      [invalid]="submitted && collectorForm.get('cooperatives')?.invalid">
                             <list-editor-items>
-                                <div *ngFor="let item of collectorForm.get('cooperatives').controls; let i=index;">
+                                <div *ngFor="let item of collectorForm.get('cooperatives')?.controls; let i=index;">
                                     <app-producers-item *ngIf="codebookCoop"
                                                         [codebookCoop]="codebookCoop"
                                                         [assocCoop]="assocCoop"
@@ -286,7 +286,7 @@
                               [companyId]="companyId"
                               [representativeOfRecepientUserCustomerIdPing$]="representativeOfUserCustomerIdPing$"
                               [selectedPayments]="selectedPayments"
-                              [currency]="company.currency.code"
+                              [currency]="company?.currency?.code"
                               (selectedPaymentsChanged)="selectedIdsChanged($event)"
                               (showing)="onShowPayments($event)"
                               (countAll)="onCountAllPayments($event)">

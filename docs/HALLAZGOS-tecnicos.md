@@ -140,6 +140,66 @@ tratarlo aparte. El alta funciona con normalidad.
 **Upstream:** afecta a cualquier instalación con productores sin ubicación. Buen candidato a PR
 junto con [H9] y [H12].
 
+### H14 — La edición de productor queda en blanco si no tiene dirección 🔴 *(corregido)*
+Editar un productor mostraba las secciones del formulario vacías y lanzaba `TypeError` en la
+consola. **El alta funcionaba con normalidad**, y esa asimetría era la pista: la tarjeta de
+etiqueta con el código QR está dentro de un `*ngIf="update"`, así que solo se pinta al editar.
+
+**Causa raíz:** esa tarjeta leía `farmerForm.get('location.address.village').value` —y lo mismo
+con `cell` y `sector`— **sin navegación segura**. Cuando el productor no tiene dirección
+registrada esos controles no existen, `get()` devuelve nulo y la expresión lanza `TypeError`
+durante el *change detection*, que aborta el render del resto del formulario.
+
+Dos causas más en la misma pantalla, del mismo tipo:
+
+- `areaUnit.value` en seis expresiones de la plantilla. El control vive en el grupo `farm`, que
+  no siempre está.
+- `addControlValueChangeListener(control)` se suscribía a `control.valueChanges` sin comprobar
+  que el control existiera; los grupos de área solo se crean si el productor tiene cultivos
+  declarados.
+
+**El arreglo salió por capas.** Cada `TypeError` aborta el render y esconde al siguiente, así
+que al corregir uno aparecía el de abajo. Cuatro rondas, midiendo en cada una:
+
+| Ronda | Qué se corrigió | Errores que quedaban | Campos que se pintaban |
+|-------|-----------------|----------------------|------------------------|
+| 0 | — | `value` ×2, `valueChanges`, `controls` ×2 | ninguno |
+| 1 | Navegación segura en la tarjeta de etiqueta y en `areaUnit` | `valueChanges`, `controls` ×2 | ninguno |
+| 2 | Getters `certifications` y `farmPlantInfos`, que devolvían nulo a la plantilla | `valueChanges`, `code` ×3 | 2 |
+| 3 | `company.currency.code`, con la compañía cargándose de forma asíncrona | `valueChanges` | 17 |
+| 4 | `location-form`, un componente **compartido** | ninguno | 17 |
+
+**La causa de fondo estaba más abajo de lo que parecía.** El último error no nacía en la ficha
+sino en `location-form`, un componente reutilizable que usan también la ficha de acopiador y
+otras pantallas:
+
+```ts
+this.form.get('address.country').valueChanges.subscribe(...)
+```
+
+Un registro sin dirección no trae el grupo `address`, así que `get()` devuelve nulo. Por eso las
+correcciones en la ficha de productor no lo eliminaban: el error venía de un hijo.
+
+Un detalle que engaña al leer el código: `(this.farmerForm.get('x') as FormArray).controls` **no
+protege de nada**. El `as FormArray` es solo un cast de TypeScript; en tiempo de ejecución `get()`
+devuelve `null` igual, y como esos getters los llama la plantilla, revientan en **cada** ciclo de
+detección de cambios.
+
+**Solución aplicada:** navegación segura en la tarjeta, en `areaUnit` y en la moneda; los getters
+devolviendo lista vacía; el bloque del QR condicionado; guardas en el oyente de cambios y en
+`location-form`. El mismo arreglo de moneda y de cooperativas se aplicó a la ficha de acopiador,
+que es una copia.
+
+**Verificado:** la ficha de edición pinta sus seis secciones, 17 campos y los seis botones de
+parcelas, con la consola limpia salvo el aviso del proveedor de mapas, que es otro asunto.
+
+Es la tercera vez que aparece este patrón —[H9] en las listas, [H13] en el editor de parcelas, y
+esta—, siempre con productores sin dirección. Y esta vez apareció en un componente compartido,
+así que conviene revisar el resto con esa misma lente.
+
+**Upstream:** afecta a cualquier instalación con productores sin dirección. Va con [H9], [H12] y
+[H13].
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver

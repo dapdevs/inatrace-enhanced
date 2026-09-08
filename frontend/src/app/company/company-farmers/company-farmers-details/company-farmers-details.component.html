@@ -30,9 +30,9 @@
                                 placeholder="Enter first name"
                                 i18n-label="@@collectorDetail.textinput.name.label"
                                 i18n-placeholder="@@collectorDetail.textinput.name.placeholder"
-                                [isInvalid]="submitted && farmerForm.get('name').invalid">
+                                [isInvalid]="submitted && farmerForm.get('name')?.invalid">
                             <ng-container *ngIf="submitted">
-                                <div *ngIf="farmerForm.get('name').errors as errors" class="sc-invalid-feedback">
+                                <div *ngIf="farmerForm.get('name')?.errors as errors" class="sc-invalid-feedback">
                                     <div *ngIf="errors.required" i18n="@@collectorDetail.textinput.name.error">
                                         Name is required
                                     </div>
@@ -47,9 +47,9 @@
                                 placeholder="Enter last name"
                                 i18n-label="@@collectorDetail.textinput.surname.label"
                                 i18n-placeholder="@@collectorDetail.textinput.surname.placeholder"
-                                [isInvalid]="submitted && farmerForm.get('surname').invalid">
+                                [isInvalid]="submitted && farmerForm.get('surname')?.invalid">
                             <ng-container *ngIf="submitted">
-                                <div *ngIf="farmerForm.get('surname').errors as errors" class="sc-invalid-feedback">
+                                <div *ngIf="farmerForm.get('surname')?.errors as errors" class="sc-invalid-feedback">
                                     <div *ngIf="errors.required" i18n="@@collectorDetail.textinput.name.error">
                                         Last name is required
                                     </div>
@@ -62,9 +62,9 @@
                                 i18n-label="@@collectorDetail.label.gender"
                                 [formControlInput]="$any(farmerForm.get('gender'))"
                                 [codebookService]="genderCodebook"
-                                [isInvalidChoice]="submitted && farmerForm.get('gender').invalid">
+                                [isInvalidChoice]="submitted && farmerForm.get('gender')?.invalid">
                             <ng-container *ngIf="submitted">
-                                <div *ngIf="farmerForm.get('gender').errors as errors" class="sc-invalid-feedback">
+                                <div *ngIf="farmerForm.get('gender')?.errors as errors" class="sc-invalid-feedback">
                                     <div *ngIf="errors.required" i18n="@@collectorDetail.textinput.name.error">
                                         Gender is required
                                     </div>
@@ -90,7 +90,7 @@
                             i18n-label="@@collectorDetail.textinput.farmerCompanyInternalId.label"
                             i18n-placeholder="@@collectorDetail.textinput.farmerCompanyInternalId.placeholder">
                             <ng-container *ngIf="submitted">
-                                <div *ngIf="farmerForm.get('farmerCompanyInternalId').errors as errors" class="sc-invalid-feedback">
+                                <div *ngIf="farmerForm.get('farmerCompanyInternalId')?.errors as errors" class="sc-invalid-feedback">
                                     <div *ngIf="errors.required" i18n="@@collectorDetail.textinput.farmerCompanyInternalId.error">
                                         Company internal ID is required
                                     </div>
@@ -104,10 +104,13 @@
                     <div class="d-flex justify-content-center align-items-center" style="margin-top: 32px;">
                         <div class="label-card">
                             <img src="assets/logo-INATrace/logo-INA.png" class="logo-image" alt="Logo">
-                            <div class="name-sector">{{farmerForm.get('name').value}} {{farmerForm.get('surname').value}}</div>
-                            <div class="location-sector">{{farmerForm.get('location.address.village').value}}, {{farmerForm.get('location.address.cell').value}}, {{farmerForm.get('location.address.sector').value}}</div>
-                            <div class="qr-code-container">
-                                <qr-code [value]="farmerForm.get('id').value.toString()"
+                            <div class="name-sector">{{farmerForm.get('name')?.value}} {{farmerForm.get('surname')?.value}}</div>
+                            <!-- Navegación segura: un productor sin dirección registrada no tiene estos
+                                 controles, y sin el interrogante la expresión lanza TypeError y deja la
+                                 ficha en blanco. Ver hallazgo H14. -->
+                            <div class="location-sector">{{farmerForm.get('location.address.village')?.value}}, {{farmerForm.get('location.address.cell')?.value}}, {{farmerForm.get('location.address.sector')?.value}}</div>
+                            <div class="qr-code-container" *ngIf="farmerForm.get('id')?.value">
+                                <qr-code [value]="farmerForm.get('id')?.value.toString()"
                                          [foreground]="theme.primary"
                                          [size]="qrCodeSize"></qr-code>
                             </div>
@@ -236,7 +239,7 @@
                                      i18n-addText="@@collectorDetail.list-editor.cooperatives.addText"
                                      [invalid]="submitted && farmerForm.get('cooperatives')?.invalid">
                             <list-editor-items>
-                                <div *ngFor="let item of farmerForm.get('cooperatives').controls; let i=index;">
+                                <div *ngFor="let item of farmerForm.get('cooperatives')?.controls; let i=index;">
                                     <app-producers-item *ngIf="codebookCoop"
                                             [codebookCoop]="codebookCoop"
                                             [assocCoop]="assocCoop"
@@ -251,7 +254,7 @@
                             </list-editor-items>
                             <list-editor-errors>
                                 <ng-container *ngIf="submitted">
-                                    <div *ngIf="farmerForm.get('cooperatives').errors as errors" class="sc-invalid-feedback">
+                                    <div *ngIf="farmerForm.get('cooperatives')?.errors as errors" class="sc-invalid-feedback">
                                         <div *ngIf="errors.required" i18n-title="@@collectorDetail.list-editor.cooperatives.error">
                                             <span>
                                                 Cooperative is required
@@ -319,8 +322,8 @@
                         <textinput
                             [form]="$any(farmerForm.get('farm.totalCultivatedArea'))"
                             style="width: 100%"
-                            [label]="appendAreaUnit(areaTranslations.totalCultivatedLabel, areaUnit.value)"
-                            [placeholder]="appendAreaUnit(areaTranslations.totalCultivatedPlaceholder, areaUnit.value)">
+                            [label]="appendAreaUnit(areaTranslations.totalCultivatedLabel, areaUnit?.value)"
+                            [placeholder]="appendAreaUnit(areaTranslations.totalCultivatedPlaceholder, areaUnit?.value)">
                         </textinput>
 
                         <div class="farm-info-spacer"></div>
@@ -331,8 +334,8 @@
                                 <textinput
                                         [form]="$any(farmPlantInfo.get('plantCultivatedArea'))"
                                         style="width: 100%"
-                                        [label]="appendAreaUnitAndProductType(areaTranslations.plantCultivatedLabel, areaUnit.value, i)"
-                                        [placeholder]="appendAreaUnitAndProductType(areaTranslations.plantCultivatedPlaceholder, areaUnit.value, i)">
+                                        [label]="appendAreaUnitAndProductType(areaTranslations.plantCultivatedLabel, areaUnit?.value, i)"
+                                        [placeholder]="appendAreaUnitAndProductType(areaTranslations.plantCultivatedPlaceholder, areaUnit?.value, i)">
                                 </textinput>
 
                                 <textinput
@@ -357,8 +360,8 @@
                         <textinput
                             [form]="$any(farmerForm.get('farm.areaOrganicCertified'))"
                             style="width: 100%"
-                            [label]="appendAreaUnit(areaTranslations.organicCertifiedLabel, areaUnit.value)"
-                            [placeholder]="appendAreaUnit(areaTranslations.organicCertifiedPlaceholder, areaUnit.value)">
+                            [label]="appendAreaUnit(areaTranslations.organicCertifiedLabel, areaUnit?.value)"
+                            [placeholder]="appendAreaUnit(areaTranslations.organicCertifiedPlaceholder, areaUnit?.value)">
                         </textinput>
 
                         <app-datepicker
@@ -395,7 +398,7 @@
                             </list-editor-items>
                             <list-editor-errors>
                                 <ng-container *ngIf="submitted">
-                                    <div *ngIf="farmerForm.get('certifications').errors as errors" class="sc-invalid-feedback">
+                                    <div *ngIf="farmerForm.get('certifications')?.errors as errors" class="sc-invalid-feedback">
                                         <div *ngIf="errors.required" i18n-title="@@companyDetail.list-editor.certificationsAndStandards.error">
                                             <span>Certifications are required</span>
                                         </div>
@@ -413,7 +416,7 @@
                               [codebookService]="productTypesCodebook"
                               (onChange)="addSelectedProductType($event)">
                                 <ng-container *ngIf="submitted">
-                                    <div *ngIf="farmerForm.get('productTypes').errors as errors" class="sc-invalid-feedback">
+                                    <div *ngIf="farmerForm.get('productTypes')?.errors as errors" class="sc-invalid-feedback">
                                         <div *ngIf="errors.required" i18n-title="@@collectorDetail.list-editor.productTypes.error">
                                             <span>Product types are required</span>
                                         </div>
@@ -476,7 +479,7 @@
                           [companyId]="companyId"
                           [farmerIdPing$]="farmerIdPing$"
                           [selectedPayments]="selectedPayments"
-                          [currency]="company.currency.code"
+                          [currency]="company?.currency?.code"
                           (selectedPaymentsChanged)="selectedIdsChanged($event)"
                           (showing)="onShowPayments($event)"
                           (countAll)="onCountAllPayments($event)">
