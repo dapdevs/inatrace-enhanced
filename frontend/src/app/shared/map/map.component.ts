@@ -10,6 +10,7 @@ import { GlobalEventManagerService } from '../../core/global-event-manager.servi
 import { Subject } from 'rxjs/internal/Subject';
 import { CompanyControllerService } from '../../../api/api/companyController.service';
 import { FormControl } from '@angular/forms';
+import { ApiMapLayer, MapLayerService } from '../../shared-services/map-layer.service';
 
 @Component({
   selector: 'app-map',
@@ -75,12 +76,31 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   markers: Array<mapboxgl.Marker> = [];
 
   mapStyle: FormControl = new FormControl('satellite-streets-v12');
-  
+
+  /**
+   * Layers coming from the configurable catalog. Empty when the catalog is unreachable,
+   * which leaves the map working exactly as before.
+   */
+  catalogLayers: Array<ApiMapLayer> = [];
+
+  /** Which catalog layers are currently switched on, keyed by layer code. */
+  catalogVisibility: { [code: string]: boolean } = {};
+
+  catalogPanelOpen = false;
+
+  private readonly CATALOG_SOURCE_PREFIX = 'ina_cat_src_';
+  private readonly CATALOG_LAYER_PREFIX = 'ina_cat_';
+
   constructor(private globalEventsManager: GlobalEventManagerService,
-              private companyControllerService: CompanyControllerService) {
+              private companyControllerService: CompanyControllerService,
+              private mapLayerService: MapLayerService) {
   }
 
   ngOnInit(): void {
+    // El catálogo se lee aparte de la construcción del mapa a propósito: si el mapa no
+    // llega a inicializarse —por ejemplo, sin token del proveedor de mapas—, el control
+    // de capas igual muestra lo que hay configurado en vez de desaparecer sin explicación.
+    this.loadCatalogLayers();
   }
 
   ngAfterViewInit() {
@@ -264,6 +284,240 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.map.on('click', e => this.mapClicked(e));
     this.map.on('load', () => this.mapLoaded());
+
+    // Changing the base style discards every source and layer added by hand, so the
+    // catalog layers are re-applied on each style load, not only on the first one.
+    this.map.on('style.load', () => this.applyCatalogLayers());
+  }
+
+  /**
+   * Fetches the catalog once and paints whatever is already switched on.
+   */
+  private loadCatalogLayers(): void {
+    this.subscriptions.add(
+      this.mapLayerService.getActiveMapLayers().subscribe(layers => {
+
+        this.catalogLayers = layers ?? [];
+
+        this.catalogLayers.forEach(layer => {
+          if (layer.code && this.catalogVisibility[layer.code] === undefined) {
+            this.catalogVisibility[layer.code] = !!layer.visibleByDefault;
+          }
+        });
+
+        // Si el mapa ya está listo, se pintan de una; si no, lo hará 'style.load'.
+        if (this.map && this.map.isStyleLoaded()) {
+          this.applyCatalogLayers();
+        }
+      })
+    );
+  }
+
+  /**
+   * Adds every switched-on catalog layer to the map, skipping the ones already present.
+   *
+   * <p>Catalog layers go in before the plot polygons are drawn, so a satellite or
+   * deforestation backdrop never covers the plots the user came to look at.</p>
+   */
+  private applyCatalogLayers(): void {
+
+    if (!this.map) {
+      return;
+    }
+
+    this.catalogLayers.forEach(layer => {
+      if (layer.code && this.catalogVisibility[layer.code]) {
+        this.addCatalogLayer(layer);
+      }
+    });
+  }
+
+  private catalogSourceId(code: string): string {
+    return this.CATALOG_SOURCE_PREFIX + code;
+  }
+
+  private catalogLayerId(code: string): string {
+    return this.CATALOG_LAYER_PREFIX + code;
+  }
+
+  /**
+   * Translates a catalog entry into a mapbox source.
+   *
+   * <p>Each supported protocol reaches mapbox as raster tiles, except GeoJSON which is
+   * fetched whole. Returns null for an entry the map cannot draw, so a bad catalog row
+   * is skipped instead of breaking the map.</p>
+   */
+  private buildCatalogSource(layer: ApiMapLayer): any {
+
+    const url = (layer.url || '').trim();
+
+    if (!url) {
+      return null;
+    }
+
+    switch (layer.type) {
+
+      case 'XYZ':
+        return { type: 'raster', tiles: [url], tileSize: 256, attribution: layer.attribution || '' };
+
+      case 'ARCGIS_REST': {
+        // An ArcGIS map service exposes its tiles under /tile/{z}/{y}/{x} — note that
+        // the row comes before the column, the opposite of an XYZ template.
+        const base = url.replace(/\/+$/, '');
+        return {
+          type: 'raster',
+          tiles: [`${base}/tile/{z}/{y}/{x}`],
+          tileSize: 256,
+          attribution: layer.attribution || ''
+        };
+      }
+
+      case 'WMS': {
+        if (!layer.layerName) {
+          return null;
+        }
+        const separator = url.indexOf('?') === -1 ? '?' : '&';
+        const params = [
+          'SERVICE=WMS',
+          'REQUEST=GetMap',
+          'VERSION=1.3.0',
+          `LAYERS=${encodeURIComponent(layer.layerName)}`,
+          'CRS=EPSG:3857',
+          'BBOX={bbox-epsg-3857}',
+          'WIDTH=256',
+          'HEIGHT=256',
+          'FORMAT=image/png',
+          'TRANSPARENT=true'
+        ].join('&');
+        return {
+          type: 'raster',
+          tiles: [`${url}${separator}${params}`],
+          tileSize: 256,
+          attribution: layer.attribution || ''
+        };
+      }
+
+      case 'GEOJSON':
+        return { type: 'geojson', data: url, attribution: layer.attribution || '' };
+
+      default:
+        return null;
+    }
+  }
+
+  private addCatalogLayer(layer: ApiMapLayer): void {
+
+    if (!layer.code) {
+      return;
+    }
+
+    const layerId = this.catalogLayerId(layer.code);
+
+    if (this.map.getLayer(layerId)) {
+      return;
+    }
+
+    const sourceId = this.catalogSourceId(layer.code);
+    const source = this.buildCatalogSource(layer);
+
+    if (!source) {
+      return;
+    }
+
+    if (!this.map.getSource(sourceId)) {
+      this.map.addSource(sourceId, source);
+    }
+
+    const opacity = layer.opacity === undefined || layer.opacity === null ? 1 : layer.opacity;
+
+    if (layer.type === 'GEOJSON') {
+      this.map.addLayer({
+        id: layerId,
+        type: 'fill',
+        source: sourceId,
+        paint: { 'fill-color': '#C87711', 'fill-opacity': opacity * 0.4 }
+      });
+      this.map.addLayer({
+        id: layerId + 'Border',
+        type: 'line',
+        source: sourceId,
+        paint: { 'line-color': '#C87711', 'line-width': 1, 'line-opacity': opacity }
+      });
+    } else {
+      this.map.addLayer({
+        id: layerId,
+        type: 'raster',
+        source: sourceId,
+        paint: { 'raster-opacity': opacity }
+      });
+    }
+  }
+
+  private removeCatalogLayer(code: string): void {
+
+    const layerId = this.catalogLayerId(code);
+    const sourceId = this.catalogSourceId(code);
+
+    [layerId, layerId + 'Border'].forEach(id => {
+      if (this.map.getLayer(id)) {
+        this.map.removeLayer(id);
+      }
+    });
+
+    if (this.map.getSource(sourceId)) {
+      this.map.removeSource(sourceId);
+    }
+  }
+
+  /**
+   * Switches a catalog layer on or off from the layer control.
+   */
+  toggleCatalogLayer(layer: ApiMapLayer): void {
+
+    if (!layer.code) {
+      return;
+    }
+
+    const visible = !this.catalogVisibility[layer.code];
+    this.catalogVisibility[layer.code] = visible;
+
+    if (!this.map) {
+      return;
+    }
+
+    if (visible) {
+      this.addCatalogLayer(layer);
+    } else {
+      this.removeCatalogLayer(layer.code);
+    }
+  }
+
+  /**
+   * Applies the opacity slider to a layer that is already on the map.
+   */
+  changeCatalogLayerOpacity(layer: ApiMapLayer, value: string): void {
+
+    const opacity = Math.min(1, Math.max(0, Number(value)));
+    layer.opacity = opacity;
+
+    if (!layer.code || !this.map) {
+      return;
+    }
+
+    const layerId = this.catalogLayerId(layer.code);
+
+    if (!this.map.getLayer(layerId)) {
+      return;
+    }
+
+    if (layer.type === 'GEOJSON') {
+      this.map.setPaintProperty(layerId, 'fill-opacity', opacity * 0.4);
+      if (this.map.getLayer(layerId + 'Border')) {
+        this.map.setPaintProperty(layerId + 'Border', 'line-opacity', opacity);
+      }
+    } else {
+      this.map.setPaintProperty(layerId, 'raster-opacity', opacity);
+    }
   }
 
   placeMarkerOnMap(lat: number, lng: number, plot?: ApiPlot, isPin?: boolean) {

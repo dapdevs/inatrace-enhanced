@@ -93,6 +93,25 @@ El mismo patrón estaba en la **lista de acopiadores** y en el **importador de p
 
 **Upstream:** es un fix limpio y de una línea por columna; buen candidato a PR.
 
+### H12 — Cambiar la vista del mapa borra los polígonos de las parcelas 🟠
+Los botones «Satellite view» / «Default view» llaman a `setStyle()`, y mapbox-gl **descarta
+todas las fuentes y capas añadidas a mano** al cargar un estilo nuevo. El componente solo pinta
+las parcelas en el evento `load`, que ocurre una única vez, así que **al cambiar de vista los
+polígonos desaparecen** y no vuelven hasta recargar la página. Los marcadores sí sobreviven,
+porque son elementos del DOM y no capas del mapa — de ahí que el efecto se lea como «se
+perdieron las parcelas» en vez de como un mapa roto.
+
+**Estado:** detectado al implementar el catálogo de capas (D2). Las capas del catálogo **sí**
+se vuelven a aplicar, porque se enganchan a `style.load` en lugar de a `load`; las parcelas
+siguen con el comportamiento original.
+
+**Por qué no se corrigió en el mismo cambio:** rehacer las parcelas exige re-ejecutar
+`setExistingPlots()`, que además crea marcadores, con riesgo de duplicarlos. Merece su propio
+arreglo y su propia prueba.
+
+**Upstream:** afecta a cualquier instalación de INATrace, no solo a las nuestras. Buen candidato
+a PR junto con [H9].
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
