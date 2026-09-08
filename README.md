@@ -244,11 +244,14 @@ Para AGEXPORT esa clase existe en la imagen, pero **nunca se instancia**. No cue
 ### El molde ya está puesto
 
 ```
-components/integrations/     ProducerLookup (puerto) · NoopProducerLookup (por defecto)
-components/coffeesearch/     CoffeeSearchProducerLookup (bajo bandera)
+components/integrations/     ProducerLookup        (puerto) · NoopProducerLookup        (por defecto)
+                             PlotGeometryProvider  (puerto) · NoopPlotGeometryProvider  (por defecto)
+components/coffeesearch/     CoffeeSearchProducerLookup     (bajo bandera)
+components/arcgis/           ArcGisPlotGeometryProvider     (bajo bandera)
 ```
 
-Y hay una prueba que lo respalda —`ProducerLookupWiringTest`, que corre en CI— verificando que:
+Dos puertos, mismo molde. Cada uno con su prueba de cableado en CI —`ProducerLookupWiringTest`
+y `PlotGeometryProviderWiringTest`— verificando que:
 
 1. sin banderas, el núcleo arranca con la implementación por defecto;
 2. con la bandera encendida, queda **solo** la integración, sin duplicados;
@@ -256,6 +259,31 @@ Y hay una prueba que lo respalda —`ProducerLookupWiringTest`, que corre en CI�
 
 *Ese tercer caso es deliberado: es el error que documentamos como hallazgo **H6** en la integración
 de AgStack, donde una excepción silenciada hacía que el GeoID no se generara y nadie se enterara.*
+
+#### Geometrías desde el GIS institucional 🛰️
+
+```bash
+# solo en el .env de la institución que tenga ArcGIS
+INATRACE_INTEGRATIONS_ARCGIS_ENABLED=true
+INATRACE_INTEGRATIONS_ARCGIS_BASE_URL=https://gis.institucion.org/server/rest/services/Parcelas/FeatureServer
+INATRACE_INTEGRATIONS_ARCGIS_PRODUCER_CODE_FIELD=CODIGO_PRODUCTOR
+```
+
+> 🪤 **Tres trampas de ArcGIS**, comprobadas contra un servicio real y ya resueltas en el adaptador:
+>
+> 1. **Los errores llegan con HTTP 200**, dentro de un objeto `error` en el cuerpo. Mirar solo
+>    el código de estado convierte un fallo de configuración en «este productor no tiene
+>    parcelas» — la peor forma de fallar.
+> 2. **Los vértices vienen como `[longitud, latitud]`**, en ese orden.
+> 3. **La geometría puede traer varios anillos**: el primero es el contorno y los siguientes
+>    son agujeros. Se conserva el primero, porque la parcela de INATrace es un contorno único.
+
+Hay además una prueba **contra un ArcGIS real**, apagada en CI porque depende de la red.
+Corrala al tocar el adaptador:
+
+```bash
+mvn test -Dtest=ArcGisLiveQueryTest -Darcgis.live=true
+```
 
 ### Catálogo de capas de mapa 🗺️
 
