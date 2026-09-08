@@ -55,6 +55,18 @@ Tras el fix: **41 migraciones** aplicadas y **249 países** sembrados.
 **Sugerencia:** validar `crop` y responder `INVALID_REQUEST` con mensaje claro.
 
 ### H5 — Endpoints "create" con NPE ante payload mínimo 🟠
+**Ampliado (08.09.2026).** El mismo problema aparece al **actualizar** un productor. Enviando
+de vuelta el objeto tal como lo devuelve la propia consulta, el guardado falla en cadena con
+`NullPointerException`: primero por `bank`, después por `location.address`. Ninguno de los dos
+se valida ni se documenta como obligatorio, y el error llega como 500 sin decir qué falta.
+
+Lo revelador es que **el desencadenante es el mismo de [H9], [H13] y [H14]**: un productor sin
+dirección registrada. La misma condición de datos rompe las listas, el editor de parcelas, la
+ficha de edición y ahora el guardado por API. Conviene tratarlo como un solo problema —el modelo
+permite productores sin dirección, pero media plataforma asume que la tienen— y no como cuatro
+incidencias sueltas.
+
+
 `POST /api/product/create` y `PUT /api/chain/value-chain` lanzan `NullPointerException` cuando el request no
 trae los sub-objetos que el formulario del frontend siempre envía (p. ej. product persiste
 `process/settings/journey/B2C` que quedan null).

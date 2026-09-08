@@ -1158,7 +1158,48 @@ public class CompanyService extends BaseService {
 			certification.setValidity(apiCertification.getValidity());
 		}
 
+		actualizarProductosPropios(apiUserCustomer, userCustomer);
+
 		return companyApiTools.toApiUserCustomer(userCustomer, user.getUserId(), language);
+	}
+
+	/**
+	 * Sincroniza los productos con marca propia del productor.
+	 *
+	 * <p>Mismo trato que las certificaciones: lo que no venga en la petición se elimina, lo
+	 * que traiga identificador se actualiza y lo demás se crea.</p>
+	 */
+	private void actualizarProductosPropios(ApiUserCustomer apiUserCustomer, UserCustomer userCustomer) throws ApiException {
+
+		userCustomer.getOwnProducts().removeIf(ucp -> apiUserCustomer.getOwnProducts().stream()
+				.noneMatch(api -> ucp.getId().equals(api.getId())));
+
+		for (ApiUserCustomerProduct api : apiUserCustomer.getOwnProducts()) {
+
+			if (api.getName() == null || api.getName().isBlank()) {
+				throw new ApiException(ApiStatus.INVALID_REQUEST, "An own-brand product needs a name");
+			}
+
+			UserCustomerProduct producto;
+
+			if (api.getId() == null) {
+				producto = new UserCustomerProduct();
+				producto.setUserCustomer(userCustomer);
+				userCustomer.getOwnProducts().add(producto);
+			} else {
+				producto = userCustomer.getOwnProducts().stream()
+						.filter(ucp -> ucp.getId().equals(api.getId())).findAny().orElseThrow();
+			}
+
+			producto.setName(api.getName());
+			producto.setBrand(api.getBrand());
+			producto.setDescription(api.getDescription());
+			producto.setPackaging(api.getPackaging());
+			producto.setImageUrl(api.getImageUrl());
+			producto.setPurchaseUrl(api.getPurchaseUrl());
+			producto.setAvailable(api.getAvailable() == null || api.getAvailable());
+			producto.setSortOrder(api.getSortOrder() != null ? api.getSortOrder() : 0);
+		}
 	}
 
 	private void updateUserCustomerProductTypes(ApiUserCustomer apiUserCustomer, UserCustomer userCustomer) throws ApiException {

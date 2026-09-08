@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import org.springframework.validation.annotation.Validated;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Validated
@@ -67,6 +68,9 @@ public class ApiUserCustomer extends ApiBaseEntity {
 	@Schema(description = "User customer certifications")
 	@Valid
 	public List<ApiCertification> certifications;
+
+	@Schema(description = "Own-brand products of this producer")
+	public List<ApiUserCustomerProduct> ownProducts = new ArrayList<>();
 
 	@Schema(description = "User customer product types")
 	@Valid
@@ -186,6 +190,17 @@ public class ApiUserCustomer extends ApiBaseEntity {
 
 	public void setCooperatives(List<ApiUserCustomerCooperative> cooperatives) {
 		this.cooperatives = cooperatives;
+	}
+
+	public List<ApiUserCustomerProduct> getOwnProducts() {
+		if (ownProducts == null) {
+			ownProducts = new ArrayList<>();
+		}
+		return ownProducts;
+	}
+
+	public void setOwnProducts(List<ApiUserCustomerProduct> ownProducts) {
+		this.ownProducts = ownProducts;
 	}
 
 	public List<ApiCertification> getCertifications() {

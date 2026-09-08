@@ -113,6 +113,13 @@ public class UserCustomer extends BaseEntity {
 
 	@OneToMany(mappedBy = "farmer", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
 	private Set<Plot> plots;
+
+	/**
+	 * Productos con marca propia del productor. Vacío en la mayoría: solo lo llenan quienes
+	 * además de producir, transforman y venden bajo su propia marca.
+	 */
+	@OneToMany(mappedBy = "userCustomer", cascade = CascadeType.ALL, orphanRemoval = true)
+	private Set<UserCustomerProduct> ownProducts = new HashSet<>();
 	
 	public UserCustomerType getType() {
 		return type;
@@ -265,6 +272,17 @@ public class UserCustomer extends BaseEntity {
 
 	public void setFarmPlantInformationList(Set<FarmPlantInformation> farmPlantInformationList) {
 		this.farmPlantInformationList = farmPlantInformationList;
+	}
+
+	public Set<UserCustomerProduct> getOwnProducts() {
+		if (ownProducts == null) {
+			ownProducts = new HashSet<>();
+		}
+		return ownProducts;
+	}
+
+	public void setOwnProducts(Set<UserCustomerProduct> ownProducts) {
+		this.ownProducts = ownProducts;
 	}
 
 	public Set<Plot> getPlots() {

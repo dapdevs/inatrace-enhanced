@@ -7,6 +7,7 @@ import com.abelium.inatrace.components.codebook.currencies.CurrencyTypeService;
 import com.abelium.inatrace.components.common.CommonApiTools;
 import com.abelium.inatrace.components.common.CommonService;
 import com.abelium.inatrace.components.common.api.ApiCertification;
+import com.abelium.inatrace.components.company.api.ApiUserCustomerProduct;
 import com.abelium.inatrace.components.common.mappers.CountryMapper;
 import com.abelium.inatrace.components.company.api.*;
 import com.abelium.inatrace.components.company.mappers.PlotMapper;
@@ -36,6 +37,7 @@ import org.springframework.stereotype.Component;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.*;
+import java.util.Comparator;
 import java.util.stream.Collectors;
 
 
@@ -410,6 +412,25 @@ public class CompanyApiTools {
 			return apiCertification;
 
 		}).collect(Collectors.toList()));
+
+		// Productos con marca propia. Vacío en la mayoría de productores.
+		apiUserCustomer.setOwnProducts(userCustomer.getOwnProducts().stream().map(ucp -> {
+
+			ApiUserCustomerProduct apiProduct = new ApiUserCustomerProduct();
+			apiProduct.setId(ucp.getId());
+			apiProduct.setName(ucp.getName());
+			apiProduct.setBrand(ucp.getBrand());
+			apiProduct.setDescription(ucp.getDescription());
+			apiProduct.setPackaging(ucp.getPackaging());
+			apiProduct.setImageUrl(ucp.getImageUrl());
+			apiProduct.setPurchaseUrl(ucp.getPurchaseUrl());
+			apiProduct.setAvailable(ucp.getAvailable());
+			apiProduct.setSortOrder(ucp.getSortOrder());
+
+			return apiProduct;
+
+		}).sorted(Comparator.comparing(ApiUserCustomerProduct::getSortOrder,
+				Comparator.nullsLast(Comparator.naturalOrder()))).collect(Collectors.toList()));
 
 		// If user customer is of type FARMER, map Product types and Plots
 		if (UserCustomerType.FARMER.equals(apiUserCustomer.getType())) {
