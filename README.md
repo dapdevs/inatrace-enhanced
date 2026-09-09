@@ -28,7 +28,7 @@ frenados por desarrollo: cada uno espera algo de la institución.
 
 | Bloque | Requerimientos | Estado |
 |--------|----------------|--------|
-| **Geoespacial** | Catálogo de capas, mapa multi-fuente, administración, adaptador ArcGIS, importación de parcelas | ✅ Completo |
+| **Geoespacial** | Catálogo de capas, mapa multi-fuente, administración, adaptador ArcGIS, importación de parcelas | ✅ Completo y verificado sobre el mapa |
 | **Trazabilidad** | Lotes ↔ parcelas de origen · Conversiones y rendimientos | ✅ Completo |
 | | Mejoras al registro de productores | ⏸ Falta definir qué mejorar |
 | **Comercial** | Sellos y certificaciones · Productos de marca propia | ✅ Completo |
@@ -47,7 +47,6 @@ frenados por desarrollo: cada uno espera algo de la institución.
 | Documentación de la API del sistema de productores | El adaptador está construido y apagado |
 | Manual de marca y textos legales | El mecanismo está; faltan los valores |
 | Factores de conversión y rendimiento | El motor está; falta llenar el catálogo |
-| Clave del proveedor de mapas | Sin ella el mapa no se inicializa |
 
 > 💡 **El patrón de todo lo construido es el mismo:** lo que falta es *contenido*, no
 > *mecanismo*. Capas, factores y sellos son catálogos que la institución llena sin tocar código
