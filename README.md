@@ -20,7 +20,7 @@ Café, cacao y las cadenas de valor que hagan falta.
 
 ## 📊 Estado del desarrollo
 
-> Actualizado al **08.09.2026**. Detalle de cada cambio en
+> Actualizado al **09.09.2026**. Detalle de cada cambio en
 > [`docs/RESUMEN-CAMBIOS.md`](docs/RESUMEN-CAMBIOS.md).
 
 **11 de los 19 requerimientos de INATrace están implementados.** Los ocho restantes no están
@@ -57,8 +57,9 @@ Por el camino se corrigieron **defectos de la plataforma** que afectan a cualqui
 no solo a esta: una instalación limpia que no arrancaba, una clave de firma escrita en el código,
 y una asunción repetida —que todo productor tiene dirección registrada— que rompía listas,
 formularios y el guardado por API. Están documentados en
-[`docs/HALLAZGOS-tecnicos.md`](docs/HALLAZGOS-tecnicos.md) y son candidatos a devolver al
-proyecto original.
+[`docs/HALLAZGOS-tecnicos.md`](docs/HALLAZGOS-tecnicos.md), y en
+[`upstream/`](upstream/) hay dos parches ya preparados y verificados contra los repositorios
+del proyecto original, listos para proponérselos.
 
 ---
 
