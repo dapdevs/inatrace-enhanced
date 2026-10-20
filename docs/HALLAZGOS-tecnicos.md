@@ -247,6 +247,36 @@ resuelve la ubicación una sola vez comprobando cada eslabón.
 **Upstream:** ambos afectan a cualquier instalación. Van con [H9], [H12], [H13] y [H14] como un
 solo PR: *el modelo permite registros sin dirección, pero media plataforma asume que la tienen*.
 
+### H16 — Actualizar un productor tal como lo devuelve el GET lanza NullPointerException 🟠 *(corregido)*
+Encontrado al construir la nueva interfaz: `PUT /api/company/userCustomers/edit` con el productor
+**exactamente como lo devuelve** `GET /api/company/userCustomers/{id}` respondía
+`Uncaught exception java.lang.NullPointerException`.
+
+**Causa:** `CompanyService.updateUserCustomer` daba por hecho que el pedido trae todas las partes.
+Un productor sin datos bancarios vuelve del GET con `bank: null`, y al reenviarlo fallaba en
+`apiUserCustomer.getBank().getAccountHolderName()`. Había el mismo supuesto con `farm`, con la
+lista de cultivos, con `location`/`address`/`country`, con asociaciones, cooperativas, parcelas,
+coordenadas, certificaciones y productos propios. La interfaz actual no lo sufre porque arma el
+objeto completo antes de enviarlo; cualquier otro cliente de la API (integraciones, scripts) sí.
+
+**Error de lógica relacionado:** si la lista de cultivos de la finca venía **vacía**, se ignoraba.
+Quitarle *todos* los cultivos a un productor no se guardaba nunca.
+
+**Solución aplicada:** una regla única en todo el método — lo que no viene (`null`) no se toca;
+lo que viene, aunque esté vacío, se aplica tal cual. El método quedó dividido en partes
+(`actualizarUbicacion`, `actualizarAsociaciones`, `actualizarCooperativas`, `actualizarParcelas`,
+`actualizarCertificaciones`), cada una solo si su parte viene en el pedido. En el alta
+(`addUserCustomer`) se protegieron el país, la lista de cultivos y el cultivo y las coordenadas
+de cada parcela.
+
+**Verificación:** `UserCustomerUpdateNullSafetyTest` (3 pruebas) falla con el código anterior
+—con el mismo NullPointerException— y pasa con el arreglo; la suite completa del backend sigue
+en verde. En una copia aislada, los 5 productores de la demo hacen GET → PUT sin cambios con
+respuesta `OK`.
+
+**Upstream:** afecta a cualquier instalación que use la API directamente. Candidato a PR propio
+(es independiente de los de dirección faltante).
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver

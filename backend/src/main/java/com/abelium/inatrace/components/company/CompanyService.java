@@ -867,7 +867,9 @@ public class CompanyService extends BaseService {
 				userCustomerLocation.getAddress().setAddress(apiUserCustomer.getLocation().getAddress().getAddress());
 				userCustomerLocation.getAddress().setCell(apiUserCustomer.getLocation().getAddress().getCell());
 				userCustomerLocation.getAddress().setCity(apiUserCustomer.getLocation().getAddress().getCity());
-				userCustomerLocation.getAddress().setCountry(getCountry(apiUserCustomer.getLocation().getAddress().getCountry().getId()));
+				if (apiUserCustomer.getLocation().getAddress().getCountry() != null && apiUserCustomer.getLocation().getAddress().getCountry().getId() != null) {
+					userCustomerLocation.getAddress().setCountry(getCountry(apiUserCustomer.getLocation().getAddress().getCountry().getId()));
+				}
 				userCustomerLocation.getAddress().setSector(apiUserCustomer.getLocation().getAddress().getSector());
 				userCustomerLocation.getAddress().setState(apiUserCustomer.getLocation().getAddress().getState());
 				userCustomerLocation.getAddress().setVillage(apiUserCustomer.getLocation().getAddress().getVillage());
@@ -895,7 +897,7 @@ public class CompanyService extends BaseService {
 		}
 
 		// Set farm plants information
-		if (apiUserCustomer.getFarm() != null && !apiUserCustomer.getFarm().getFarmPlantInformationList().isEmpty()) {
+		if (apiUserCustomer.getFarm() != null && !CollectionUtils.isEmpty(apiUserCustomer.getFarm().getFarmPlantInformationList())) {
 			userCustomer.setFarmPlantInformationList(new HashSet<>());
 
 			for(ApiFarmPlantInformation apiPlantInfo: apiUserCustomer.getFarm().getFarmPlantInformationList()) {
@@ -948,7 +950,9 @@ public class CompanyService extends BaseService {
 			for (ApiPlot apiPlot : apiUserCustomer.getPlots()) {
 				Plot plot = new Plot();
 				plot.setPlotName(apiPlot.getPlotName());
-				plot.setCrop(fetchProductType(apiPlot.getCrop().getId()));
+				if (apiPlot.getCrop() != null) {
+					plot.setCrop(fetchProductType(apiPlot.getCrop().getId()));
+				}
 				plot.setNumberOfPlants(apiPlot.getNumberOfPlants());
 				plot.setUnit(apiPlot.getUnit());
 				plot.setSize(apiPlot.getSize());
@@ -956,7 +960,7 @@ public class CompanyService extends BaseService {
 				plot.setFarmer(userCustomer);
 				plot.setLastUpdated(new Date());
 
-				for (ApiPlotCoordinate apiPlotCoordinate : apiPlot.getCoordinates()) {
+				for (ApiPlotCoordinate apiPlotCoordinate : apiPlot.getCoordinates() != null ? apiPlot.getCoordinates() : List.<ApiPlotCoordinate>of()) {
 					PlotCoordinate plotCoordinate = new PlotCoordinate();
 					plotCoordinate.setLatitude(apiPlotCoordinate.getLatitude());
 					plotCoordinate.setLongitude(apiPlotCoordinate.getLongitude());
@@ -994,64 +998,109 @@ public class CompanyService extends BaseService {
 		userCustomer.setGender(apiUserCustomer.getGender());
 		userCustomer.setType(apiUserCustomer.getType());
 
-		if (userCustomer.getBank() == null) {
-			userCustomer.setBank(new BankInformation());
-		}
-		userCustomer.getBank().setAccountHolderName(apiUserCustomer.getBank().getAccountHolderName());
-		userCustomer.getBank().setAccountNumber(apiUserCustomer.getBank().getAccountNumber());
-		userCustomer.getBank().setAdditionalInformation(apiUserCustomer.getBank().getAdditionalInformation());
-		userCustomer.getBank().setBankName(apiUserCustomer.getBank().getBankName());
-
-		if (userCustomer.getFarm() == null) {
-			userCustomer.setFarm(new FarmInformation());
-		}
-		userCustomer.getFarm().setAreaUnit(apiUserCustomer.getFarm().getAreaUnit());
-		userCustomer.getFarm().setAreaOrganicCertified(apiUserCustomer.getFarm().getAreaOrganicCertified());
-		userCustomer.getFarm().setOrganic(apiUserCustomer.getFarm().getOrganic());
-		userCustomer.getFarm().setStartTransitionToOrganic(apiUserCustomer.getFarm().getStartTransitionToOrganic());
-		userCustomer.getFarm().setTotalCultivatedArea(apiUserCustomer.getFarm().getTotalCultivatedArea());
-
-		if (userCustomer.getUserCustomerLocation() == null) {
-			userCustomer.setUserCustomerLocation(new UserCustomerLocation());
-		}
-		if (userCustomer.getUserCustomerLocation().getAddress() == null) {
-			userCustomer.getUserCustomerLocation().setAddress(new Address());
+		// Regla de todo este método: una parte que no viene (null) no se toca; una que viene, aunque
+		// esté vacía, se aplica tal cual. Antes se daba por hecho que todo venía, y reenviar un
+		// productor tal como lo devuelve el GET (con bank, farm o listas en null) lanzaba
+		// NullPointerException. Ver docs/HALLAZGOS-tecnicos.md (H16).
+		if (apiUserCustomer.getBank() != null) {
+			if (userCustomer.getBank() == null) {
+				userCustomer.setBank(new BankInformation());
+			}
+			userCustomer.getBank().setAccountHolderName(apiUserCustomer.getBank().getAccountHolderName());
+			userCustomer.getBank().setAccountNumber(apiUserCustomer.getBank().getAccountNumber());
+			userCustomer.getBank().setAdditionalInformation(apiUserCustomer.getBank().getAdditionalInformation());
+			userCustomer.getBank().setBankName(apiUserCustomer.getBank().getBankName());
 		}
 
-		// Set generic address fields
-		userCustomer.getUserCustomerLocation().getAddress().setAddress(apiUserCustomer.getLocation().getAddress().getAddress());
-		userCustomer.getUserCustomerLocation().getAddress().setCity(apiUserCustomer.getLocation().getAddress().getCity());
-		userCustomer.getUserCustomerLocation().getAddress().setState(apiUserCustomer.getLocation().getAddress().getState());
-		userCustomer.getUserCustomerLocation().getAddress().setOtherAddress(apiUserCustomer.getLocation().getAddress().getOtherAddress());
+		if (apiUserCustomer.getFarm() != null) {
+			if (userCustomer.getFarm() == null) {
+				userCustomer.setFarm(new FarmInformation());
+			}
+			userCustomer.getFarm().setAreaUnit(apiUserCustomer.getFarm().getAreaUnit());
+			userCustomer.getFarm().setAreaOrganicCertified(apiUserCustomer.getFarm().getAreaOrganicCertified());
+			userCustomer.getFarm().setOrganic(apiUserCustomer.getFarm().getOrganic());
+			userCustomer.getFarm().setStartTransitionToOrganic(apiUserCustomer.getFarm().getStartTransitionToOrganic());
+			userCustomer.getFarm().setTotalCultivatedArea(apiUserCustomer.getFarm().getTotalCultivatedArea());
+		}
 
-		// Set Rwanda specific address fields
-		userCustomer.getUserCustomerLocation().getAddress().setVillage(apiUserCustomer.getLocation().getAddress().getVillage());
-		userCustomer.getUserCustomerLocation().getAddress().setCell(apiUserCustomer.getLocation().getAddress().getCell());
-		userCustomer.getUserCustomerLocation().getAddress().setSector(apiUserCustomer.getLocation().getAddress().getSector());
-
-		// Set Honduras specific address fields
-		userCustomer.getUserCustomerLocation().getAddress().setHondurasDepartment(apiUserCustomer.getLocation().getAddress().getHondurasDepartment());
-		userCustomer.getUserCustomerLocation().getAddress().setHondurasFarm(apiUserCustomer.getLocation().getAddress().getHondurasFarm());
-		userCustomer.getUserCustomerLocation().getAddress().setHondurasMunicipality(apiUserCustomer.getLocation().getAddress().getHondurasMunicipality());
-		userCustomer.getUserCustomerLocation().getAddress().setHondurasVillage(apiUserCustomer.getLocation().getAddress().getHondurasVillage());
-
-		// Set the address country
-		Country country = getCountry(apiUserCustomer.getLocation().getAddress().getCountry().getId());
-		userCustomer.getUserCustomerLocation().getAddress().setCountry(country);
-
-		userCustomer.getUserCustomerLocation().setLatitude(apiUserCustomer.getLocation().getLatitude());
-		userCustomer.getUserCustomerLocation().setLongitude(apiUserCustomer.getLocation().getLongitude());
-		userCustomer.getUserCustomerLocation().setPubliclyVisible(apiUserCustomer.getLocation().getPubliclyVisible());
+		if (apiUserCustomer.getLocation() != null) {
+			actualizarUbicacion(apiUserCustomer.getLocation(), userCustomer);
+		}
 
 		// Set product types
 		if (apiUserCustomer.getProductTypes() != null) {
 			updateUserCustomerProductTypes(apiUserCustomer, userCustomer);
 		}
 
-		// Update farm plant information
-		if (apiUserCustomer.getFarm() != null && !apiUserCustomer.getFarm().getFarmPlantInformationList().isEmpty()) {
+		// Update farm plant information. Una lista vacía también se aplica: así se pueden quitar
+		// todos los cultivos (antes una lista vacía se ignoraba y los cultivos quedaban).
+		if (apiUserCustomer.getFarm() != null && apiUserCustomer.getFarm().getFarmPlantInformationList() != null) {
 			updateUserCustomerPlantInformation(apiUserCustomer, userCustomer);
 		}
+
+		if (apiUserCustomer.getAssociations() != null) {
+			actualizarAsociaciones(apiUserCustomer, userCustomer);
+		}
+		if (apiUserCustomer.getCooperatives() != null) {
+			actualizarCooperativas(apiUserCustomer, userCustomer);
+		}
+		if (apiUserCustomer.getPlots() != null) {
+			actualizarParcelas(apiUserCustomer, userCustomer, user, language);
+		}
+		if (apiUserCustomer.getCertifications() != null) {
+			actualizarCertificaciones(apiUserCustomer, userCustomer, user);
+		}
+		if (apiUserCustomer.getOwnProducts() != null) {
+			actualizarProductosPropios(apiUserCustomer, userCustomer);
+		}
+
+		return companyApiTools.toApiUserCustomer(userCustomer, user.getUserId(), language);
+	}
+
+	/** Ubicación y dirección del productor; un país sin id deja el que tenía. */
+	private void actualizarUbicacion(ApiUserCustomerLocation apiLocation, UserCustomer userCustomer) {
+
+		if (userCustomer.getUserCustomerLocation() == null) {
+			userCustomer.setUserCustomerLocation(new UserCustomerLocation());
+		}
+		userCustomer.getUserCustomerLocation().setLatitude(apiLocation.getLatitude());
+		userCustomer.getUserCustomerLocation().setLongitude(apiLocation.getLongitude());
+		userCustomer.getUserCustomerLocation().setPubliclyVisible(apiLocation.getPubliclyVisible());
+
+		ApiAddress apiAddress = apiLocation.getAddress();
+		if (apiAddress == null) {
+			return;
+		}
+		if (userCustomer.getUserCustomerLocation().getAddress() == null) {
+			userCustomer.getUserCustomerLocation().setAddress(new Address());
+		}
+		Address address = userCustomer.getUserCustomerLocation().getAddress();
+
+		// Set generic address fields
+		address.setAddress(apiAddress.getAddress());
+		address.setCity(apiAddress.getCity());
+		address.setState(apiAddress.getState());
+		address.setOtherAddress(apiAddress.getOtherAddress());
+
+		// Set Rwanda specific address fields
+		address.setVillage(apiAddress.getVillage());
+		address.setCell(apiAddress.getCell());
+		address.setSector(apiAddress.getSector());
+
+		// Set Honduras specific address fields
+		address.setHondurasDepartment(apiAddress.getHondurasDepartment());
+		address.setHondurasFarm(apiAddress.getHondurasFarm());
+		address.setHondurasMunicipality(apiAddress.getHondurasMunicipality());
+		address.setHondurasVillage(apiAddress.getHondurasVillage());
+
+		// Set the address country
+		if (apiAddress.getCountry() != null && apiAddress.getCountry().getId() != null) {
+			address.setCountry(getCountry(apiAddress.getCountry().getId()));
+		}
+	}
+
+	/** Asociaciones del productor: quedan exactamente las que vienen. */
+	private void actualizarAsociaciones(ApiUserCustomer apiUserCustomer, UserCustomer userCustomer) {
 
 		if (userCustomer.getAssociations() == null) {
 			userCustomer.setAssociations(new HashSet<>());
@@ -1068,6 +1117,11 @@ public class CompanyService extends BaseService {
 				em.persist(userCustomerAssociation);
 			}
 		}
+
+	}
+
+	/** Cooperativas del productor: quedan exactamente las que vienen. */
+	private void actualizarCooperativas(ApiUserCustomer apiUserCustomer, UserCustomer userCustomer) {
 
 		if (userCustomer.getCooperatives() == null) {
 			userCustomer.setCooperatives(new HashSet<>());
@@ -1086,6 +1140,11 @@ public class CompanyService extends BaseService {
 			}
 		}
 
+	}
+
+	/** Parcelas del productor: quedan exactamente las que vienen, con sus coordenadas. */
+	private void actualizarParcelas(ApiUserCustomer apiUserCustomer, UserCustomer userCustomer, CustomUserDetails user, Language language) throws ApiException {
+
 		userCustomer.getPlots().removeIf(
 				plot -> apiUserCustomer.getPlots().stream().noneMatch(apiPlot -> plot.getId().equals(apiPlot.getId())));
 
@@ -1095,10 +1154,14 @@ public class CompanyService extends BaseService {
 					.filter(p -> p.getId() !=  null && p.getId().equals(apiPlot.getId())).findFirst()
 					.orElse(new Plot());
 
-			plot.getCoordinates().removeIf(coordinate -> apiPlot.getCoordinates().stream()
-					.noneMatch(apiCoordinate -> coordinate.getId().equals(apiCoordinate.getId())));
+			// Sin coordenadas en el pedido, la parcela conserva las que tenía.
+			List<ApiPlotCoordinate> apiCoordinates = apiPlot.getCoordinates();
+			if (apiCoordinates != null) {
+				plot.getCoordinates().removeIf(coordinate -> apiCoordinates.stream()
+						.noneMatch(apiCoordinate -> coordinate.getId().equals(apiCoordinate.getId())));
+			}
 
-			for (ApiPlotCoordinate apiPlotCoordinate : apiPlot.getCoordinates()) {
+			for (ApiPlotCoordinate apiPlotCoordinate : apiCoordinates != null ? apiCoordinates : List.<ApiPlotCoordinate>of()) {
 				PlotCoordinate plotCoordinate = plot.getCoordinates().stream()
 						.filter(p -> p.getId() != null && p.getId()
 								.equals(apiPlotCoordinate.getId()))
@@ -1138,6 +1201,11 @@ public class CompanyService extends BaseService {
 			}
 		}
 
+	}
+
+	/** Certificaciones del productor: quedan exactamente las que vienen. */
+	private void actualizarCertificaciones(ApiUserCustomer apiUserCustomer, UserCustomer userCustomer, CustomUserDetails user) throws ApiException {
+
 		// Update user customer certifications
 		userCustomer.getCertifications().removeIf(ucc -> apiUserCustomer.getCertifications().stream().noneMatch(apiUCC -> ucc.getId().equals(apiUCC.getId())));
 		for (ApiCertification apiCertification : apiUserCustomer.getCertifications()) {
@@ -1158,9 +1226,6 @@ public class CompanyService extends BaseService {
 			certification.setValidity(apiCertification.getValidity());
 		}
 
-		actualizarProductosPropios(apiUserCustomer, userCustomer);
-
-		return companyApiTools.toApiUserCustomer(userCustomer, user.getUserId(), language);
 	}
 
 	/**
