@@ -22,6 +22,7 @@
 | H9 | Lista de farmers en el frontend muestra filas en blanco (data/API correctos) | Frontend | 🟡 | **Corregido** |
 | H10 | Frontend en Angular 10 / Node 14 (EOL, sin parches de seguridad) | Frontend | 🟠 | Reportado |
 | H11 | Discrepancia de versión de MySQL (README 8.4.6 vs ci 8.0.26) | Infra | 🟡 | Reportado |
+| H17 | Inyección JPQL por `sortBy` en el listado agrupado de stock | Backend / Seguridad | 🟠 | Reportado |
 
 ---
 
@@ -277,6 +278,41 @@ respuesta `OK`.
 **Upstream:** afecta a cualquier instalación que use la API directamente. Candidato a PR propio
 (es independiente de los de dirección faltante).
 
+### H17 — Inyección JPQL por `sortBy` en el listado agrupado de stock 🟠
+
+Encontrado al construir la vista de stock de la nueva interfaz. En
+`GroupStockOrderService.getGroupedStockOrderList`, el parámetro de orden se **concatena directo**
+a la consulta JPQL:
+
+```java
+queryString.append("ORDER BY ");
+queryString.append(request.sortBy);   // <-- entra sin validar
+queryString.append(" ");
+queryString.append(request.sort.toString());
+```
+
+`sortBy` llega del query string del endpoint autenticado
+`GET /api/chain/group-stock-order/list/facility/{facilityId}` (`ApiPaginatedRequest.sortBy`, por
+defecto `"id"`). Al concatenarse sin lista blanca, un cliente autenticado puede inyectar expresiones
+JPQL en el `ORDER BY` (por ejemplo una subconsulta `CASE WHEN (SELECT COUNT(u) FROM User u) > 0 …`
+que cambia el orden de los resultados). Es **JPQL**, no SQL nativo, así que el alcance se limita a lo
+expresable en un `ORDER BY` de JPA sobre el modelo de entidades, pero el patrón es el de una inyección
+y permite inferir datos por diferencia de orden (consultas booleanas ciegas).
+
+**Contraste:** el listado de órdenes sueltas (`StockOrderService`, misma familia de endpoints) hace lo
+correcto: un `switch` que mapea `sortBy` a columnas fijas y cae a `id` por defecto. El agrupado se
+quedó sin esa protección.
+
+**Riesgo:** medio. Requiere sesión válida con acceso al módulo de stock; no expone escritura ni, por
+ser JPQL, ejecución de SQL arbitrario, pero sí inferencia de datos y posible degradación del servicio.
+
+**Recomendación:** mapear `sortBy` a una lista blanca de columnas conocidas (las mismas que el SELECT:
+`date`, `id`, `deliveryTime`, `updateTimestamp`, …) con un `switch`, igual que
+`StockOrderService`, en vez de concatenar el valor recibido.
+
+**La v2 no lo dispara:** el cliente nuevo solo manda valores de una lista fija; el hallazgo es del
+backend y afecta a cualquier cliente de la API.
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
@@ -295,3 +331,4 @@ seteo definitivo por institución (relevante para el Hito 2).
 - **Hito 6 (integraciones/mejoras):** H6–H7 acotadas dentro del tope de 25 días.
 - **Hito 2/3 (documentación y seteo):** H1–H3, H10–H11 alimentan la guía de instalación por escenario.
 - **Contribución upstream:** H2, H3 (y H4–H6) son fixes limpios candidatos a PR al proyecto AgStack/INATrace.
+- **Seguridad:** H17 (inyección JPQL) conviene reportarlo por el canal privado, como el resto de hallazgos de seguridad.
