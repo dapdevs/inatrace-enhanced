@@ -22,7 +22,8 @@
 | H9 | Lista de farmers en el frontend muestra filas en blanco (data/API correctos) | Frontend | 🟡 | **Corregido** |
 | H10 | Frontend en Angular 10 / Node 14 (EOL, sin parches de seguridad) | Frontend | 🟠 | Reportado |
 | H11 | Discrepancia de versión de MySQL (README 8.4.6 vs ci 8.0.26) | Infra | 🟡 | Reportado |
-| H17 | Inyección JPQL por `sortBy` en el listado agrupado de stock | Backend / Seguridad | 🟠 | Reportado |
+| H17 | Inyección JPQL por `sortBy` en el listado agrupado de stock | Backend / Seguridad | 🟠 | Reportado; parche enviado |
+| H18 | La clave de firma JWT no se valida (y la documentación sugería `sign`) | Backend / Seguridad | 🟠 | Parche enviado |
 
 ---
 
@@ -312,6 +313,19 @@ ser JPQL, ejecución de SQL arbitrario, pero sí inferencia de datos y posible d
 
 **La v2 no lo dispara:** el cliente nuevo solo manda valores de una lista fija; el hallazgo es del
 backend y afecta a cualquier cliente de la API.
+
+### H18 — La clave de firma JWT no se valida 🟠
+
+El backend firma los tokens con HMAC-SHA256 y `INATrace.auth.jwtSigningKey`, pero no comprueba ese
+valor: arranca con la clave vacía (y como `TokenService` es perezoso, falla recién en el primer
+ingreso), con una clave corta, o con `sign`, el valor que mostraba la documentación del proyecto
+original. Quien conozca o adivine la clave puede firmar sus propios tokens.
+
+**En nuestras instalaciones:** la clave sale de la variable `JWT_SIGNING_KEY`, obligatoria en el
+compose; conviene que sea aleatoria y de 32 bytes o más (`openssl rand -base64 48`).
+
+**Para el original:** parche en `upstream/seguridad/` que valida la clave al arrancar (mínimo 32
+bytes) y corrige la documentación. Enviado por el canal privado junto con el de H17.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**

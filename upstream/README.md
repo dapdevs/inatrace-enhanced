@@ -42,10 +42,8 @@ Coffee Search, sabores por institución, relación lote–parcela, conversiones,
 de marca propia y el despliegue. Nada de eso es un defecto de INATrace: son funcionalidades
 para un proyecto concreto, y proponerlas sin que nadie las haya pedido sería ruido.
 
-**La externalización de la clave de firma JWT.** Es una corrección de seguridad real —la clave
-venía escrita en `application.properties`, es decir, publicada— pero comunicarla en un PR
-público equivale a señalar el problema antes de que exista el arreglo. Corresponde plantearlo
-primero en privado a quienes mantienen el proyecto. Ver la nota al final.
+**Los arreglos de seguridad.** Van en privado, no como PR: ver [`seguridad/`](seguridad/) y la nota
+al final.
 
 **Las migraciones SQL de 2023 neutralizadas.** Nuestra solución sirve para instalaciones
 nuevas, pero desactivar migraciones podría romper instalaciones existentes que dependan de
@@ -70,11 +68,20 @@ completa, que también crea marcadores, con riesgo de duplicarlos. Se propone co
 
 ### Aviso privado, no público
 
-La clave de firma de los tokens está escrita en `application.properties` y por lo tanto
-publicada en el repositorio, compartida por toda instalación que no la cambie. Conviene
-escribir a quienes mantienen el proyecto **por correo**, ofreciendo el arreglo ya preparado
-—leerla de una variable de entorno y fallar al arrancar si falta—, y publicarlo cuando ellos
-tengan lista una versión corregida.
+El proyecto original pide en su `SECURITY.md` que los problemas de seguridad se reporten **por
+correo** (gus@manaiba.tech) y no en issues ni PR públicos. Por ese canal se reportó H17
+y se mandan los parches de [`seguridad/`](seguridad/), con su nota en inglés
+(`SECURITY-NOTES.md`):
+
+1. **H17** — el orden del listado agrupado de stock entra sin validar a la consulta JPQL.
+2. **Clave de firma JWT sin validar** — el backend arranca con una clave vacía, corta o con el
+   ejemplo `sign` que traía su documentación.
+
+> **Corrección (26.10.2026):** una versión anterior de este documento decía que la clave JWT
+> "venía escrita en `application.properties`, es decir, publicada". No es así: en
+> `agstack/inatrace-backend` el template la trae vacía desde 2020. La clave escrita estaba en un
+> `application.properties` local y sin versionar de nuestra copia. El problema real del original es
+> que no la valida y que su documentación sugería un valor débil.
 
 ---
 
