@@ -24,6 +24,7 @@
 | H11 | Discrepancia de versión de MySQL (README 8.4.6 vs ci 8.0.26) | Infra | 🟡 | Reportado |
 | H17 | Inyección JPQL por `sortBy` en el listado agrupado de stock | Backend / Seguridad | 🟠 | Reportado; parche enviado |
 | H18 | La clave de firma JWT no se valida (y la documentación sugería `sign`) | Backend / Seguridad | 🟠 | Parche enviado |
+| H19 | Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada | Backend / Stock | 🟠 | Corregido en el original; falta portarlo |
 
 ---
 
@@ -326,6 +327,26 @@ compose; conviene que sea aleatoria y de 32 bytes o más (`openssl rand -base64 
 
 **Para el original:** parche en `upstream/seguridad/` que valida la clave al arrancar (mínimo 32
 bytes) y corrige la documentación. Enviado por el canal privado junto con el de H17.
+
+### H19 — Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada 🟠
+
+Encontrado al probar el procesamiento de la nueva interfaz contra la copia aislada:
+`ProcessingOrderService.deleteProcessingOrder` borra las transacciones de entrada con `em.remove`
+directo. Así no pasa por `TransactionService.revertQuantities`, que es lo que devuelve la cantidad al
+lote de origen (y lo que sí usa la edición de una orden). Resultado: al borrar un procesamiento, sus
+lotes de entrada quedan con disponible 0 para siempre y ese café desaparece del stock.
+
+**Reproducido** en la copia aislada: entrega de 456 de pergamino → trillado → borrar el trillado →
+la entrega queda con `availableQuantity = 0` e `isAvailable = false`.
+
+**Ya está corregido en el proyecto original:** `agstack/inatrace-backend`, commit `1a8cc83`
+(23.09.2026, *"…safely delete facilities and processing orders"*), que pasa por
+`transactionService.deleteTransactionForProcessingOrder`. Nuestro repositorio se armó el 03.09.2026
+y no lo incluye.
+
+**Recomendación:** portar ese arreglo (o sincronizar con el original) antes de que las instituciones
+borren procesamientos en producción. Mientras tanto, los lotes afectados se pueden corregir a mano
+devolviendo la cantidad de cada transacción borrada.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
