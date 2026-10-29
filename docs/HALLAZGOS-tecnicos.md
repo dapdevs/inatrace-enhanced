@@ -25,6 +25,7 @@
 | H17 | Inyección JPQL por `sortBy` en el listado agrupado de stock | Backend / Seguridad | 🟠 | Reportado; parche enviado |
 | H18 | La clave de firma JWT no se valida (y la documentación sugería `sign`) | Backend / Seguridad | 🟠 | Parche enviado |
 | H19 | Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada | Backend / Stock | 🟠 | Corregido en el original; falta portarlo |
+| H20 | Faltan controles entre empresas en la cadena de suministro (Beyco y otros endpoints) | Backend / Seguridad | 🔴 | Corregido en el original; falta portarlo |
 
 ---
 
@@ -347,6 +348,40 @@ y no lo incluye.
 **Recomendación:** portar ese arreglo (o sincronizar con el original) antes de que las instituciones
 borren procesamientos en producción. Mientras tanto, los lotes afectados se pueden corregir a mano
 devolviendo la cantidad de cada transacción borrada.
+
+### H20 — Faltan controles entre empresas en la cadena de suministro 🔴
+
+Encontrado al revisar Beyco para la nueva interfaz (29.10.2026). Los cuatro endpoints de
+`/api/chain/beyco-order/company/{companyId}/…` (`BeycoOrderController` / `BeycoOrderService`) no
+reciben al usuario: solo miran que la empresa del path tenga Beyco habilitado. No comprueban que el
+usuario pertenezca a esa empresa, ni que los lotes pedidos sean de ella. Cualquier usuario con sesión
+puede pedir `GET …/company/{id}/fields?id=…` con el id de una empresa que tenga Beyco y obtener, de
+**cualquier lote** de cualquier empresa, el nombre interno, la fecha de cosecha, las certificaciones
+de la empresa, la ubicación (dirección y coordenadas) de la instalación y los valores de zaranda,
+puntaje de taza y grado. También puede llamar a los endpoints de token (`/token`, `/token/refresh`)
+y de envío de ofertas (`/order`) a nombre de esa empresa.
+
+**Verificado por lectura de código, no reproducido** (la copia aislada no tiene empresas con Beyco
+habilitado).
+
+**Ya está corregido en el proyecto original, y es más amplio:** `agstack/inatrace-backend`, commit
+`69b55e0` (29.09.2026, *"fix: protect supply chain tenant boundaries"*). Agrega pruebas de
+autorización a los 51 endpoints de la cadena de suministro y, según su descripción, esas pruebas
+encontraron controles faltantes y escrituras parciales también en stock, procesamiento, pagos,
+instalaciones, órdenes agrupadas y pedidos de productos. En Beyco agrega la comprobación de pertenencia
+a la empresa y la de que cada lote pedido sea suyo. Nuestro repositorio no tiene **ninguna** parte de
+ese commit (comprobado con `git apply --check`). Siete de los diez archivos aplican directo; tres
+tienen conflictos: `BeycoOrderService` (por nuestro arreglo de nulos), `FacilityService` y
+`StockOrderService`.
+
+**Riesgo:** crítico para una instalación con varias instituciones. La parte de Beyco expone datos
+de otras empresas; las demás (según el original, no verificadas una por una aquí) permitían leer o
+escribir datos de otra empresa con cualquier sesión válida.
+
+**Recomendación:** portar `69b55e0` completo (resolviendo los tres conflictos a mano) junto con sus
+pruebas `*ApiAuthTest`, antes de abrir la instalación a varias instituciones. Un efecto visible:
+`ProductOrder` responde 403 en vez de 401 a un usuario autenticado que no es de la empresa. No hace
+falta reportarlo al original: ya lo corrigieron.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
