@@ -15,8 +15,10 @@ import java.util.Set;
 @NamedQueries({
 	@NamedQuery(name = "UserCustomer.getUserCustomerByCompanyIdAndType",
 			    query = "SELECT u FROM UserCustomer u WHERE u.company.id = :companyId AND u.type = :type"),
-	@NamedQuery(name = "UserCustomer.getUserCustomerByNameSurnameAndVillage",
-			    query = "SELECT u FROM UserCustomer u WHERE u.name = :name AND u.surname = :surname AND u.userCustomerLocation.address.village = :village"),
+	@NamedQuery(name = "UserCustomer.getUserCustomerByNameSurnameAndCity",
+			    query = "SELECT u FROM UserCustomer u WHERE u.company.id = :companyId AND u.name = :name AND u.surname = :surname AND u.userCustomerLocation.address.city = :city"),
+	@NamedQuery(name = "UserCustomer.getUserCustomerByCompanyAndInternalId",
+			    query = "SELECT u FROM UserCustomer u WHERE u.company.id = :companyId AND u.farmerCompanyInternalId = :internalId"),
 	@NamedQuery(name = "UserCustomer.countCompanyFarmers",
 			    query = "SELECT COUNT(u) FROM UserCustomer u WHERE u.company.id = :companyId AND u.type = com.abelium.inatrace.types.UserCustomerType.FARMER")
 })
@@ -80,7 +82,8 @@ public class UserCustomer extends BaseEntity {
 	@Column(length = Lengths.DEFAULT)
 	private String location;
 
-	@OneToOne
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "userCustomerLocation_id", nullable = true)
 	private UserCustomerLocation userCustomerLocation;
 	
 	/**

@@ -6,10 +6,12 @@ import com.abelium.inatrace.api.ApiResponse;
 import com.abelium.inatrace.api.errors.ApiException;
 import com.abelium.inatrace.components.conversion.api.ApiConversionEstimate;
 import com.abelium.inatrace.components.conversion.api.ApiConversionFactor;
+import com.abelium.inatrace.security.service.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -33,9 +35,10 @@ public class ConversionController {
 	@GetMapping("factors")
 	@Operation(summary = "Conversion factors available, optionally narrowed to one company.")
 	public ApiResponse<List<ApiConversionFactor>> getFactors(
-			@Parameter(description = "Company id") @RequestParam(value = "companyId", required = false) Long companyId) {
+			@Parameter(description = "Company id") @RequestParam(value = "companyId", required = false) Long companyId,
+			@AuthenticationPrincipal CustomUserDetails authUser) throws ApiException {
 
-		return new ApiResponse<>(conversionService.getConversionFactors(companyId));
+		return new ApiResponse<>(conversionService.getConversionFactors(companyId, authUser));
 	}
 
 	@GetMapping("estimate")
@@ -45,10 +48,11 @@ public class ConversionController {
 			@RequestParam("outputSemiProductId") Long outputSemiProductId,
 			@RequestParam("inputQuantity") BigDecimal inputQuantity,
 			@RequestParam(value = "actualOutputQuantity", required = false) BigDecimal actualOutputQuantity,
-			@RequestParam(value = "companyId", required = false) Long companyId) throws ApiException {
+			@RequestParam(value = "companyId", required = false) Long companyId,
+			@AuthenticationPrincipal CustomUserDetails authUser) throws ApiException {
 
 		return new ApiResponse<>(conversionService.estimate(
-				inputSemiProductId, outputSemiProductId, inputQuantity, actualOutputQuantity, companyId));
+				inputSemiProductId, outputSemiProductId, inputQuantity, actualOutputQuantity, companyId, authUser));
 	}
 
 	@PutMapping("factors")

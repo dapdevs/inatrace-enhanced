@@ -1,5 +1,7 @@
 package com.abelium.inatrace.components.company;
 
+import com.abelium.inatrace.configuration.SafeExceptionLog;
+
 import com.abelium.inatrace.api.*;
 import com.abelium.inatrace.api.errors.ApiException;
 import com.abelium.inatrace.components.agstack.AgStackClientService;
@@ -54,6 +56,8 @@ import org.torpedoquery.jakarta.jpa.Torpedo;
 import org.torpedoquery.jakarta.jpa.Function;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
@@ -62,6 +66,8 @@ import java.util.zip.ZipOutputStream;
 @Lazy
 @Service
 public class CompanyService extends BaseService {
+
+	private static final double SQUARE_METRES_PER_HECTARE = 10_000d;
 
 	@Autowired
 	private CompanyApiTools companyApiTools;
@@ -80,6 +86,13 @@ public class CompanyService extends BaseService {
 
 	@Autowired
 	private MessageSource messageSource;
+
+	/**
+	 * Number of decimal places stored coordinates are rounded to. Six decimals is ~0.1 m at the
+	 * equator, well past GPS accuracy, and keeps the values stable across the export/import round
+	 * trip instead of drifting in the last digits.
+	 */
+	private static final int COORDINATE_DECIMAL_PLACES = 6;
 
 	private Company companyListQueryObject(ApiListCompaniesRequest request) {
 		Company cProxy = Torpedo.from(Company.class);
@@ -277,8 +290,8 @@ public class CompanyService extends BaseService {
 				throw new ApiException(ApiStatus.UNAUTHORIZED, "Regional admin not authorized!");
 			}
 
-		} else if (authUser.getUserRole() != UserRole.SYSTEM_ADMIN) {
-			isCompanyAdmin(authUser, c.getId());
+		} else if (authUser.getUserRole() != UserRole.SYSTEM_ADMIN && !isCompanyAdmin(authUser, c.getId())) {
+			throw new ApiException(ApiStatus.UNAUTHORIZED, "User doesn't have required permission!");
 		}
 
 		switch (action) {
@@ -313,13 +326,33 @@ public class CompanyService extends BaseService {
 		return companyApiTools.toApiUserCustomer(userCustomer, user.getUserId(), language);
 	}
 
+	/**
+	 * Whether the farmer being imported already exists in the same company.
+	 *
+	 * <p>A farmer matches on the company's own internal id when one is supplied, and otherwise on
+	 * name, surname and city. City replaces village because village is very often left blank in
+	 * submitted spreadsheets, which made every such row look new and duplicated the farmer on each
+	 * import. Both queries are scoped to the company, so an unrelated tenant's farmer of the same
+	 * name is not treated as a duplicate.
+	 */
 	public boolean existsUserCustomer(ApiUserCustomer apiUserCustomer) {
-		List<UserCustomer> userCustomerList = em.createNamedQuery("UserCustomer.getUserCustomerByNameSurnameAndVillage", UserCustomer.class)
+
+		if (StringUtils.isNotBlank(apiUserCustomer.getFarmerCompanyInternalId())
+				&& !em.createNamedQuery("UserCustomer.getUserCustomerByCompanyAndInternalId", UserCustomer.class)
+						.setParameter("companyId", apiUserCustomer.getCompanyId())
+						.setParameter("internalId", apiUserCustomer.getFarmerCompanyInternalId())
+						.getResultList()
+						.isEmpty()) {
+			return true;
+		}
+
+		return !em.createNamedQuery("UserCustomer.getUserCustomerByNameSurnameAndCity", UserCustomer.class)
+				.setParameter("companyId", apiUserCustomer.getCompanyId())
 				.setParameter("name", apiUserCustomer.getName())
 				.setParameter("surname", apiUserCustomer.getSurname())
-				.setParameter("village", apiUserCustomer.getLocation().getAddress().getVillage())
-				.getResultList();
-		return !userCustomerList.isEmpty();
+				.setParameter("city", apiUserCustomer.getLocation().getAddress().getCity())
+				.getResultList()
+				.isEmpty();
 	}
 
 	public ApiPaginatedList<ApiUserCustomer> getUserCustomersForCompanyAndType(Long companyId,
@@ -387,7 +420,7 @@ public class CompanyService extends BaseService {
 		zipOutputStream.closeEntry();
 
 		// Prepare the Geo-data JSON and add it to zip
-		zipOutputStream.putNextEntry(new ZipEntry("geodata.json"));
+		zipOutputStream.putNextEntry(new ZipEntry("geodata.geojson"));
 		zipOutputStream.write(prepareFarmersGeoDataFile(farmers));
 		zipOutputStream.closeEntry();
 
@@ -859,8 +892,8 @@ public class CompanyService extends BaseService {
 
 		UserCustomerLocation userCustomerLocation = new UserCustomerLocation();
 		if (apiUserCustomer.getLocation() != null) {
-			userCustomerLocation.setLatitude(apiUserCustomer.getLocation().getLatitude());
-			userCustomerLocation.setLongitude(apiUserCustomer.getLocation().getLongitude());
+			userCustomerLocation.setLatitude(roundCoordinate(apiUserCustomer.getLocation().getLatitude()));
+			userCustomerLocation.setLongitude(roundCoordinate(apiUserCustomer.getLocation().getLongitude()));
 			userCustomerLocation.setPubliclyVisible(apiUserCustomer.getLocation().getPubliclyVisible());
 			if (apiUserCustomer.getLocation().getAddress() != null) {
 				userCustomerLocation.setAddress(new Address());
@@ -962,8 +995,8 @@ public class CompanyService extends BaseService {
 
 				for (ApiPlotCoordinate apiPlotCoordinate : apiPlot.getCoordinates() != null ? apiPlot.getCoordinates() : List.<ApiPlotCoordinate>of()) {
 					PlotCoordinate plotCoordinate = new PlotCoordinate();
-					plotCoordinate.setLatitude(apiPlotCoordinate.getLatitude());
-					plotCoordinate.setLongitude(apiPlotCoordinate.getLongitude());
+					plotCoordinate.setLatitude(roundCoordinate(apiPlotCoordinate.getLatitude()));
+					plotCoordinate.setLongitude(roundCoordinate(apiPlotCoordinate.getLongitude()));
 					plotCoordinate.setPlot(plot);
 					plot.getCoordinates().add(plotCoordinate);
 
@@ -1060,21 +1093,43 @@ public class CompanyService extends BaseService {
 	/** Ubicación y dirección del productor; un país sin id deja el que tenía. */
 	private void actualizarUbicacion(ApiUserCustomerLocation apiLocation, UserCustomer userCustomer) {
 
+		// Como el original (69b55e0): la ubicación es una entidad propia (sin cascada) y puede estar
+		// compartida con otro productor; en ese caso se separa, para no cambiarle la ubicación al otro.
+		Address anterior = null;
 		if (userCustomer.getUserCustomerLocation() == null) {
-			userCustomer.setUserCustomerLocation(new UserCustomerLocation());
+			UserCustomerLocation location = new UserCustomerLocation();
+			em.persist(location);
+			userCustomer.setUserCustomerLocation(location);
+		} else {
+			Long references = em.createQuery(
+						"SELECT COUNT(uc) FROM UserCustomer uc WHERE uc.userCustomerLocation.id = :locationId",
+						Long.class)
+					.setParameter("locationId", userCustomer.getUserCustomerLocation().getId())
+					.getSingleResult();
+			if (references > 1) {
+				anterior = userCustomer.getUserCustomerLocation().getAddress();
+				UserCustomerLocation location = new UserCustomerLocation();
+				em.persist(location);
+				userCustomer.setUserCustomerLocation(location);
+			}
 		}
-		userCustomer.getUserCustomerLocation().setLatitude(apiLocation.getLatitude());
-		userCustomer.getUserCustomerLocation().setLongitude(apiLocation.getLongitude());
+		userCustomer.getUserCustomerLocation().setLatitude(roundCoordinate(apiLocation.getLatitude()));
+		userCustomer.getUserCustomerLocation().setLongitude(roundCoordinate(apiLocation.getLongitude()));
 		userCustomer.getUserCustomerLocation().setPubliclyVisible(apiLocation.getPubliclyVisible());
 
-		ApiAddress apiAddress = apiLocation.getAddress();
-		if (apiAddress == null) {
-			return;
-		}
 		if (userCustomer.getUserCustomerLocation().getAddress() == null) {
 			userCustomer.getUserCustomerLocation().setAddress(new Address());
 		}
 		Address address = userCustomer.getUserCustomerLocation().getAddress();
+
+		ApiAddress apiAddress = apiLocation.getAddress();
+		if (apiAddress == null) {
+			// La dirección no viene: se conserva la que tenía (copiada si la ubicación se separó).
+			if (anterior != null) {
+				copiarDireccion(anterior, address);
+			}
+			return;
+		}
 
 		// Set generic address fields
 		address.setAddress(apiAddress.getAddress());
@@ -1097,6 +1152,22 @@ public class CompanyService extends BaseService {
 		if (apiAddress.getCountry() != null && apiAddress.getCountry().getId() != null) {
 			address.setCountry(getCountry(apiAddress.getCountry().getId()));
 		}
+	}
+
+	private static void copiarDireccion(Address origen, Address destino) {
+		destino.setAddress(origen.getAddress());
+		destino.setCity(origen.getCity());
+		destino.setState(origen.getState());
+		destino.setZip(origen.getZip());
+		destino.setOtherAddress(origen.getOtherAddress());
+		destino.setVillage(origen.getVillage());
+		destino.setCell(origen.getCell());
+		destino.setSector(origen.getSector());
+		destino.setHondurasDepartment(origen.getHondurasDepartment());
+		destino.setHondurasFarm(origen.getHondurasFarm());
+		destino.setHondurasMunicipality(origen.getHondurasMunicipality());
+		destino.setHondurasVillage(origen.getHondurasVillage());
+		destino.setCountry(origen.getCountry());
 	}
 
 	/** Asociaciones del productor: quedan exactamente las que vienen. */
@@ -1168,8 +1239,8 @@ public class CompanyService extends BaseService {
 						.findFirst()
 						.orElse(new PlotCoordinate());
 
-				plotCoordinate.setLatitude(apiPlotCoordinate.getLatitude());
-				plotCoordinate.setLongitude(apiPlotCoordinate.getLongitude());
+				plotCoordinate.setLatitude(roundCoordinate(apiPlotCoordinate.getLatitude()));
+				plotCoordinate.setLongitude(roundCoordinate(apiPlotCoordinate.getLongitude()));
 
 				if (plotCoordinate.getId() == null) {
 					plotCoordinate.setPlot(plot);
@@ -1343,66 +1414,67 @@ public class CompanyService extends BaseService {
 		UserCustomer userCustomer = fetchUserCustomer(id);
 		PermissionsUtil.checkUserIfCompanyEnrolled(userCustomer.getCompany().getUsers().stream().toList(), authUser);
 
-		// Try to read the GeoJSON into Feature collection
-        try {
+		FeatureCollection featureCollection;
+		try {
+			featureCollection = FeatureCollection.fromJson(new String(file.getBytes()));
+		} catch (IOException e) {
+			SafeExceptionLog.error(logger, "Error while reading GeoJSON file", e);
+			throw new ApiException(ApiStatus.ERROR, "Error while reading GeoJSON file");
+		} catch (RuntimeException e) {
+			logger.warn("Invalid GeoJSON file uploaded");
+			throw new ApiException(ApiStatus.INVALID_REQUEST, "Invalid GeoJSON file");
+		}
 
-	        FeatureCollection featureCollection = FeatureCollection.fromJson(new String(file.getBytes()));
+		if (!CollectionUtils.isEmpty(featureCollection.features())) {
+			int plotIndex = 1;
+			int pointIndex = 1;
+			for (Feature feature : featureCollection.features()) {
+				if (feature.geometry() instanceof Polygon) {
 
-			if (!CollectionUtils.isEmpty(featureCollection.features())) {
-				int plotIndex = 1;
-				int pointIndex = 1;
-				for (Feature feature : featureCollection.features()) {
-					if (feature.geometry() instanceof Polygon) {
+					Polygon polygon = (Polygon) feature.geometry();
 
-						Polygon polygon = (Polygon) feature.geometry();
+					ApiPlot apiPlot = new ApiPlot();
+					apiPlot.setPlotName("Plot " + plotIndex++);
 
-						ApiPlot apiPlot = new ApiPlot();
-						apiPlot.setPlotName("Plot " + plotIndex++);
+					double polygonSizeInHa = TurfMeasurement.area(feature) / SQUARE_METRES_PER_HECTARE;
+					apiPlot.setSize(Math.floor(polygonSizeInHa * 100) / 100);
+					apiPlot.setUnit("ha");
 
-						double polygonSizeInHa = TurfMeasurement.area(feature) / 1000;
-						apiPlot.setSize(Math.floor(polygonSizeInHa * 100) / 100);
-						apiPlot.setUnit("ha");
+					List<Point> polygonCoordinates = polygon.coordinates().get(0);
 
-						List<Point> polygonCoordinates = polygon.coordinates().get(0);
-
-						apiPlot.setCoordinates(polygonCoordinates.stream().map(lngLat -> {
-							ApiPlotCoordinate coordinate = new ApiPlotCoordinate();
-							coordinate.setLongitude(lngLat.longitude());
-							coordinate.setLatitude(lngLat.latitude());
-							return coordinate;
-						}).collect(Collectors.toList()));
-
-						ApiProductType apiProductType = new ApiProductType();
-						apiProductType.setId(userCustomer.getProductTypes().stream().toList().get(0).getProductType().getId());
-						apiPlot.setCrop(apiProductType);
-
-						createUserCustomerPlot(id, authUser, Language.EN, apiPlot);
-
-					} else if (feature.geometry() instanceof Point) {
-
-						Point point = (Point) feature.geometry();
-
-						ApiPlot apiPlot = new ApiPlot();
-						apiPlot.setPlotName("Point " + pointIndex++);
-
+					apiPlot.setCoordinates(polygonCoordinates.stream().map(lngLat -> {
 						ApiPlotCoordinate coordinate = new ApiPlotCoordinate();
-						coordinate.setLongitude(point.longitude());
-						coordinate.setLatitude(point.latitude());
-						apiPlot.setCoordinates(List.of(coordinate));
+						coordinate.setLongitude(lngLat.longitude());
+						coordinate.setLatitude(lngLat.latitude());
+						return coordinate;
+					}).collect(Collectors.toList()));
 
-						ApiProductType apiProductType = new ApiProductType();
-						apiProductType.setId(userCustomer.getProductTypes().stream().toList().get(0).getProductType().getId());
-						apiPlot.setCrop(apiProductType);
+					ApiProductType apiProductType = new ApiProductType();
+					apiProductType.setId(userCustomer.getProductTypes().stream().toList().get(0).getProductType().getId());
+					apiPlot.setCrop(apiProductType);
 
-						createUserCustomerPlot(id, authUser, Language.EN, apiPlot);
+					createUserCustomerPlot(id, authUser, Language.EN, apiPlot);
+
+				} else if (feature.geometry() instanceof Point) {
+
+					Point point = (Point) feature.geometry();
+
+					ApiPlot apiPlot = new ApiPlot();
+					apiPlot.setPlotName("Point " + pointIndex++);
+
+					ApiPlotCoordinate coordinate = new ApiPlotCoordinate();
+					coordinate.setLongitude(point.longitude());
+					coordinate.setLatitude(point.latitude());
+					apiPlot.setCoordinates(List.of(coordinate));
+
+					ApiProductType apiProductType = new ApiProductType();
+					apiProductType.setId(userCustomer.getProductTypes().stream().toList().get(0).getProductType().getId());
+					apiPlot.setCrop(apiProductType);
+
+					createUserCustomerPlot(id, authUser, Language.EN, apiPlot);
 					}
 				}
 			}
-
-        } catch (IOException e) {
-			logger.error("Error while reading GeoJSON file", e);
-			throw new ApiException(ApiStatus.ERROR, "Error while reading GeoJSON file");
-        }
     }
 
 	@Transactional
@@ -1435,8 +1507,8 @@ public class CompanyService extends BaseService {
 
 		for (ApiPlotCoordinate apiPlotCoordinate : request.getCoordinates()) {
 			PlotCoordinate plotCoordinate = new PlotCoordinate();
-			plotCoordinate.setLatitude(apiPlotCoordinate.getLatitude());
-			plotCoordinate.setLongitude(apiPlotCoordinate.getLongitude());
+			plotCoordinate.setLatitude(roundCoordinate(apiPlotCoordinate.getLatitude()));
+			plotCoordinate.setLongitude(roundCoordinate(apiPlotCoordinate.getLongitude()));
 			plotCoordinate.setPlot(plot);
 			plot.getCoordinates().add(plotCoordinate);
 		}
@@ -1471,6 +1543,21 @@ public class CompanyService extends BaseService {
 		return PlotMapper.toApiPlot(plot, language);
 	}
 
+	/**
+	 * Rounds a stored coordinate to {@link #COORDINATE_DECIMAL_PLACES} decimal places. Applied to
+	 * every coordinate before it is persisted, so that the plot GeoID - which is generated from the
+	 * persisted coordinates - matches the ring that is actually stored.
+	 *
+	 * @param value coordinate to round, may be null
+	 * @return the rounded value, or null if the input was null
+	 */
+	private static Double roundCoordinate(Double value) {
+		if (value == null) {
+			return null;
+		}
+		return BigDecimal.valueOf(value).setScale(COORDINATE_DECIMAL_PLACES, RoundingMode.HALF_UP).doubleValue();
+	}
+
 	private String generatePlotGeoID(List<PlotCoordinate> coordinatesSet) {
 
 		List<PlotCoordinate> coordinates = new ArrayList<>(coordinatesSet);
@@ -1486,20 +1573,19 @@ public class CompanyService extends BaseService {
 			if (!CollectionUtils.isEmpty(response.getMatchedGeoIDs())) {
                 // On errors API returns additional message
                 if (response.getMessage() != null) {
-                    logger.error(response.getMessage());
+                    logger.warn("Boundary registration returned a message");
                 }
 				return response.getMatchedGeoIDs().stream().findFirst().orElse(null);
 			} else {
                 // On errors API returns additional message
                 if (response.getGeoID() == null && response.getMessage() != null) {
-                    logger.error(response.getMessage());
+                    logger.warn("Boundary registration returned a message");
                 }
 				return response.getGeoID();
 			}
 
 		} catch (Exception e) {
-            logger.error(e.getMessage());
-			logger.error("Error while generating plot geoid");
+			SafeExceptionLog.error(logger, "Error while generating plot geoid", e);
 		}
 
 		return null;

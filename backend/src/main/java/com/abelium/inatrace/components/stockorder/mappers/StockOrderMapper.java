@@ -17,12 +17,14 @@ import com.abelium.inatrace.components.stockorder.api.ApiStockOrder;
 import com.abelium.inatrace.components.stockorder.api.ApiStockOrderEvidenceTypeValue;
 import com.abelium.inatrace.components.user.mappers.UserMapper;
 import com.abelium.inatrace.db.entities.stockorder.StockOrder;
+import com.abelium.inatrace.db.entities.stockorder.StockOrderActivityProof;
 import com.abelium.inatrace.types.Language;
 import org.apache.commons.lang3.BooleanUtils;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class StockOrderMapper {
@@ -127,7 +129,9 @@ public class StockOrderMapper {
         // Map the activity proofs
         if (!entity.getActivityProofs().isEmpty()) {
             apiStockOrder.setActivityProofs(entity.getActivityProofs().stream()
-                    .map(ap -> ActivityProofMapper.toApiActivityProof(ap.getActivityProof(), userId))
+                    .map(StockOrderActivityProof::getActivityProof)
+                    .filter(Objects::nonNull)
+                    .map(activityProof -> ActivityProofMapper.toApiActivityProof(activityProof, userId))
                     .collect(Collectors.toList()));
         }
 
@@ -236,7 +240,7 @@ public class StockOrderMapper {
             apiStockOrder.setProcessingOrder(ProcessingOrderMapper.toApiProcessingOrderBase(entity.getProcessingOrder()));
         }
 
-        apiStockOrder.setPayments(entity.getPayments().stream().map(payment -> PaymentMapper.toApiPayment(payment, null)).collect(Collectors.toList()));
+        apiStockOrder.setPayments(entity.getPayments().stream().map(payment -> PaymentMapper.toApiPayment(payment, userId)).collect(Collectors.toList()));
 
         return apiStockOrder;
     }

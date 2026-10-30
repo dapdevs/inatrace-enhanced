@@ -10,6 +10,9 @@ import com.abelium.inatrace.components.conversion.api.ApiConversionFactor;
 import com.abelium.inatrace.db.entities.codebook.ConversionFactor;
 import com.abelium.inatrace.db.entities.codebook.SemiProduct;
 import com.abelium.inatrace.db.entities.company.Company;
+import com.abelium.inatrace.security.service.CustomUserDetails;
+import com.abelium.inatrace.security.utils.PermissionsUtil;
+import com.abelium.inatrace.types.UserRole;
 import jakarta.transaction.Transactional;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -33,7 +36,50 @@ public class ConversionService extends BaseService {
 	/** Decimales de los resultados. Suficiente para pesos y porcentajes de rendimiento. */
 	private static final int ESCALA = 4;
 
-	public List<ApiConversionFactor> getConversionFactors(Long companyId) {
+	/**
+	 * Factores visibles para quien consulta: los de una empresa (más los generales) solo si
+	 * pertenece a ella; sin empresa, todos para la administración del sistema y solo los
+	 * generales para el resto. Los de una empresa son datos de esa empresa.
+	 */
+	public List<ApiConversionFactor> getConversionFactors(Long companyId, CustomUserDetails user) throws ApiException {
+
+		if (companyId != null) {
+			autorizarEmpresa(companyId, user);
+			return getConversionFactors(companyId);
+		}
+		if (esAdministracion(user)) {
+			return getConversionFactors(null);
+		}
+		return em.createQuery("SELECT cf FROM ConversionFactor cf WHERE cf.company IS NULL ORDER BY cf.id", ConversionFactor.class)
+				.getResultList().stream()
+				.map(ConversionService::toApi)
+				.collect(Collectors.toList());
+	}
+
+	/** El cálculo con el factor de una empresa también exige pertenecer a ella. */
+	public ApiConversionEstimate estimate(Long inputSemiProductId, Long outputSemiProductId, BigDecimal inputQuantity,
+	                                      BigDecimal actualOutputQuantity, Long companyId, CustomUserDetails user) throws ApiException {
+
+		if (companyId != null) {
+			autorizarEmpresa(companyId, user);
+		}
+		return estimate(inputSemiProductId, outputSemiProductId, inputQuantity, actualOutputQuantity, companyId);
+	}
+
+	private void autorizarEmpresa(Long companyId, CustomUserDetails user) throws ApiException {
+
+		Company company = em.find(Company.class, companyId);
+		if (company == null) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST, "Invalid company ID");
+		}
+		PermissionsUtil.checkUserIfCompanyEnrolledOrSystemAdmin(company.getUsers().stream().toList(), user);
+	}
+
+	private static boolean esAdministracion(CustomUserDetails user) {
+		return user != null && (user.getUserRole() == UserRole.SYSTEM_ADMIN || user.getUserRole() == UserRole.REGIONAL_ADMIN);
+	}
+
+	List<ApiConversionFactor> getConversionFactors(Long companyId) {
 
 		String consulta = companyId == null
 				? "SELECT cf FROM ConversionFactor cf ORDER BY cf.id"

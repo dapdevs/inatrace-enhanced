@@ -17,6 +17,7 @@ import com.abelium.inatrace.components.processingaction.api.ApiProcessingActionO
 import com.abelium.inatrace.components.product.FinalProductService;
 import com.abelium.inatrace.components.value_chain.ValueChainService;
 import com.abelium.inatrace.components.value_chain.api.ApiValueChain;
+import com.abelium.inatrace.configuration.SafeExceptionLog;
 import com.abelium.inatrace.db.entities.codebook.SemiProduct;
 import com.abelium.inatrace.db.entities.company.Company;
 import com.abelium.inatrace.db.entities.processingaction.*;
@@ -108,6 +109,16 @@ public class ProcessingActionService extends BaseService {
 
 		// Validate Processing action data
 		validateProcessingAction(apiProcessingAction);
+
+		if (entity.getId() != null) {
+			// An existing action belongs to its persisted owner. A caller must not take it
+			// over by supplying a company ID where they happen to be an admin.
+			PermissionsUtil.checkUserIfCompanyEnrolledAndAdminOrSystemAdmin(
+					entity.getCompany().getUsers().stream().toList(), user);
+			if (!entity.getCompany().getId().equals(apiProcessingAction.getCompany().getId())) {
+				throw new ApiException(ApiStatus.UNAUTHORIZED, "Processing action company cannot be changed");
+			}
+		}
 
 		// Fetch owner company
 		Company company = companyQueries.fetchCompany(apiProcessingAction.getCompany().getId());
@@ -490,7 +501,7 @@ public class ProcessingActionService extends BaseService {
 								requiredEvidenceField.getRequiredOnQuote() != null && requiredEvidenceField.getRequiredOnQuote());
 						processingActionPEF.setProcessingAction(entity);
 					} catch (ApiException e) {
-						e.printStackTrace();
+						logEvidenceFailure("Unable to update processing evidence field", e);
 					}
 					entity.getProcessingEvidenceFields().add(processingActionPEF);
 				}
@@ -530,11 +541,19 @@ public class ProcessingActionService extends BaseService {
 						processingActionProcessingEvidenceType.setRequiredOneOfGroupIdForQuote(requiredDocumentType.getRequiredOneOfGroupIdForQuote());
 						processingActionProcessingEvidenceType.setProcessingAction(entity);
 					} catch (ApiException e) {
-						e.printStackTrace();
+						logEvidenceFailure("Unable to update processing evidence type", e);
 					}
 					entity.getRequiredDocumentTypes().add(processingActionProcessingEvidenceType);
 				}
 		);
+	}
+
+	private void logEvidenceFailure(String event, ApiException exception) {
+		if (exception.getHttpStatus() != null && exception.getHttpStatus().is4xxClientError()) {
+			SafeExceptionLog.warn(logger, event, exception);
+		} else {
+			SafeExceptionLog.error(logger, event, exception);
+		}
 	}
 
 	private void updateSupportedFacilities(ApiProcessingAction apiProcessingAction, ProcessingAction entity) throws ApiException {

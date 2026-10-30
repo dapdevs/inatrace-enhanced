@@ -1,10 +1,17 @@
 package com.abelium.inatrace.components.gis;
 
+import com.abelium.inatrace.api.ApiStatus;
+import com.abelium.inatrace.api.errors.ApiException;
 import com.abelium.inatrace.components.company.api.ApiPlot;
 import com.abelium.inatrace.components.company.api.ApiPlotCoordinate;
 import com.abelium.inatrace.components.gis.api.ApiGisStatus;
 import com.abelium.inatrace.components.integrations.ApiExternalPlot;
 import com.abelium.inatrace.components.integrations.PlotGeometryProvider;
+import com.abelium.inatrace.db.entities.company.Company;
+import com.abelium.inatrace.security.service.CustomUserDetails;
+import com.abelium.inatrace.security.utils.PermissionsUtil;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +34,9 @@ public class GisService {
 
 	private final PlotGeometryProvider plotGeometryProvider;
 
+	@PersistenceContext
+	private EntityManager em;
+
 	public GisService(PlotGeometryProvider plotGeometryProvider) {
 		this.plotGeometryProvider = plotGeometryProvider;
 	}
@@ -43,7 +53,40 @@ public class GisService {
 	 * <p>No se persiste nada acá: quien decide qué parcelas incorporar es la persona que
 	 * está editando el productor.</p>
 	 */
-	public List<ApiPlot> findPlotsByProducer(String producerCode) {
+	public List<ApiPlot> findPlotsByProducer(String producerCode, Long companyId, CustomUserDetails user) throws ApiException {
+
+		autorizar(producerCode, companyId, user);
+		return findPlotsByProducer(producerCode);
+	}
+
+	/**
+	 * El GIS es de la institución y responde por cualquier código de productor, así que el
+	 * control va acá: quien consulta tiene que pertenecer a la empresa desde la que importa,
+	 * y si el código ya es de un productor registrado, ese productor tiene que ser de esa
+	 * empresa. Un código sin productor registrado se puede consultar: es el caso del alta de
+	 * un productor nuevo.
+	 */
+	void autorizar(String producerCode, Long companyId, CustomUserDetails user) throws ApiException {
+
+		if (companyId == null) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST, "Company ID is required");
+		}
+		Company company = em.find(Company.class, companyId);
+		if (company == null) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST, "Invalid company ID");
+		}
+		PermissionsUtil.checkUserIfCompanyEnrolledOrSystemAdmin(company.getUsers().stream().toList(), user);
+
+		List<Long> empresas = em.createQuery(
+						"SELECT DISTINCT uc.company.id FROM UserCustomer uc WHERE uc.farmerCompanyInternalId = :code", Long.class)
+				.setParameter("code", producerCode)
+				.getResultList();
+		if (!empresas.isEmpty() && !empresas.contains(companyId)) {
+			throw new ApiException(ApiStatus.UNAUTHORIZED, "Producer belongs to another company");
+		}
+	}
+
+	List<ApiPlot> findPlotsByProducer(String producerCode) {
 
 		return plotGeometryProvider.findPlotsByProducer(producerCode).stream()
 				.map(GisService::toApiPlot)

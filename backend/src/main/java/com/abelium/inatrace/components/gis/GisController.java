@@ -1,11 +1,14 @@
 package com.abelium.inatrace.components.gis;
 
 import com.abelium.inatrace.api.ApiResponse;
+import com.abelium.inatrace.api.errors.ApiException;
 import com.abelium.inatrace.components.company.api.ApiPlot;
 import com.abelium.inatrace.components.gis.api.ApiGisStatus;
+import com.abelium.inatrace.security.service.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -38,8 +41,11 @@ public class GisController {
 	@Operation(summary = "Plots of a producer in the institution's geospatial system, as INATrace plots.")
 	public ApiResponse<List<ApiPlot>> getPlotsByProducer(
 			@Valid @Parameter(description = "Producer code in the external system", required = true)
-			@RequestParam("producerCode") String producerCode) {
+			@RequestParam("producerCode") String producerCode,
+			@Parameter(description = "Company the plots are imported for", required = true)
+			@RequestParam("companyId") Long companyId,
+			@AuthenticationPrincipal CustomUserDetails authUser) throws ApiException {
 
-		return new ApiResponse<>(gisService.findPlotsByProducer(producerCode));
+		return new ApiResponse<>(gisService.findPlotsByProducer(producerCode, companyId, authUser));
 	}
 }

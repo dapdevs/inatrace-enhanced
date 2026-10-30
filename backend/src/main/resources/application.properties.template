@@ -59,7 +59,7 @@ spring.flyway.validate-on-migrate = false
 spring.flyway.check-location = false
 spring.flyway.table = schema_version
 spring.flyway.ignore-missing-migrations = true
-spring.flyway.locations = com.abelium.inatrace.db.migrations,classpath:/db/migrations
+spring.flyway.locations = classpath:com/abelium/inatrace/db/migrations,classpath:/db/migrations
 
 spring.jackson.serialization.write-dates-as-timestamps = false
 spring.jackson.serialization.write-date-timestamps-as-nanoseconds = false
@@ -72,7 +72,10 @@ spring.thymeleaf.mode = HTML
 # set to true in production
 spring.thymeleaf.cache = false
 
-# SMTP settings
+# SMTP settings -- optional.
+# With INATrace.mail.sendingEnabled = false (below) the application starts without
+# them and simply never sends. Set spring.mail.host before turning sending on,
+# otherwise startup fails with an explicit message rather than dropping mail silently.
 #spring.mail.protocol = smtp
 #spring.mail.host =
 #spring.mail.port = 1025
@@ -105,7 +108,11 @@ INATrace.auth.accessTokenCookieName = inatrace-accessToken
 INATrace.auth.accessTokenExpirationSec = 3600
 INATrace.auth.refreshTokenCookieName = inatrace-refreshToken
 INATrace.auth.refreshTokenExpirationSec = 300
+# Random secret of at least 32 bytes, unique per installation (e.g. `openssl rand -base64 48`).
+# The backend refuses to start without it.
 INATrace.auth.jwtSigningKey = 
+# BCrypt work factor. Keep this at 10 or higher outside of test profiles.
+INATrace.auth.bcryptStrength = 10
 
 # path to import resources (e.g. in migrations to fill tables)
 INATrace.import.path = import/
@@ -133,6 +140,8 @@ INATrace.requestLog.token =
 
 # Exchange rate API key
 INAtrace.exchangerate.apiKey =
+# Set false only in environments where automatic external refreshes are intentionally disabled.
+INATrace.currency.autoUpdate.enabled = true
 
 # Beyco integration OAuth2 data
 beyco.oauth2.clientId =

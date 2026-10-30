@@ -20,6 +20,7 @@ import com.abelium.inatrace.types.Language;
 import com.abelium.inatrace.types.UserCustomerType;
 import com.abelium.inatrace.types.UserRole;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -44,6 +46,7 @@ class UserCustomerUpdateNullSafetyTest {
 
 	private CompanyService service;
 	private EntityManager em;
+	private TypedQuery<Long> referencias;
 	private UserCustomer guardado;
 	private final CustomUserDetails usuario = new CustomUserDetails(1L, "admin@inatrace.local", "Admin", "Demo", UserRole.SYSTEM_ADMIN);
 
@@ -84,6 +87,14 @@ class UserCustomerUpdateNullSafetyTest {
 		guardado.setPlots(new HashSet<>());
 
 		when(em.find(UserCustomer.class, 7L)).thenReturn(guardado);
+
+		// Cuántos productores comparten la ubicación (69b55e0 del original): por defecto, solo este.
+		@SuppressWarnings("unchecked")
+		TypedQuery<Long> q = mock(TypedQuery.class);
+		referencias = q;
+		when(em.createQuery(anyString(), eq(Long.class))).thenReturn(referencias);
+		when(referencias.setParameter(anyString(), any())).thenReturn(referencias);
+		when(referencias.getSingleResult()).thenReturn(1L);
 	}
 
 	private ApiUserCustomer minimo() {
@@ -138,5 +149,24 @@ class UserCustomerUpdateNullSafetyTest {
 
 		assertThat(guardado.getFarm().getAreaUnit()).isEqualTo("mz");
 		assertThat(guardado.getFarmPlantInformationList()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("Una ubicación compartida con otro productor se separa y conserva la dirección")
+	void ubicacionCompartidaSeSepara() throws ApiException {
+		UserCustomerLocation compartida = guardado.getUserCustomerLocation();
+		when(referencias.getSingleResult()).thenReturn(2L);
+		ApiUserCustomer api = minimo();
+		ApiUserCustomerLocation ubicacion = new ApiUserCustomerLocation();
+		ubicacion.setLatitude(14.1234567);
+		api.setLocation(ubicacion); // sin dirección: se conserva la que tenía
+
+		service.updateUserCustomer(api, usuario, Language.ES);
+
+		assertThat(guardado.getUserCustomerLocation()).isNotSameAs(compartida);
+		assertThat(guardado.getUserCustomerLocation().getLatitude()).isEqualTo(14.123457);
+		assertThat(guardado.getUserCustomerLocation().getAddress().getCity()).isEqualTo("Huehuetenango");
+		assertThat(compartida.getLatitude()).isNull(); // la del otro productor no cambia
+		verify(em).persist(guardado.getUserCustomerLocation());
 	}
 }
