@@ -1,0 +1,94 @@
+From 2124ad37476d798e2a1c9a0bf38cab7d97e70106 Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Fri, 30 Oct 2026 17:02:55 -0600
+Subject: [PATCH 2/2] Restore the transaction on stock order deletion
+
+69b55e0 inserted checkPurchaseOrderUserCustomerCompany between the
+@Transactional annotation and deleteStockOrder(Long, CustomUserDetails),
+so the annotation moved to the new private helper, where the Spring
+proxy ignores it. DELETE /api/chain/stock-order/{id} then fails with
+TransactionRequiredException at em.remove and answers 500.
+
+StockOrderApiAuthTest is @Transactional at class level, so it runs the
+endpoint inside the test transaction and did not notice. The annotation
+goes back to the public method; StockOrderDeleteTransactionTest checks
+it is there and that no private method of the service carries one.
+---
+ .../stockorder/StockOrderService.java         |  2 +-
+ .../StockOrderDeleteTransactionTest.java      | 44 +++++++++++++++++++
+ 2 files changed, 45 insertions(+), 1 deletion(-)
+ create mode 100644 src/test/java/com/abelium/inatrace/components/stockorder/StockOrderDeleteTransactionTest.java
+
+diff --git a/src/main/java/com/abelium/inatrace/components/stockorder/StockOrderService.java b/src/main/java/com/abelium/inatrace/components/stockorder/StockOrderService.java
+index b2677ff..6cd3917 100644
+--- a/src/main/java/com/abelium/inatrace/components/stockorder/StockOrderService.java
++++ b/src/main/java/com/abelium/inatrace/components/stockorder/StockOrderService.java
+@@ -1474,7 +1474,6 @@ public class StockOrderService extends BaseService {
+         stockOrder.setIsOpenOrder(stockOrder.getOrderType() == OrderType.GENERAL_ORDER && stockOrder.getTotalQuantity().compareTo(stockOrder.getFulfilledQuantity()) > 0);
+     }
+ 
+-    @Transactional
+     private void checkPurchaseOrderUserCustomerCompany(Long userCustomerId, Facility facility) throws ApiException {
+         UserCustomer userCustomer = fetchEntity(userCustomerId, UserCustomer.class);
+         if (userCustomer.getCompany() == null
+@@ -1484,6 +1483,7 @@ public class StockOrderService extends BaseService {
+         }
+     }
+ 
++    @Transactional
+     public void deleteStockOrder(Long id, CustomUserDetails user) throws ApiException {
+ 
+         StockOrder stockOrder = fetchEntity(id, StockOrder.class);
+diff --git a/src/test/java/com/abelium/inatrace/components/stockorder/StockOrderDeleteTransactionTest.java b/src/test/java/com/abelium/inatrace/components/stockorder/StockOrderDeleteTransactionTest.java
+new file mode 100644
+index 0000000..1b06508
+--- /dev/null
++++ b/src/test/java/com/abelium/inatrace/components/stockorder/StockOrderDeleteTransactionTest.java
+@@ -0,0 +1,44 @@
++package com.abelium.inatrace.components.stockorder;
++
++import com.abelium.inatrace.security.service.CustomUserDetails;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import jakarta.transaction.Transactional;
++
++import java.lang.reflect.Method;
++import java.lang.reflect.Modifier;
++import java.util.Arrays;
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++/**
++ * Deleting a stock order runs in a transaction.
++ *
++ * <p>{@code deleteStockOrder(Long, CustomUserDetails)} lost its {@code @Transactional} when
++ * {@code checkPurchaseOrderUserCustomerCompany} was inserted between the annotation and the method:
++ * the annotation ended up on the new private helper, where the Spring proxy ignores it.
++ * {@code DELETE /api/chain/stock-order/{id}} then failed with {@code TransactionRequiredException}
++ * at {@code em.remove}. {@code StockOrderApiAuthTest} is {@code @Transactional} at class level, so it
++ * runs the endpoint inside the test's transaction and did not notice.
++ */
++class StockOrderDeleteTransactionTest {
++
++	@Test
++	@DisplayName("deleteStockOrder(id, user) is transactional")
++	void deleteIsTransactional() throws NoSuchMethodException {
++		Method delete = StockOrderService.class.getMethod("deleteStockOrder", Long.class, CustomUserDetails.class);
++		assertTrue(delete.isAnnotationPresent(Transactional.class));
++	}
++
++	@Test
++	@DisplayName("No private method of StockOrderService carries @Transactional (the proxy would ignore it)")
++	void noPrivateTransactionalMethods() {
++		List<String> ignored = Arrays.stream(StockOrderService.class.getDeclaredMethods())
++				.filter(m -> Modifier.isPrivate(m.getModifiers()) && m.isAnnotationPresent(Transactional.class))
++				.map(Method::getName)
++				.toList();
++		assertEquals(List.of(), ignored);
++	}
++}
+-- 
+2.53.0
+

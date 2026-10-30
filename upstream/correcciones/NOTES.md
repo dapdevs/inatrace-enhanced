@@ -1,0 +1,86 @@
+# Two regressions in inatrace-backend `main`
+
+Two patches for `agstack/inatrace-backend`, prepared against `main` at commit `19d0ea3`
+(30 October 2026). Each applies cleanly on its own; together:
+
+```bash
+git checkout -b fix/stock-order-regressions main
+git am 0001-Map-payment-receipts-only-for-an-authenticated-user.patch
+git am 0002-Restore-the-transaction-on-stock-order-deletion.patch
+```
+
+Neither is a security issue. They showed up while syncing our GIZ fork with `main` and running a
+frontend against it.
+
+---
+
+## 1. Reading a stock order with a paid receipt answers 500
+
+**What happens.** Since `1db6e5f` (*enforce explicit public access for QR company certificates*),
+`StorageKeyCache.put(key, null)` treats a key without a user as public and throws
+`IllegalStateException: A public storage key requires an explicit public scope` when no public
+scope is set. That is the right rule, but `StockOrderMapper.toApiStockOrder` still maps the
+payments of a stock order with a `null` user:
+
+```java
+apiStockOrder.setPayments(entity.getPayments().stream()
+        .map(payment -> PaymentMapper.toApiPayment(payment, null)) ...
+```
+
+so `GET /api/chain/stock-order/{id}` answers 500 for any stock order that has a payment with a
+receipt document. A first-installment payment requires a receipt, so this is the common case for
+paid deliveries.
+
+**Reproduce.** Create a purchase order, register a `FIRST_INSTALLMENT` payment with its receipt,
+then `GET /api/chain/stock-order/{id}`.
+
+**Fix (patch 0001).** `toApiStockOrder` passes the user it already receives. `PaymentMapper`
+leaves the receipt out when there is no user instead of registering it as a public key: a payment
+receipt is never public. The other caller with a `null` user is the history mapper
+(`toApiStockOrderHistoryItem`), used for the aggregated history and exports. From reading the
+code, it fails the same way for histories that include a paid receipt, and with the patch the
+receipt is simply omitted there. We did not reproduce this second path end to end.
+
+**Tests.** `PaymentReceiptMappingTest` (3 cases). Against the previous code two of them fail with
+the exception above.
+
+---
+
+## 2. Deleting a stock order answers 500
+
+**What happens.** `69b55e0` (*protect supply chain tenant boundaries*) inserted
+`checkPurchaseOrderUserCustomerCompany` between the `@Transactional` annotation and
+`deleteStockOrder(Long, CustomUserDetails)`:
+
+```java
+@Transactional
+private void checkPurchaseOrderUserCustomerCompany(Long userCustomerId, Facility facility) ...
+
+public void deleteStockOrder(Long id, CustomUserDetails user) throws ApiException { ... }
+```
+
+The annotation now sits on a private method, which the Spring proxy ignores, and the delete runs
+without a transaction: `DELETE /api/chain/stock-order/{id}` fails with
+`TransactionRequiredException` at `em.remove` and answers 500.
+
+`StockOrderApiAuthTest` is `@Transactional` at class level, so it runs the endpoint inside the
+test's own transaction and did not catch it. A non-transactional MockMvc test of the delete would.
+
+**Fix (patch 0002).** The annotation goes back to the public method.
+
+**Tests.** `StockOrderDeleteTransactionTest` (2 cases): the delete is transactional, and no
+private method of `StockOrderService` carries `@Transactional`. Both fail against the previous
+code.
+
+---
+
+## What was run
+
+The full suite with both patches: **326 tests, 0 failures** (`mvn test`, JDK 17, MySQL via
+Testcontainers).
+
+## Context
+
+Prepared by **Rolando QR** (rolando@centeran.com), DAP team (dap.rocks), as part of an INATrace
+consultancy for GIZ. The analysis and the code were produced with LLM assistance, following
+written specifications and with human review.

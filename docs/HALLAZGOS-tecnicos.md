@@ -24,8 +24,10 @@
 | H11 | Discrepancia de versión de MySQL (README 8.4.6 vs ci 8.0.26) | Infra | 🟡 | Reportado |
 | H17 | Inyección JPQL por `sortBy` en el listado agrupado de stock | Backend / Seguridad | 🟠 | Reportado; parche enviado |
 | H18 | La clave de firma JWT no se valida (y la documentación sugería `sign`) | Backend / Seguridad | 🟠 | Parche enviado |
-| H19 | Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada | Backend / Stock | 🟠 | Corregido en el original; falta portarlo |
-| H20 | Faltan controles entre empresas en la cadena de suministro (Beyco y otros endpoints) | Backend / Seguridad | 🔴 | Corregido en el original; falta portarlo |
+| H19 | Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada | Backend / Stock | 🟠 | Portado (rama `sync-upstream`) |
+| H20 | Faltan controles entre empresas en la cadena de suministro (Beyco y otros endpoints) | Backend / Seguridad | 🔴 | Portado (rama `sync-upstream`) |
+| H21 | Consulta al GIS y factores de conversión sin control de empresa (código propio) | Backend / Seguridad | 🟠 | Corregido (rama `sync-upstream`) |
+| H22 | Dos regresiones del original: ver un lote con comprobante y borrar una entrega dan 500 | Backend / Stock | 🟠 | Corregido; parche enviado al original |
 
 ---
 
@@ -382,6 +384,36 @@ escribir datos de otra empresa con cualquier sesión válida.
 pruebas `*ApiAuthTest`, antes de abrir la instalación a varias instituciones. Un efecto visible:
 `ProductOrder` responde 403 en vez de 401 a un usuario autenticado que no es de la empresa. No hace
 falta reportarlo al original: ya lo corrigieron.
+
+### H21 — Consulta al GIS y factores de conversión sin control de empresa 🟠 *(corregido)*
+
+Código propio de esta adaptación, no del original. Encontrado al revisar qué endpoints no cubre la
+campaña de autorización del original (30.10.2026):
+
+- `GET /chain/gis/plots?producerCode=…` devolvía, a cualquier sesión, las parcelas de cualquier
+  productor desde el GIS de la institución. Ahora exige `companyId`, pertenecer a esa empresa (o
+  ser administración del sistema), y rechaza el código si es de un productor registrado en otra
+  empresa. Un código sin productor registrado se puede consultar: es el alta de un productor nuevo.
+  El frontend pasa la empresa del productor.
+- `GET /chain/conversion/factors` sin `companyId` listaba los factores de todas las empresas.
+  Ahora solo la administración del sistema los ve todos; el resto, solo los generales. Con
+  `companyId` (y en `/estimate`) hay que pertenecer a la empresa.
+
+Pruebas: `GisAuthorizationTest` (5) y `ConversionAuthorizationTest` (4).
+
+### H22 — Dos regresiones del original en stock 🟠 *(corregido; parche enviado)*
+
+Aparecieron al sincronizar con el original y probar con la nueva interfaz:
+
+1. **Ver un lote con un pago con comprobante da 500.** Desde `1db6e5f` el original no admite una
+   clave pública de archivo sin alcance explícito, pero el mapeo de lotes seguía mapeando los pagos
+   sin usuario. Ahora pasa el usuario, y sin usuario el comprobante se omite (nunca es público).
+2. **Borrar una entrega da 500.** En `69b55e0` la anotación `@Transactional` quedó sobre un método
+   privado nuevo en lugar de `deleteStockOrder`; la prueba del original corre dentro de su propia
+   transacción y no lo vio.
+
+Parches, notas y correo en `upstream/correcciones/` (autor Rolando QR). Con ellos la batería del
+original pasa completa (326 pruebas).
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**

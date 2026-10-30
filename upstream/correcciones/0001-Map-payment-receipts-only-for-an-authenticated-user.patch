@@ -1,0 +1,134 @@
+From c5d98525e11bf253aa352cf303540c596bb03530 Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Fri, 30 Oct 2026 17:02:55 -0600
+Subject: [PATCH 1/2] Map payment receipts only for an authenticated user
+
+Since public storage keys require an explicit public scope (1db6e5f),
+StorageKeyCache.put(key, null) throws IllegalStateException. The full
+stock order mapper still mapped the payments of a stock order with a
+null user, so GET /api/chain/stock-order/{id} answers 500 for any stock
+order that has a payment with a receipt document.
+
+StockOrderMapper.toApiStockOrder now passes the requesting user, which
+it already receives. PaymentMapper leaves the receipt out when there is
+no user (the history mapper used for exports and public traceability)
+instead of registering it as a public key: a receipt is never public.
+
+PaymentReceiptMappingTest covers both mappers; against the previous
+code two of its three tests fail with the exception above.
+---
+ .../components/payment/PaymentMapper.java     |  5 +-
+ .../stockorder/mappers/StockOrderMapper.java  |  2 +-
+ .../payment/PaymentReceiptMappingTest.java    | 71 +++++++++++++++++++
+ 3 files changed, 76 insertions(+), 2 deletions(-)
+ create mode 100644 src/test/java/com/abelium/inatrace/components/payment/PaymentReceiptMappingTest.java
+
+diff --git a/src/main/java/com/abelium/inatrace/components/payment/PaymentMapper.java b/src/main/java/com/abelium/inatrace/components/payment/PaymentMapper.java
+index 883f2d3..70acb88 100644
+--- a/src/main/java/com/abelium/inatrace/components/payment/PaymentMapper.java
++++ b/src/main/java/com/abelium/inatrace/components/payment/PaymentMapper.java
+@@ -48,7 +48,10 @@ public final class PaymentMapper {
+ 		apiPayment.setStockOrder(StockOrderMapper.toApiStockOrderBase(entity.getStockOrder()));
+ 		apiPayment.setPurchased(entity.getPurchased().intValue());
+ 
+-		if (entity.getReceiptDocument() != null) {
++		// A receipt is never public. Without a user (history built for exports and public
++		// traceability) it is left out instead of being registered as a public storage key,
++		// which StorageKeyCache refuses without an explicit public scope.
++		if (entity.getReceiptDocument() != null && userId != null) {
+ 			apiPayment.setReceiptDocument(CommonApiTools.toApiDocument(entity.getReceiptDocument(), userId));
+ 		}
+ 
+diff --git a/src/main/java/com/abelium/inatrace/components/stockorder/mappers/StockOrderMapper.java b/src/main/java/com/abelium/inatrace/components/stockorder/mappers/StockOrderMapper.java
+index 4a4c9b0..bd6c9e1 100644
+--- a/src/main/java/com/abelium/inatrace/components/stockorder/mappers/StockOrderMapper.java
++++ b/src/main/java/com/abelium/inatrace/components/stockorder/mappers/StockOrderMapper.java
+@@ -205,7 +205,7 @@ public class StockOrderMapper {
+             apiStockOrder.setProcessingOrder(ProcessingOrderMapper.toApiProcessingOrderBase(entity.getProcessingOrder()));
+         }
+ 
+-        apiStockOrder.setPayments(entity.getPayments().stream().map(payment -> PaymentMapper.toApiPayment(payment, null)).collect(Collectors.toList()));
++        apiStockOrder.setPayments(entity.getPayments().stream().map(payment -> PaymentMapper.toApiPayment(payment, userId)).collect(Collectors.toList()));
+ 
+         return apiStockOrder;
+     }
+diff --git a/src/test/java/com/abelium/inatrace/components/payment/PaymentReceiptMappingTest.java b/src/test/java/com/abelium/inatrace/components/payment/PaymentReceiptMappingTest.java
+new file mode 100644
+index 0000000..7e28124
+--- /dev/null
++++ b/src/test/java/com/abelium/inatrace/components/payment/PaymentReceiptMappingTest.java
+@@ -0,0 +1,71 @@
++package com.abelium.inatrace.components.payment;
++
++import com.abelium.inatrace.components.payment.api.ApiPayment;
++import com.abelium.inatrace.components.stockorder.api.ApiStockOrder;
++import com.abelium.inatrace.components.stockorder.mappers.StockOrderMapper;
++import com.abelium.inatrace.db.entities.common.Document;
++import com.abelium.inatrace.db.entities.payment.Payment;
++import com.abelium.inatrace.db.entities.stockorder.StockOrder;
++import com.abelium.inatrace.types.Language;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++
++import java.math.BigDecimal;
++
++import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNotEquals;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertNull;
++
++/**
++ * Payment receipts are mapped only for an authenticated user.
++ *
++ * <p>Since public storage keys require an explicit public scope, {@code StorageKeyCache.put(key, null)}
++ * throws. {@code StockOrderMapper.toApiStockOrder} mapped the payments of a stock order with a
++ * {@code null} user, so reading any stock order with a paid receipt ({@code GET /api/chain/stock-order/{id}})
++ * answered 500. Against the unfixed code the first and third tests below fail with
++ * {@code IllegalStateException: A public storage key requires an explicit public scope}.
++ */
++class PaymentReceiptMappingTest {
++
++	private static Payment paidWithReceipt() {
++		Document receipt = new Document();
++		receipt.setStorageKey("receipts/receipt-1.pdf");
++		receipt.setName("receipt-1.pdf");
++		receipt.setContentType("application/pdf");
++		Payment payment = new Payment();
++		payment.setPurchased(BigDecimal.valueOf(500));
++		payment.setReceiptDocument(receipt);
++		return payment;
++	}
++
++	@Test
++	@DisplayName("Without a user the receipt is left out instead of failing")
++	void receiptIsOmittedWithoutUser() {
++		ApiPayment mapped = assertDoesNotThrow(() -> PaymentMapper.toApiPayment(paidWithReceipt(), null));
++		assertNull(mapped.getReceiptDocument());
++	}
++
++	@Test
++	@DisplayName("With a user the receipt gets a private temporary key")
++	void receiptIsMappedForUser() {
++		ApiPayment mapped = PaymentMapper.toApiPayment(paidWithReceipt(), 7L);
++		assertNotNull(mapped.getReceiptDocument());
++		assertNotNull(mapped.getReceiptDocument().getStorageKey());
++		assertNotEquals("receipts/receipt-1.pdf", mapped.getReceiptDocument().getStorageKey());
++	}
++
++	@Test
++	@DisplayName("A stock order with a paid receipt maps for the requesting user")
++	void stockOrderWithReceiptMaps() {
++		StockOrder order = new StockOrder();
++		Payment payment = paidWithReceipt();
++		payment.setStockOrder(order);
++		order.getPayments().add(payment);
++
++		ApiStockOrder mapped = assertDoesNotThrow(() -> StockOrderMapper.toApiStockOrder(order, 7L, Language.EN));
++		assertEquals(1, mapped.getPayments().size());
++		assertNotNull(mapped.getPayments().get(0).getReceiptDocument());
++	}
++}
+-- 
+2.53.0
+
