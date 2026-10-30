@@ -50,6 +50,10 @@ export class PlotsFormComponent implements OnInit {
   @Input()
   updateMode: boolean;
 
+  /** Empresa del productor; la importación desde el GIS se hace a nombre de ella. */
+  @Input()
+  companyId: number;
+
   @Output()
   uploadGeoData = new EventEmitter<void>();
 
@@ -175,6 +179,7 @@ export class PlotsFormComponent implements OnInit {
       size: 'lg'
     }, {
       producerCode: this.form.get('farmerCompanyInternalId')?.value ?? null,
+      companyId: this.companyId,
       alreadyImported: yaImportadas
     });
 

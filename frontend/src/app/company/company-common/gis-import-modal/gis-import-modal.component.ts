@@ -23,6 +23,10 @@ export class GisImportModalComponent implements OnInit {
   @Input()
   producerCode: string = null;
 
+  /** Empresa desde la que se importa. */
+  @Input()
+  companyId: number = null;
+
   /** Códigos externos ya incorporados, para no ofrecer duplicados. */
   @Input()
   alreadyImported: Array<string> = [];
@@ -61,7 +65,7 @@ export class GisImportModalComponent implements OnInit {
     this.results = [];
     this.selected = {};
 
-    this.gisService.findPlotsByProducer(code).pipe(first()).subscribe({
+    this.gisService.findPlotsByProducer(code, this.companyId).pipe(first()).subscribe({
       next: plots => {
         this.results = plots;
         this.searching = false;

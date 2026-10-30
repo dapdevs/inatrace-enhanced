@@ -42,8 +42,10 @@ export class GisService {
    * Parcelas del productor en el sistema externo, ya con la forma de una parcela de
    * INATrace. Son candidatas: no se guarda nada hasta que la persona lo decida.
    */
-  findPlotsByProducer(producerCode: string): Observable<Array<ApiPlot>> {
-    const params = new HttpParams().set('producerCode', producerCode);
+  findPlotsByProducer(producerCode: string, companyId: number): Observable<Array<ApiPlot>> {
+    // El backend exige la empresa desde la que se importa: solo deja consultar productores propios
+    // o códigos que todavía no son de ningún productor registrado.
+    const params = new HttpParams().set('producerCode', producerCode).set('companyId', String(companyId));
     return this.http
       .get<{ data?: Array<ApiPlot> }>(`${this.basePath}/api/chain/gis/plots`, { params })
       .pipe(map(response => response?.data ?? []));
