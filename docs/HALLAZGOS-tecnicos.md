@@ -28,6 +28,7 @@
 | H20 | Faltan controles entre empresas en la cadena de suministro (Beyco y otros endpoints) | Backend / Seguridad | 🔴 | Portado (rama `sync-upstream`) |
 | H21 | Consulta al GIS y factores de conversión sin control de empresa (código propio) | Backend / Seguridad | 🟠 | Corregido (rama `sync-upstream`) |
 | H22 | Dos regresiones del original: ver un lote con comprobante y borrar una entrega dan 500 | Backend / Stock | 🟠 | Corregido; PR #112 y #113 al original |
+| H23 | Una etiqueta nueva pierde las políticas laborales y los lugares de origen del producto, y sus lugares no se pueden editar | Backend / Productos | 🟠 | Corregido; PR #116 al original |
 
 ---
 
@@ -417,6 +418,31 @@ seguridad va por correo privado.
 [#112](https://github.com/agstack/inatrace-backend/pull/112) (comprobantes, 324 pruebas en verde) y
 [#113](https://github.com/agstack/inatrace-backend/pull/113) (transacción al borrar, 323 pruebas en verde).
 Parches y notas también en `upstream/correcciones/` (autor Rolando QR).
+
+### H23 — La copia del producto en una etiqueta pierde datos 🟠 *(corregido; PR enviado)*
+
+Apareció al probar las etiquetas de la nueva interfaz contra el backend. También está en el original
+(`main` 19d0ea3). Al crear una etiqueta, el backend copia el contenido del producto
+(`ProductLabelContent.fromProduct`), y:
+
+1. `Responsibility.copy()` devolvía un objeto vacío: la etiqueta nueva quedaba **sin políticas
+   laborales** (y la ficha de la etiqueta, que las exige, no se podía guardar sin volver a escribirlas).
+2. Los **lugares de origen** copiados no se vinculaban a la etiqueta (`ProductLocation.content`
+   vacío): quedaban como filas huérfanas y la etiqueta, sin lugares.
+3. Al actualizar el contenido de una etiqueta, los lugares se reemplazaban en una **copia de la
+   lista** (`new ArrayList<>(p.getOriginLocations())`): nunca se guardaban.
+
+Por eso la vitrina de cualquier etiqueta mostraba el origen sin lugares en el mapa.
+
+**Corrección:** `copy()` copia las políticas; cada lugar copiado queda vinculado a la etiqueta; la
+actualización trabaja sobre el conjunto real (las filas reemplazadas se borran por `orphanRemoval`).
+Prueba: `ProductLabelContentCopyTest` (2 casos, fallan con el código anterior). Propuesto al original
+como [#116](https://github.com/agstack/inatrace-backend/pull/116) (31.10.2026, 323 pruebas en verde);
+parche en `upstream/correcciones/0003-fix-keep-labor-policies-and-origin-locations-in-label-content.patch`.
+
+**Datos existentes:** las etiquetas creadas antes del arreglo siguen sin políticas laborales ni lugares
+copiados; se completan editando la etiqueta. Quedan filas huérfanas en `ProductLocation`
+(`product_id` y `content_id` nulos) que no afectan a nada y se pueden borrar.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**

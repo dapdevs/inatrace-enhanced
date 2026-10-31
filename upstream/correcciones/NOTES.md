@@ -83,6 +83,19 @@ code.
 The full suite with both patches: **326 tests, 0 failures** (`mvn test`, JDK 17, MySQL via
 Testcontainers).
 
+## 3. Label content loses labor policies and origin locations (patch 0003)
+
+> Submitted as [#116](https://github.com/agstack/inatrace-backend/pull/116) on 31 October 2026.
+
+Creating a label copies the product content. `Responsibility.copy()` returned an empty object, the
+copied origin locations were not linked to the label content (orphan rows), and updating the label
+content replaced the locations in a detached list, so they were never saved. The patch fixes the
+three and adds `ProductLabelContentCopyTest` (2 cases, both fail against `19d0ea3`).
+
+```bash
+git am 0003-fix-keep-labor-policies-and-origin-locations-in-label-content.patch
+```
+
 ## Context
 
 Prepared by **Rolando QR** (rolando@centeran.com), DAP team (dap.rocks), as part of an INATrace
