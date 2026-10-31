@@ -27,7 +27,7 @@
 | H19 | Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada | Backend / Stock | 🟠 | Portado (rama `sync-upstream`) |
 | H20 | Faltan controles entre empresas en la cadena de suministro (Beyco y otros endpoints) | Backend / Seguridad | 🔴 | Portado (rama `sync-upstream`) |
 | H21 | Consulta al GIS y factores de conversión sin control de empresa (código propio) | Backend / Seguridad | 🟠 | Corregido (rama `sync-upstream`) |
-| H22 | Dos regresiones del original: ver un lote con comprobante y borrar una entrega dan 500 | Backend / Stock | 🟠 | Corregido; parche enviado al original |
+| H22 | Dos regresiones del original: ver un lote con comprobante y borrar una entrega dan 500 | Backend / Stock | 🟠 | Corregido; PR #112 y #113 al original |
 
 ---
 
@@ -412,8 +412,11 @@ Aparecieron al sincronizar con el original y probar con la nueva interfaz:
    privado nuevo en lugar de `deleteStockOrder`; la prueba del original corre dentro de su propia
    transacción y no lo vio.
 
-Parches, notas y correo en `upstream/correcciones/` (autor Rolando QR). Con ellos la batería del
-original pasa completa (326 pruebas).
+Propuestos al original como Pull Requests (31.10.2026), a pedido de sus mantenedores: solo lo de
+seguridad va por correo privado.
+[#112](https://github.com/agstack/inatrace-backend/pull/112) (comprobantes, 324 pruebas en verde) y
+[#113](https://github.com/agstack/inatrace-backend/pull/113) (transacción al borrar, 323 pruebas en verde).
+Parches y notas también en `upstream/correcciones/` (autor Rolando QR).
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**

@@ -1,5 +1,9 @@
 # Two regressions in inatrace-backend `main`
 
+> Submitted as pull requests on 31 October 2026, as the maintainers asked:
+> [#112](https://github.com/agstack/inatrace-backend/pull/112) and
+> [#113](https://github.com/agstack/inatrace-backend/pull/113).
+
 Two patches for `agstack/inatrace-backend`, prepared against `main` at commit `19d0ea3`
 (30 October 2026). Each applies cleanly on its own; together:
 
