@@ -29,6 +29,7 @@
 | H21 | Consulta al GIS y factores de conversión sin control de empresa (código propio) | Backend / Seguridad | 🟠 | Corregido (rama `sync-upstream`) |
 | H22 | Dos regresiones del original: ver un lote con comprobante y borrar una entrega dan 500 | Backend / Stock | 🟠 | Corregido; PR #112 y #113 al original |
 | H23 | Una etiqueta nueva pierde las políticas laborales y los lugares de origen del producto, y sus lugares no se pueden editar | Backend / Productos | 🟠 | Corregido; PR #116 al original |
+| H24 | La lista pública de opiniones entrega el correo, la edad y el género de los consumidores a quien tenga el código de un QR | Backend / Seguridad | 🔴 | Corregido; parche por correo privado al original |
 
 ---
 
@@ -443,6 +444,27 @@ parche en `upstream/correcciones/0003-fix-keep-labor-policies-and-origin-locatio
 **Datos existentes:** las etiquetas creadas antes del arreglo siguen sin políticas laborales ni lugares
 copiados; se completan editando la etiqueta. Quedan filas huérfanas en `ProductLocation`
 (`product_id` y `content_id` nulos) que no afectan a nada y se pueden borrar.
+
+### H24 — La lista pública de opiniones expone datos de los consumidores 🔴 *(corregido; parche por canal privado)*
+
+Apareció al migrar la página de opiniones a la nueva interfaz. `GET /api/public/product/label/feedback/list/{labelUid}`
+no pide sesión y devuelve, de cada opinión de una etiqueta publicada, el **correo**, las
+**respuestas del cuestionario** (edad, género) y los consentimientos. El identificador de la
+etiqueta va impreso en cada código QR, así que **cualquiera con el producto en la mano** puede
+listar esos datos. La interfaz actual usaba esa ruta pública para su página de opiniones. Está
+igual en el original (`main` 19d0ea3; su issue #37 limitó la ruta a etiquetas publicadas, pero no
+miró los campos). Comprobado en la copia aislada con un correo de prueba.
+
+**Corrección:** la lista pública conserva el tipo y el texto, sin correo, respuestas ni
+consentimientos; la nueva ruta con sesión `GET /api/product/label/{id}/feedback/list` entrega todo a
+las empresas del producto (el mismo permiso que para borrar opiniones). La página de opiniones y la
+exportación de correos de la interfaz actual pasan a esa ruta. Prueba
+`ProductLabelFeedbackPrivacyTest` (3 casos); 380 pruebas del backend en verde.
+
+**Original:** es de seguridad, así que va por correo privado (gus@manaiba.tech), no por PR. Parches,
+notas y texto del correo en `upstream/seguridad/` (0003-backend, 0003-frontend,
+`SECURITY-NOTES-feedback.md`, `EMAIL-feedback.md`). No se publica en el fork público hasta que el
+original lo corrija.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
