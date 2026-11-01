@@ -473,6 +473,23 @@ notas y texto del correo en `upstream/seguridad/` (0003-backend, 0003-frontend,
 `SECURITY-NOTES-feedback.md`, `EMAIL-feedback.md`). No se publica en el fork público hasta que el
 original lo corrija.
 
+### H25 — Un producto con base de conocimiento no se puede borrar 🟡 *(pendiente; candidato a PR)*
+
+Apareció al limpiar la prueba real de la base de conocimiento de la nueva interfaz. También está en el
+original (`main` 19d0ea3). `DELETE /api/product/{id}` borra las etiquetas y sus lotes, pero no las
+entradas de `KnowledgeBlog` (que `Product` no mapea), así que la clave foránea
+`KnowledgeBlog.product_id` hace fallar el borrado con **500** («Cannot delete or update a parent
+row»). Y no hay ninguna ruta para borrar una entrada: **un producto con una sola entrada en su base de
+conocimiento ya no se puede borrar** desde ninguna interfaz, solo a mano en la base de datos.
+Comprobado en la copia aislada.
+
+**Propuesta:** al borrar el producto, borrar también sus entradas (y la tabla
+`KnowledgeBlog_Document`), y agregar `DELETE /api/product/knowledgeBlog/{id}` con el mismo permiso
+que editar. No es de seguridad: va al original como PR si se aprueba.
+
+**Mientras tanto, en la nueva interfaz:** antes de borrar un producto se consulta su base de
+conocimiento; si tiene entradas, avisa y no intenta borrarlo.
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
