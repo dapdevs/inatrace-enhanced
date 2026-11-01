@@ -29,7 +29,7 @@
 | H21 | Consulta al GIS y factores de conversión sin control de empresa (código propio) | Backend / Seguridad | 🟠 | Corregido (rama `sync-upstream`) |
 | H22 | Dos regresiones del original: ver un lote con comprobante y borrar una entrega dan 500 | Backend / Stock | 🟠 | Corregido; PR #112 y #113 al original |
 | H23 | Una etiqueta nueva pierde las políticas laborales y los lugares de origen del producto, y sus lugares no se pueden editar | Backend / Productos | 🟠 | Corregido; PR #116 al original |
-| H24 | La lista pública de opiniones entrega el correo, la edad y el género de los consumidores a quien tenga el código de un QR | Backend / Seguridad | 🔴 | Corregido; parche por correo privado al original |
+| H24 | La lista pública de opiniones entrega el correo, la edad y el género de los consumidores a quien tenga el código de un QR | Backend / Seguridad | 🟠 | Corregido; consulta con parche por correo privado al original |
 
 ---
 
@@ -445,7 +445,7 @@ parche en `upstream/correcciones/0003-fix-keep-labor-policies-and-origin-locatio
 copiados; se completan editando la etiqueta. Quedan filas huérfanas en `ProductLocation`
 (`product_id` y `content_id` nulos) que no afectan a nada y se pueden borrar.
 
-### H24 — La lista pública de opiniones expone datos de los consumidores 🔴 *(corregido; parche por canal privado)*
+### H24 — La lista pública de opiniones expone datos de los consumidores 🟠 *(corregido; consulta por canal privado)*
 
 Apareció al migrar la página de opiniones a la nueva interfaz. `GET /api/public/product/label/feedback/list/{labelUid}`
 no pide sesión y devuelve, de cada opinión de una etiqueta publicada, el **correo**, las
@@ -461,7 +461,14 @@ las empresas del producto (el mismo permiso que para borrar opiniones). La pági
 exportación de correos de la interfaz actual pasan a esa ruta. Prueba
 `ProductLabelFeedbackPrivacyTest` (3 casos); 380 pruebas del backend en verde.
 
-**Original:** es de seguridad, así que va por correo privado (gus@manaiba.tech), no por PR. Parches,
+**¿Es a propósito?** Que la ruta sea pública, sí: existe desde el primer commit (2020) y el issue #37
+del original la revisó y la dejó anónima para etiquetas publicadas. Que entregue los datos personales,
+probablemente no: lo único que la usa es la página de opiniones del panel (que ya tiene sesión), ninguna
+pantalla pública lista opiniones y las notas del #37 no mencionan los campos. Por eso se plantea como
+consulta y el arreglo respeta su decisión (la ruta sigue pública, con el texto; su prueba sigue pasando).
+Severidad 🟠: expone datos personales de quienes opinaron, no cuentas ni datos de la cadena.
+
+**Original:** al tocar datos personales va por correo privado (gus@manaiba.tech), no por PR. Parches,
 notas y texto del correo en `upstream/seguridad/` (0003-backend, 0003-frontend,
 `SECURITY-NOTES-feedback.md`, `EMAIL-feedback.md`). No se publica en el fork público hasta que el
 original lo corrija.
