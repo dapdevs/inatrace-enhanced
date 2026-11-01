@@ -96,6 +96,19 @@ three and adds `ProductLabelContentCopyTest` (2 cases, both fail against `19d0ea
 git am 0003-fix-keep-labor-policies-and-origin-locations-in-label-content.patch
 ```
 
+## 4. A product with a knowledge blog cannot be deleted (patch 0004)
+
+> Submitted as [#117](https://github.com/agstack/inatrace-backend/pull/117) on 1 November 2026.
+
+`deleteProduct` removed labels and batches but not knowledge blogs, which `Product` does not map, so
+the foreign key from `KnowledgeBlog` made the delete fail with a 500; and no route deleted a blog.
+The patch removes the blogs with the product, adds `DELETE /api/product/knowledgeBlog/{id}` and
+`KnowledgeBlogDeletionTest` (2 cases, both fail against `19d0ea3`).
+
+```bash
+git am 0004-fix-delete-knowledge-blogs-with-their-product-and-add-a-delete-route.patch
+```
+
 ## Context
 
 Prepared by **Rolando QR** (rolando@centeran.com), DAP team (dap.rocks), as part of an INATrace

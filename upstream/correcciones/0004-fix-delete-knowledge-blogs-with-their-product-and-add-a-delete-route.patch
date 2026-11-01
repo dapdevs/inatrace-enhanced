@@ -1,0 +1,329 @@
+From bc5abf459f41b9de0d9f0d5b2f3e484f0384f06a Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Sun, 1 Nov 2026 10:09:26 -0600
+Subject: [PATCH] fix: delete knowledge blogs with their product and add a
+ delete route
+
+Deleting a product removes its labels and batches but not its knowledge
+blogs. Product does not map them, so the foreign key from KnowledgeBlog makes
+DELETE /api/product/{id} fail with a 500 once the product has a single blog,
+and no route deletes a blog.
+
+deleteProduct now removes the product's blogs, and
+DELETE /api/product/knowledgeBlog/{id} removes one blog with the same
+permission as editing it. The documents stay, as when an update replaces them.
+
+KnowledgeBlogDeletionTest covers both paths and fails against the previous
+code; ProductAndLabelApiTest checks the new route refuses strangers and
+anonymous requests.
+---
+ .../36-products-consumer-labels.md            |   1 +
+ docs/api-auth-coverage/routes.tsv             |   1 +
+ docs/api-contract/openapi.json                |  27 +++
+ .../components/product/ProductController.java |   9 +
+ .../components/product/ProductService.java    |  19 +++
+ .../product/KnowledgeBlogDeletionTest.java    | 159 ++++++++++++++++++
+ .../product/ProductAndLabelApiTest.java       |   2 +
+ 7 files changed, 218 insertions(+)
+ create mode 100644 src/test/java/com/abelium/inatrace/components/product/KnowledgeBlogDeletionTest.java
+
+diff --git a/docs/api-auth-coverage/36-products-consumer-labels.md b/docs/api-auth-coverage/36-products-consumer-labels.md
+index 34ca115..0af453e 100644
+--- a/docs/api-auth-coverage/36-products-consumer-labels.md
++++ b/docs/api-auth-coverage/36-products-consumer-labels.md
+@@ -39,6 +39,7 @@ refused writes are checked against persisted state.
+ | GET | `/api/product/knowledgeBlog/{id}` | Owner or associated company | Associate control; foreign and anonymous refusal |
+ | PUT | `/api/product/knowledgeBlog` | Owner or associated company | Foreign and anonymous refusal |
+ | POST | `/api/product/knowledgeBlog/{productId}` | Owner or associated company | Foreign and anonymous refusal |
++| DELETE | `/api/product/knowledgeBlog/{id}` | Owner or associated company | Foreign and anonymous refusal; blog retained |
+ | DELETE | `/api/product/label/feedback/{id}` | Owner or associated company | Foreign and anonymous refusal; feedback retained |
+ | GET | `/api/product/{productId}/finalProduct/{finalProductId}` | Owner or associated company | Associate control; foreign and anonymous refusal |
+ | GET | `/api/product/{productId}/finalProduct/{finalProductId}/labels` | Owner or associated company | Associate control; foreign and anonymous refusal |
+diff --git a/docs/api-auth-coverage/routes.tsv b/docs/api-auth-coverage/routes.tsv
+index e4270c5..80e0cd3 100644
+--- a/docs/api-auth-coverage/routes.tsv
++++ b/docs/api-auth-coverage/routes.tsv
+@@ -16,6 +16,7 @@ DELETE	/api/chain/value-chain/{id}	ValueChainController#deleteValueChain
+ DELETE	/api/company/companyCustomers/{id}	CompanyController#deleteCompanyCustomer
+ DELETE	/api/company/userCustomers/{id}	CompanyController#deleteUserCustomer
+ DELETE	/api/product-type/{id}	ProductTypeController#deleteProductType
++DELETE	/api/product/knowledgeBlog/{id}	ProductController#deleteProductKnowledgeBlog
+ DELETE	/api/product/label/feedback/{id}	ProductController#deleteProductLabelFeedback
+ DELETE	/api/product/label/{id}	ProductController#deleteProductLabel
+ DELETE	/api/product/label_batch/{id}	ProductController#deleteProductLabelBatch
+diff --git a/docs/api-contract/openapi.json b/docs/api-contract/openapi.json
+index 645491b..cb014d9 100644
+--- a/docs/api-contract/openapi.json
++++ b/docs/api-contract/openapi.json
+@@ -14911,6 +14911,33 @@
+       }
+     },
+     "/api/product/knowledgeBlog/{id}" : {
++      "delete" : {
++        "operationId" : "deleteProductKnowledgeBlog",
++        "parameters" : [ {
++          "description" : "id",
++          "in" : "path",
++          "name" : "id",
++          "required" : true,
++          "schema" : {
++            "format" : "int64",
++            "type" : "integer"
++          }
++        } ],
++        "responses" : {
++          "200" : {
++            "content" : {
++              "application/json" : {
++                "schema" : {
++                  "$ref" : "#/components/schemas/ApiDefaultResponse"
++                }
++              }
++            },
++            "description" : "OK"
++          }
++        },
++        "summary" : "Delete knowledge blog",
++        "tags" : [ "product-controller" ]
++      },
+       "get" : {
+         "operationId" : "getProductKnowledgeBlog",
+         "parameters" : [ {
+diff --git a/src/main/java/com/abelium/inatrace/components/product/ProductController.java b/src/main/java/com/abelium/inatrace/components/product/ProductController.java
+index 545c010..f02b0e6 100644
+--- a/src/main/java/com/abelium/inatrace/components/product/ProductController.java
++++ b/src/main/java/com/abelium/inatrace/components/product/ProductController.java
+@@ -248,6 +248,15 @@ public class ProductController {
+     	productService.addKnowledgeBlog(authUser, productId, request);
+     	return new ApiDefaultResponse();
+     }
++
++    @DeleteMapping(value = "/knowledgeBlog/{id}")
++    @Operation(summary = "Delete knowledge blog")
++    public ApiDefaultResponse deleteProductKnowledgeBlog(
++			@AuthenticationPrincipal CustomUserDetails authUser,
++			@Valid @Parameter(description = "id", required = true) @PathVariable("id") Long id) throws ApiException {
++		productService.deleteKnowledgeBlog(authUser, id);
++		return new ApiDefaultResponse();
++    }
+     
+     @DeleteMapping(value = "/label/feedback/{id}")
+     @Operation(summary = "Deletes a product label feedback")
+diff --git a/src/main/java/com/abelium/inatrace/components/product/ProductService.java b/src/main/java/com/abelium/inatrace/components/product/ProductService.java
+index e16b02d..d3ccc93 100644
+--- a/src/main/java/com/abelium/inatrace/components/product/ProductService.java
++++ b/src/main/java/com/abelium/inatrace/components/product/ProductService.java
+@@ -418,6 +418,11 @@ public class ProductService extends BaseService {
+ 
+ 		removeProductLabelBatches(labels.stream().map(ProductLabel::getId).collect(Collectors.toList()));
+ 		labels.forEach(pl -> em.remove(pl));
++
++		KnowledgeBlog kbProxy = Torpedo.from(KnowledgeBlog.class);
++		Torpedo.where(kbProxy.getProduct()).eq(p);
++		Torpedo.select(kbProxy).list(em).forEach(this::removeKnowledgeBlog);
++
+ 		em.remove(p);
+ 	}
+ 
+@@ -612,6 +617,20 @@ public class ProductService extends BaseService {
+     	productApiTools.updateKnowledgeBlog(authUser.getUserId(), kb, request);
+     	em.persist(kb);
+ 	}
++
++    @Transactional
++	public void deleteKnowledgeBlog(CustomUserDetails authUser, Long id) throws ApiException {
++		removeKnowledgeBlog(fetchKnowledgeBlogAssoc(authUser, id));
++	}
++
++	/**
++	 * Removes a knowledge blog and its links to documents. The documents themselves are kept, as
++	 * when a blog update replaces them.
++	 */
++	private void removeKnowledgeBlog(KnowledgeBlog kb) {
++		kb.getDocuments().clear();
++		em.remove(kb);
++	}
+     
+     private ProductLabelFeedback feedbackListQueryObject(String labelUid, ApiListProductLabelFeedbackRequest request) {
+     	ProductLabelFeedback plfProxy = Torpedo.from(ProductLabelFeedback.class);
+diff --git a/src/test/java/com/abelium/inatrace/components/product/KnowledgeBlogDeletionTest.java b/src/test/java/com/abelium/inatrace/components/product/KnowledgeBlogDeletionTest.java
+new file mode 100644
+index 0000000..d108e0c
+--- /dev/null
++++ b/src/test/java/com/abelium/inatrace/components/product/KnowledgeBlogDeletionTest.java
+@@ -0,0 +1,159 @@
++package com.abelium.inatrace.components.product;
++
++import com.abelium.inatrace.components.common.TokenService;
++import com.abelium.inatrace.db.entities.common.Document;
++import com.abelium.inatrace.db.entities.common.User;
++import com.abelium.inatrace.db.entities.company.Company;
++import com.abelium.inatrace.db.entities.company.CompanyUser;
++import com.abelium.inatrace.db.entities.codebook.ProductType;
++import com.abelium.inatrace.db.entities.product.KnowledgeBlog;
++import com.abelium.inatrace.db.entities.product.Product;
++import com.abelium.inatrace.db.entities.product.ProductCompany;
++import com.abelium.inatrace.db.entities.value_chain.ValueChain;
++import com.abelium.inatrace.db.entities.value_chain.enums.ValueChainStatus;
++import com.abelium.inatrace.support.AbstractMySqlIntegrationTest;
++import com.abelium.inatrace.types.CompanyStatus;
++import com.abelium.inatrace.types.CompanyUserRole;
++import com.abelium.inatrace.types.KnowledgeBlogType;
++import com.abelium.inatrace.types.ProductCompanyType;
++import com.abelium.inatrace.types.UserRole;
++import com.abelium.inatrace.types.UserStatus;
++import jakarta.persistence.EntityManager;
++import jakarta.servlet.http.Cookie;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.test.context.ActiveProfiles;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.MvcResult;
++import org.springframework.transaction.annotation.Transactional;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertNull;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
++
++/**
++ * A product's knowledge blogs can be deleted one by one, and deleting the product deletes them too.
++ * Before, a product with a single blog could not be deleted (foreign key from KnowledgeBlog) and no
++ * route deleted blogs.
++ */
++@SpringBootTest
++@AutoConfigureMockMvc
++@ActiveProfiles("test")
++@Transactional
++class KnowledgeBlogDeletionTest extends AbstractMySqlIntegrationTest {
++
++    @Autowired private MockMvc mockMvc;
++    @Autowired private EntityManager em;
++    @Autowired private TokenService tokenService;
++    @Value("${INATrace.auth.accessTokenCookieName}") private String accessCookieName;
++
++    private Long productId;
++    private Long blogId;
++    private Long documentId;
++    private Cookie ownerSession;
++
++    @BeforeEach
++    void seed() {
++        Company owner = new Company();
++        owner.setName("Knowledge blog owner");
++        owner.setStatus(CompanyStatus.ACTIVE);
++        em.persist(owner);
++        User user = new User();
++        user.setEmail("knowledge-blog-owner@test");
++        user.setName("Knowledge");
++        user.setSurname("Blog");
++        user.setPassword("not-used");
++        user.setRole(UserRole.USER);
++        user.setStatus(UserStatus.ACTIVE);
++        em.persist(user);
++        CompanyUser enrollment = new CompanyUser();
++        enrollment.setUser(user);
++        enrollment.setCompany(owner);
++        enrollment.setRole(CompanyUserRole.COMPANY_ADMIN);
++        em.persist(enrollment);
++        owner.getUsers().add(enrollment);
++
++        ProductType type = new ProductType();
++        type.setCode("KNOWLEDGE_BLOG");
++        type.setName("Knowledge blog type");
++        em.persist(type);
++        ValueChain chain = new ValueChain();
++        chain.setName("Knowledge blog chain");
++        chain.setDescription("Knowledge blog chain");
++        chain.setValueChainStatus(ValueChainStatus.ENABLED);
++        chain.setProductType(type);
++        chain.setCreatedBy(user);
++        em.persist(chain);
++
++        Product product = new Product();
++        product.setName("Knowledge blog product");
++        product.setCompany(owner);
++        product.setValueChain(chain);
++        product.getResponsibility().setLaborPolicies("Fair pay within 15 days");
++        product.getProcess().setProduction("Washed");
++        em.persist(product.getProcess());
++        em.persist(product.getResponsibility());
++        em.persist(product.getSustainability());
++        em.persist(product.getJourney());
++        em.persist(product.getSettings());
++        em.persist(product.getBusinessToCustomerSettings());
++        em.persist(product);
++        ProductCompany association = new ProductCompany();
++        association.setProduct(product);
++        association.setCompany(owner);
++        association.setType(ProductCompanyType.OWNER);
++        em.persist(association);
++        product.getAssociatedCompanies().add(association);
++
++        Document document = new Document();
++        document.setStorageKey("knowledge-blog-document");
++        document.setName("tasting.pdf");
++        document.setContentType("application/pdf");
++        em.persist(document);
++        KnowledgeBlog blog = new KnowledgeBlog();
++        blog.setProduct(product);
++        blog.setType(KnowledgeBlogType.QUALITY);
++        blog.setTitle("Tasting notes");
++        blog.getDocuments().add(document);
++        em.persist(blog);
++
++        productId = product.getId();
++        blogId = blog.getId();
++        documentId = document.getId();
++        ownerSession = new Cookie(accessCookieName, tokenService.createAccessToken(user));
++        em.flush();
++        em.clear();
++    }
++
++    @Test
++    void ownerDeletesAKnowledgeBlog() throws Exception {
++        perform("/api/product/knowledgeBlog/" + blogId);
++
++        assertNull(em.find(KnowledgeBlog.class, blogId));
++        assertNotNull(em.find(Product.class, productId));
++        // The document is kept, as when a blog update replaces its documents.
++        assertNotNull(em.find(Document.class, documentId));
++    }
++
++    @Test
++    void deletingAProductDeletesItsKnowledgeBlogs() throws Exception {
++        perform("/api/product/" + productId);
++
++        assertNull(em.find(Product.class, productId));
++        assertEquals(0L, em.createQuery("SELECT count(kb) FROM KnowledgeBlog kb WHERE kb.id = :id", Long.class)
++                .setParameter("id", blogId)
++                .getSingleResult());
++    }
++
++    private void perform(String url) throws Exception {
++        MvcResult result = mockMvc.perform(delete(url).cookie(ownerSession)).andReturn();
++        assertEquals(200, result.getResponse().getStatus(), result.getResponse().getContentAsString());
++        em.flush();
++        em.clear();
++    }
++}
+diff --git a/src/test/java/com/abelium/inatrace/components/product/ProductAndLabelApiTest.java b/src/test/java/com/abelium/inatrace/components/product/ProductAndLabelApiTest.java
+index 11defd6..e1f1216 100644
+--- a/src/test/java/com/abelium/inatrace/components/product/ProductAndLabelApiTest.java
++++ b/src/test/java/com/abelium/inatrace/components/product/ProductAndLabelApiTest.java
+@@ -309,6 +309,8 @@ class ProductAndLabelApiTest extends AbstractMySqlIntegrationTest {
+         assertRefused(post("/api/product/knowledgeBlog/" + productId).contentType(MediaType.APPLICATION_JSON)
+                 .content("{\"title\":\"FOREIGN-BLOG-36\"}").cookie(strangerSession), 403);
+         assertRefused(post("/api/product/knowledgeBlog/" + productId).contentType(MediaType.APPLICATION_JSON).content("{}"), 401);
++        assertRefused(delete("/api/product/knowledgeBlog/" + blogId).cookie(strangerSession), 403);
++        assertRefused(delete("/api/product/knowledgeBlog/" + blogId), 401);
+         assertContains(get("/api/product/knowledgeBlog/" + blogId).cookie(ownerSession), 200, MARKER);
+     }
+ 
+-- 
+2.53.0
+

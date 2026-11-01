@@ -473,7 +473,7 @@ notas y texto del correo en `upstream/seguridad/` (0003-backend, 0003-frontend,
 `SECURITY-NOTES-feedback.md`, `EMAIL-feedback.md`). No se publica en el fork público hasta que el
 original lo corrija.
 
-### H25 — Un producto con base de conocimiento no se puede borrar 🟡 *(pendiente; candidato a PR)*
+### H25 — Un producto con base de conocimiento no se puede borrar 🟡 *(corregido; PR enviado)*
 
 Apareció al limpiar la prueba real de la base de conocimiento de la nueva interfaz. También está en el
 original (`main` 19d0ea3). `DELETE /api/product/{id}` borra las etiquetas y sus lotes, pero no las
@@ -483,9 +483,14 @@ row»). Y no hay ninguna ruta para borrar una entrada: **un producto con una sol
 conocimiento ya no se puede borrar** desde ninguna interfaz, solo a mano en la base de datos.
 Comprobado en la copia aislada.
 
-**Propuesta:** al borrar el producto, borrar también sus entradas (y la tabla
-`KnowledgeBlog_Document`), y agregar `DELETE /api/product/knowledgeBlog/{id}` con el mismo permiso
-que editar. No es de seguridad: va al original como PR si se aprueba.
+**Corrección:** al borrar el producto se borran también sus entradas, y la nueva ruta
+`DELETE /api/product/knowledgeBlog/{id}` borra una entrada con el mismo permiso que editarla. Se
+quitan los vínculos con los documentos; las filas de `Document` quedan, igual que cuando una edición
+reemplaza los documentos. Prueba `KnowledgeBlogDeletionTest` (2 casos, fallan con el código anterior)
+y rechazo a otra empresa y sin sesión en `ProductAndLabelApiTest`; 382 pruebas del backend en verde.
+Propuesto al original como [#117](https://github.com/agstack/inatrace-backend/pull/117) (01.11.2026,
+323 pruebas en verde); parche en
+`upstream/correcciones/0004-fix-delete-knowledge-blogs-with-their-product-and-add-a-delete-route.patch`.
 
 **Mientras tanto, en la nueva interfaz:** antes de borrar un producto se consulta su base de
 conocimiento; si tiene entradas, avisa y no intenta borrarlo.
