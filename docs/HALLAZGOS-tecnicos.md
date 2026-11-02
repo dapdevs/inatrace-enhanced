@@ -533,6 +533,19 @@ validación (400) claro. Prueba `ProcessingActionApiAuthTest.deleteRefusesAction
 en `upstream/correcciones/0007-fix-refuse-to-delete-a-processing-action-that-has-processing-orders.patch`.
 La nueva interfaz explica la causa con o sin el arreglo.
 
+### H28 — Borrar un cliente con pedidos, o inexistente, responde 500 🟡 *(pendiente; candidato a PR)*
+
+Apareció al migrar los clientes de la empresa a la nueva interfaz. También está en el original (`main`
+0a98868). `DELETE /api/company/companyCustomers/{id}` hace `em.remove` sin revisar los pedidos del
+cliente (`ProductOrder.customer`, `StockOrder.consumerCompanyCustomer`): con pedidos, la clave foránea
+hace fallar el borrado con **500** y se revierte. Y si el id no existe, `em.find` devuelve `null` y la
+respuesta es 500 por un NullPointerException. Comprobado en la copia aislada (cliente con 13 pedidos;
+id inexistente).
+
+**Propuesta:** 400 claro si tiene pedidos y «id inválido» si no existe, como el resto de las
+entidades, con pruebas. No es de seguridad: va al original como PR si se aprueba. Mientras tanto, la
+nueva interfaz explica la causa probable.
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
