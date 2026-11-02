@@ -109,6 +109,18 @@ The patch removes the blogs with the product, adds `DELETE /api/product/knowledg
 git am 0004-fix-delete-knowledge-blogs-with-their-product-and-add-a-delete-route.patch
 ```
 
+## 5. The company manager is never saved (patch 0005)
+
+> Submitted as [#118](https://github.com/agstack/inatrace-backend/pull/118) on 2 November 2026.
+
+The company profile returns `manager` and the frontend edits it, but `updateCompany` never wrote it
+(`Company.setManager` was not called anywhere). The patch saves it and adds
+`CompanyApiTest.updateSavesManager` (fails against `19d0ea3`).
+
+```bash
+git am 0005-fix-save-the-company-manager-on-profile-update.patch
+```
+
 ## Context
 
 Prepared by **Rolando QR** (rolando@centeran.com), DAP team (dap.rocks), as part of an INATrace

@@ -1,0 +1,69 @@
+From 31e66c69a56122afff9244d2589751083b70b93d Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Mon, 2 Nov 2026 06:45:55 -0600
+Subject: [PATCH] fix: save the company manager on profile update
+
+The company profile returns `manager` (name of manager / CEO), and the
+frontend edits it, but updateCompany never wrote it: Company.setManager was
+not called anywhere, so the value was dropped on every save.
+
+CompanyApiTest.updateSavesManager covers it and fails against the previous
+code.
+---
+ .../components/company/CompanyApiTools.java   |  1 +
+ .../components/company/CompanyApiTest.java    | 20 +++++++++++++++++++
+ 2 files changed, 21 insertions(+)
+
+diff --git a/src/main/java/com/abelium/inatrace/components/company/CompanyApiTools.java b/src/main/java/com/abelium/inatrace/components/company/CompanyApiTools.java
+index da2c589..d7d3caa 100644
+--- a/src/main/java/com/abelium/inatrace/components/company/CompanyApiTools.java
++++ b/src/main/java/com/abelium/inatrace/components/company/CompanyApiTools.java
+@@ -170,6 +170,7 @@ public class CompanyApiTools {
+ 		}
+ 		c.setLogo(commonEngine.fetchDocument(userId, ac.logo));
+ 		c.setHeadquarters(commonApiTools.toAddress(ac.headquarters));
++		c.setManager(ac.manager);
+ 		c.setEmail(ac.email);
+ 		c.setPhone(ac.phone);
+ 		c.setCurrency(ac.getCurrency() == null ? null : currencyTypeService.getCurrencyType(ac.getCurrency().getId()));
+diff --git a/src/test/java/com/abelium/inatrace/components/company/CompanyApiTest.java b/src/test/java/com/abelium/inatrace/components/company/CompanyApiTest.java
+index 0f60d66..833d368 100644
+--- a/src/test/java/com/abelium/inatrace/components/company/CompanyApiTest.java
++++ b/src/test/java/com/abelium/inatrace/components/company/CompanyApiTest.java
+@@ -318,6 +318,22 @@ class CompanyApiTest extends AbstractMySqlIntegrationTest {
+ 		assertEquals(newName, nameOf(company.getId()));
+ 	}
+ 
++	@Test
++	@DisplayName("update saves the company's manager")
++	void updateSavesManager() {
++		User admin = seedUser(UserRole.USER);
++		Company company = seedCompany(CompanyStatus.ACTIVE, "Managed " + UUID.randomUUID());
++		enroll(company, admin, CompanyUserRole.COMPANY_ADMIN);
++
++		ResponseEntity<String> response = exchange(HttpMethod.PUT, "/api/company/profile",
++				Map.of("id", company.getId(), "name", company.getName(), "manager", "Ana Perez"), accessCookieFor(admin));
++
++		assertEquals(HttpStatus.OK, response.getStatusCode());
++		assertEquals("Ana Perez", managerOf(company.getId()));
++		assertTrue(get("/api/company/profile/" + company.getId(), accessCookieFor(admin)).getBody().contains("\"manager\":\"Ana Perez\""),
++				"the profile should return the saved manager");
++	}
++
+ 	@Test
+ 	@DisplayName("update refuses an enrolled user who is not the company admin")
+ 	void updateRefusesPlainCompanyUser() {
+@@ -671,6 +687,10 @@ class CompanyApiTest extends AbstractMySqlIntegrationTest {
+ 		return tx().execute(s -> em.find(Company.class, companyId).getName());
+ 	}
+ 
++	private String managerOf(Long companyId) {
++		return tx().execute(s -> em.find(Company.class, companyId).getManager());
++	}
++
+ 	/** Null when the user is not (or no longer) enrolled in the company. */
+ 	private CompanyUserRole roleOf(Long companyId, Long userId) {
+ 		return tx().execute(s -> em.createQuery(
+-- 
+2.53.0
+
