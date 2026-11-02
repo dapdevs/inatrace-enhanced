@@ -495,6 +495,18 @@ Propuesto al original como [#117](https://github.com/agstack/inatrace-backend/pu
 **Mientras tanto, en la nueva interfaz:** antes de borrar un producto se consulta su base de
 conocimiento; si tiene entradas, avisa y no intenta borrarlo.
 
+### H26 — La «gerencia» de la empresa nunca se guarda 🟡 *(pendiente; candidato a PR)*
+
+Apareció al migrar la ficha de la empresa a la nueva interfaz. También está en el original (`main`
+19d0ea3). `Company.manager` («Name of manager / CEO») se devuelve al leer la ficha, pero
+`CompanyApiTools.updateCompany` no lo escribe y `setManager` no se llama en ningún lado: la interfaz
+actual muestra el campo editable y el valor se pierde al guardar, sin aviso. Comprobado en la copia
+aislada.
+
+**Propuesta:** escribir `manager` en `updateCompany` junto con el resto de los campos de la ficha, con
+una prueba. No es de seguridad: va al original como PR si se aprueba. Mientras tanto, la nueva
+interfaz lo muestra de solo lectura con una nota.
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
