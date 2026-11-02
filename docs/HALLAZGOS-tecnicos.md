@@ -425,7 +425,7 @@ seguridad va por correo privado.
 [#113](https://github.com/agstack/inatrace-backend/pull/113) (transacción al borrar, 323 pruebas en verde; **mergeado** el 02.11.2026).
 Parches y notas también en `upstream/correcciones/` (autor Rolando QR).
 
-### H23 — La copia del producto en una etiqueta pierde datos 🟠 *(corregido; PR enviado)*
+### H23 — La copia del producto en una etiqueta pierde datos 🟠 *(corregido; PR mergeado)*
 
 Apareció al probar las etiquetas de la nueva interfaz contra el backend. También está en el original
 (`main` 19d0ea3). Al crear una etiqueta, el backend copia el contenido del producto
@@ -533,7 +533,7 @@ validación (400) claro. Prueba `ProcessingActionApiAuthTest.deleteRefusesAction
 en `upstream/correcciones/0007-fix-refuse-to-delete-a-processing-action-that-has-processing-orders.patch`.
 La nueva interfaz explica la causa con o sin el arreglo.
 
-### H28 — Borrar un cliente con pedidos, o inexistente, responde 500 🟡 *(pendiente; candidato a PR)*
+### H28 — Borrar un cliente con pedidos, o inexistente, responde 500 🟡 *(corregido; PR enviado)*
 
 Apareció al migrar los clientes de la empresa a la nueva interfaz. También está en el original (`main`
 0a98868). `DELETE /api/company/companyCustomers/{id}` hace `em.remove` sin revisar los pedidos del
@@ -542,9 +542,12 @@ hace fallar el borrado con **500** y se revierte. Y si el id no existe, `em.find
 respuesta es 500 por un NullPointerException. Comprobado en la copia aislada (cliente con 13 pedidos;
 id inexistente).
 
-**Propuesta:** 400 claro si tiene pedidos y «id inválido» si no existe, como el resto de las
-entidades, con pruebas. No es de seguridad: va al original como PR si se aprueba. Mientras tanto, la
-nueva interfaz explica la causa probable.
+**Corrección:** el id inexistente responde 400 («Invalid Company customer ID», con el mismo
+`fetchCompanyCustomer` que ya usan leer y editar) y un cliente con pedidos de producto o de stock,
+400 claro. Prueba `CompanyCustomerDeletionTest` (3 casos); 389 pruebas del backend en verde.
+Propuesto al original como [#123](https://github.com/agstack/inatrace-backend/pull/123) (02.11.2026,
+375 pruebas en verde); parche en
+`upstream/correcciones/0008-fix-answer-clear-errors-when-deleting-a-company-customer.patch`.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**

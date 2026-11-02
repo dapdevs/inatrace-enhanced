@@ -141,6 +141,18 @@ instead and adds `ProcessingActionApiAuthTest.deleteRefusesActionWithProcessingO
 git am 0007-fix-refuse-to-delete-a-processing-action-that-has-processing-orders.patch
 ```
 
+## 8. Deleting a company customer answers 500 (patch 0008)
+
+> Submitted as [#123](https://github.com/agstack/inatrace-backend/pull/123) on 2 November 2026.
+
+An unknown ID failed with a NullPointerException and a customer with orders failed on the foreign key
+at commit. The patch answers 400 for both (unknown ID; customer with product or stock orders) and adds
+`CompanyCustomerDeletionTest` (3 cases).
+
+```bash
+git am 0008-fix-answer-clear-errors-when-deleting-a-company-customer.patch
+```
+
 ## Context
 
 Prepared by **Rolando QR** (rolando@centeran.com), DAP team (dap.rocks), as part of an INATrace
