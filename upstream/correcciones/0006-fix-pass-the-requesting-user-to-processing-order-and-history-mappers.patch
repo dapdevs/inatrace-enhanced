@@ -1,0 +1,258 @@
+From a90e5fc4a6e75a3349a8a4961e35968ff54597d3 Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Mon, 2 Nov 2026 11:26:11 -0600
+Subject: [PATCH] fix: pass the requesting user to processing-order and history
+ mappers
+
+Review follow-up. The target stock orders of a processing order were still
+mapped with a null user, so their activity proofs and evidence documents hit
+the public storage key check and failed, and the logged-in aggregated history
+mapped payments without the user, so the receipt guard left every receipt out.
+
+ProcessingOrderMapper.toApiProcessingOrder and the stock order history mappers
+now take the user; getProcessingOrder, getStockOrderProcessingOrder and the
+logged-in history pass it. Only the public QR traceability maps without a user,
+and there receipts are still left out.
+---
+ .../components/payment/PaymentMapper.java     |  6 +-
+ .../ProcessingOrderService.java               |  2 +-
+ .../mappers/ProcessingOrderMapper.java        |  4 +-
+ .../stockorder/StockOrderService.java         | 17 +++---
+ .../stockorder/mappers/StockOrderMapper.java  |  8 +--
+ .../payment/PaymentReceiptMappingTest.java    | 61 ++++++++++++++++++-
+ 6 files changed, 77 insertions(+), 21 deletions(-)
+
+diff --git a/src/main/java/com/abelium/inatrace/components/payment/PaymentMapper.java b/src/main/java/com/abelium/inatrace/components/payment/PaymentMapper.java
+index 70acb88..753d450 100644
+--- a/src/main/java/com/abelium/inatrace/components/payment/PaymentMapper.java
++++ b/src/main/java/com/abelium/inatrace/components/payment/PaymentMapper.java
+@@ -48,9 +48,9 @@ public final class PaymentMapper {
+ 		apiPayment.setStockOrder(StockOrderMapper.toApiStockOrderBase(entity.getStockOrder()));
+ 		apiPayment.setPurchased(entity.getPurchased().intValue());
+ 
+-		// A receipt is never public. Without a user (history built for exports and public
+-		// traceability) it is left out instead of being registered as a public storage key,
+-		// which StorageKeyCache refuses without an explicit public scope.
++		// A receipt is never public. Without a user (only the public QR traceability) it is left
++		// out instead of being registered as a public storage key, which StorageKeyCache refuses
++		// without an explicit public scope.
+ 		if (entity.getReceiptDocument() != null && userId != null) {
+ 			apiPayment.setReceiptDocument(CommonApiTools.toApiDocument(entity.getReceiptDocument(), userId));
+ 		}
+diff --git a/src/main/java/com/abelium/inatrace/components/processingorder/ProcessingOrderService.java b/src/main/java/com/abelium/inatrace/components/processingorder/ProcessingOrderService.java
+index 0d1fe33..2bece0e 100644
+--- a/src/main/java/com/abelium/inatrace/components/processingorder/ProcessingOrderService.java
++++ b/src/main/java/com/abelium/inatrace/components/processingorder/ProcessingOrderService.java
+@@ -63,7 +63,7 @@ public class ProcessingOrderService extends BaseService {
+                 companyQueries.fetchCompanyProducts(processingOrder.getProcessingAction().getCompany().getId()),
+                 authUser);
+ 
+-        return ProcessingOrderMapper.toApiProcessingOrder(processingOrder, language);
++        return ProcessingOrderMapper.toApiProcessingOrder(processingOrder, authUser.getUserId(), language);
+     }
+ 
+     /**
+diff --git a/src/main/java/com/abelium/inatrace/components/processingorder/mappers/ProcessingOrderMapper.java b/src/main/java/com/abelium/inatrace/components/processingorder/mappers/ProcessingOrderMapper.java
+index 8026b38..bbcee02 100644
+--- a/src/main/java/com/abelium/inatrace/components/processingorder/mappers/ProcessingOrderMapper.java
++++ b/src/main/java/com/abelium/inatrace/components/processingorder/mappers/ProcessingOrderMapper.java
+@@ -24,7 +24,7 @@ public class ProcessingOrderMapper {
+         return apiProcessingOrder;
+     }
+ 
+-    public static ApiProcessingOrder toApiProcessingOrder(ProcessingOrder entity, Language language) {
++    public static ApiProcessingOrder toApiProcessingOrder(ProcessingOrder entity, Long userId, Language language) {
+ 
+         ApiProcessingOrder apiProcessingOrder = toApiProcessingOrderBase(entity);
+ 
+@@ -36,7 +36,7 @@ public class ProcessingOrderMapper {
+         apiProcessingOrder.setProcessingDate(entity.getProcessingDate());
+         apiProcessingOrder.setProcessingAction(ProcessingActionMapper.toApiProcessingAction(entity.getProcessingAction(), language));
+         apiProcessingOrder.setInputTransactions(entity.getInputTransactions().stream().map(transaction -> TransactionMapper.toApiTransactionBase(transaction, language)).collect(Collectors.toList()));
+-        apiProcessingOrder.setTargetStockOrders(entity.getTargetStockOrders().stream().map(so -> StockOrderMapper.toApiStockOrder(so ,null, language)).collect(Collectors.toList()));
++        apiProcessingOrder.setTargetStockOrders(entity.getTargetStockOrders().stream().map(so -> StockOrderMapper.toApiStockOrder(so, userId, language)).collect(Collectors.toList()));
+ 
+         return apiProcessingOrder;
+     }
+diff --git a/src/main/java/com/abelium/inatrace/components/stockorder/StockOrderService.java b/src/main/java/com/abelium/inatrace/components/stockorder/StockOrderService.java
+index b2677ff..7fcf74b 100644
+--- a/src/main/java/com/abelium/inatrace/components/stockorder/StockOrderService.java
++++ b/src/main/java/com/abelium/inatrace/components/stockorder/StockOrderService.java
+@@ -145,7 +145,7 @@ public class StockOrderService extends BaseService {
+             throw new ApiException(ApiStatus.INVALID_REQUEST, "The Stock order with ID: " + id + " doesn't have Processing order.");
+         }
+ 
+-        return ProcessingOrderMapper.toApiProcessingOrder(stockOrder.getProcessingOrder(), language);
++        return ProcessingOrderMapper.toApiProcessingOrder(stockOrder.getProcessingOrder(), user.getUserId(), language);
+     }
+ 
+     public ApiPaginatedList<ApiStockOrder> getAvailableStockOrderListForFacility(ApiPaginatedRequest request,
+@@ -716,12 +716,9 @@ public class StockOrderService extends BaseService {
+         ApiStockOrderHistory stockOrderHistory = new ApiStockOrderHistory();
+ 
+         // Recursively add history, starting from depth 0
+-        List<ApiStockOrderHistoryTimelineItem> historyTimeline;
+-        if (user != null) {
+-            historyTimeline = addNextAggregationLevels(0, stockOrder, language, user.getUserId());
+-        } else {
+-            historyTimeline = addNextAggregationLevels(0, stockOrder, language, null);
+-        }
++        // Without a user (public QR traceability) private documents such as receipts are left out
++        Long userId = user != null ? user.getUserId() : null;
++        List<ApiStockOrderHistoryTimelineItem> historyTimeline = addNextAggregationLevels(0, stockOrder, language, userId);
+         historyTimeline.sort(Comparator.comparingInt(ApiStockOrderHistoryTimelineItem::getDepth));
+ 
+         // Prepare aggregated Purchase orders (group all into single history timeline item)
+@@ -742,7 +739,7 @@ public class StockOrderService extends BaseService {
+         }
+ 
+         // Set the Stock order and Processing order for which the history is calculated (including the input transaction for the Processing order)
+-        stockOrderHistory.setStockOrder(StockOrderMapper.toApiStockOrderHistory(stockOrder, language));
++        stockOrderHistory.setStockOrder(StockOrderMapper.toApiStockOrderHistory(stockOrder, userId, language));
+         stockOrderHistory.setProcessingOrder(ProcessingOrderMapper.toApiProcessingOrderHistory(stockOrder.getProcessingOrder(), language));
+ 
+         if (stockOrder.getProcessingOrder() != null) {
+@@ -822,7 +819,7 @@ public class StockOrderService extends BaseService {
+                 // Get the Stock orders that were created when executing the Processing order
+                 List<ApiStockOrder> targetStockOrders = stockOrder.getProcessingOrder().getTargetStockOrders()
+                         .stream()
+-                        .map(siblingOrder -> StockOrderMapper.toApiStockOrderHistoryItem(siblingOrder, language))
++                        .map(siblingOrder -> StockOrderMapper.toApiStockOrderHistoryItem(siblingOrder, userId, language))
+                         .collect(Collectors.toList());
+ 
+                 nextHistory.setProcessingOrder(
+@@ -864,7 +861,7 @@ public class StockOrderService extends BaseService {
+ 
+             } else {
+ 
+-                nextHistory.setStockOrder(StockOrderMapper.toApiStockOrderHistory(stockOrder, language));
++                nextHistory.setStockOrder(StockOrderMapper.toApiStockOrderHistory(stockOrder, userId, language));
+                 nextHistory.setDepth(currentDepth);
+             }
+ 
+diff --git a/src/main/java/com/abelium/inatrace/components/stockorder/mappers/StockOrderMapper.java b/src/main/java/com/abelium/inatrace/components/stockorder/mappers/StockOrderMapper.java
+index bd6c9e1..aec0cfb 100644
+--- a/src/main/java/com/abelium/inatrace/components/stockorder/mappers/StockOrderMapper.java
++++ b/src/main/java/com/abelium/inatrace/components/stockorder/mappers/StockOrderMapper.java
+@@ -210,7 +210,7 @@ public class StockOrderMapper {
+         return apiStockOrder;
+     }
+ 
+-    public static ApiStockOrder toApiStockOrderHistoryItem(StockOrder entity, Language language) {
++    public static ApiStockOrder toApiStockOrderHistoryItem(StockOrder entity, Long userId, Language language) {
+ 
+         if (entity == null) {
+             return null;
+@@ -234,7 +234,7 @@ public class StockOrderMapper {
+         apiStockOrder.setOrganic(entity.getOrganic());
+ 
+         // Map payments
+-        apiStockOrder.setPayments(entity.getPayments().stream().map(payment -> PaymentMapper.toApiPayment(payment, null)).collect(Collectors.toList()));
++        apiStockOrder.setPayments(entity.getPayments().stream().map(payment -> PaymentMapper.toApiPayment(payment, userId)).collect(Collectors.toList()));
+ 
+         // Map the instances (values) of processing evidence fields
+         if (!entity.getProcessingEFValues().isEmpty()) {
+@@ -246,9 +246,9 @@ public class StockOrderMapper {
+         return apiStockOrder;
+     }
+ 
+-    public static ApiStockOrder toApiStockOrderHistory(StockOrder entity, Language language) {
++    public static ApiStockOrder toApiStockOrderHistory(StockOrder entity, Long userId, Language language) {
+ 
+-        ApiStockOrder apiStockOrder = toApiStockOrderHistoryItem(entity, language);
++        ApiStockOrder apiStockOrder = toApiStockOrderHistoryItem(entity, userId, language);
+ 
+         if (apiStockOrder == null) {
+             return null;
+diff --git a/src/test/java/com/abelium/inatrace/components/payment/PaymentReceiptMappingTest.java b/src/test/java/com/abelium/inatrace/components/payment/PaymentReceiptMappingTest.java
+index 7e28124..00dfb96 100644
+--- a/src/test/java/com/abelium/inatrace/components/payment/PaymentReceiptMappingTest.java
++++ b/src/test/java/com/abelium/inatrace/components/payment/PaymentReceiptMappingTest.java
+@@ -1,11 +1,18 @@
+ package com.abelium.inatrace.components.payment;
+ 
+ import com.abelium.inatrace.components.payment.api.ApiPayment;
++import com.abelium.inatrace.components.processingorder.api.ApiProcessingOrder;
++import com.abelium.inatrace.components.processingorder.mappers.ProcessingOrderMapper;
+ import com.abelium.inatrace.components.stockorder.api.ApiStockOrder;
+ import com.abelium.inatrace.components.stockorder.mappers.StockOrderMapper;
++import com.abelium.inatrace.db.entities.common.ActivityProof;
++import com.abelium.inatrace.db.entities.company.Company;
+ import com.abelium.inatrace.db.entities.common.Document;
+ import com.abelium.inatrace.db.entities.payment.Payment;
++import com.abelium.inatrace.db.entities.processingaction.ProcessingAction;
++import com.abelium.inatrace.db.entities.processingorder.ProcessingOrder;
+ import com.abelium.inatrace.db.entities.stockorder.StockOrder;
++import com.abelium.inatrace.db.entities.stockorder.StockOrderActivityProof;
+ import com.abelium.inatrace.types.Language;
+ import org.junit.jupiter.api.DisplayName;
+ import org.junit.jupiter.api.Test;
+@@ -25,7 +32,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
+  * throws. {@code StockOrderMapper.toApiStockOrder} mapped the payments of a stock order with a
+  * {@code null} user, so reading any stock order with a paid receipt ({@code GET /api/chain/stock-order/{id}})
+  * answered 500. Against the unfixed code the first and third tests below fail with
+- * {@code IllegalStateException: A public storage key requires an explicit public scope}.
++ * {@code IllegalStateException: A public storage key requires an explicit public scope}. The target
++ * stock orders of a processing order had the same problem: their receipts and activity proofs were
++ * mapped with a {@code null} user, so the mapper now takes the requesting user (fourth test).
++ *
++ * <p>Only the public QR traceability maps without a user; there the receipt is left out. The
++ * logged-in history passes the user, so it keeps the receipt.
+  */
+ class PaymentReceiptMappingTest {
+ 
+@@ -68,4 +80,51 @@ class PaymentReceiptMappingTest {
+ 		assertEquals(1, mapped.getPayments().size());
+ 		assertNotNull(mapped.getPayments().get(0).getReceiptDocument());
+ 	}
++
++	@Test
++	@DisplayName("The target stock orders of a processing order map their receipts and proofs for the user")
++	void processingOrderTargetsMapForUser() {
++		StockOrder target = new StockOrder();
++		Payment payment = paidWithReceipt();
++		payment.setStockOrder(target);
++		target.getPayments().add(payment);
++		Document proofDocument = new Document();
++		proofDocument.setStorageKey("proofs/proof-1.pdf");
++		proofDocument.setName("proof-1.pdf");
++		ActivityProof proof = new ActivityProof();
++		proof.setType("CERTIFICATE");
++		proof.setDocument(proofDocument);
++		StockOrderActivityProof link = new StockOrderActivityProof();
++		link.setStockOrder(target);
++		link.setActivityProof(proof);
++		target.getActivityProofs().add(link);
++		Company mill = new Company();
++		mill.setName("Mill");
++		ProcessingAction action = new ProcessingAction();
++		action.setCompany(mill);
++		ProcessingOrder processingOrder = new ProcessingOrder();
++		processingOrder.setProcessingAction(action);
++		processingOrder.getTargetStockOrders().add(target);
++
++		ApiProcessingOrder mapped = assertDoesNotThrow(() -> ProcessingOrderMapper.toApiProcessingOrder(processingOrder, 7L, Language.EN));
++		ApiStockOrder mappedTarget = mapped.getTargetStockOrders().get(0);
++		assertNotNull(mappedTarget.getPayments().get(0).getReceiptDocument());
++		assertNotNull(mappedTarget.getActivityProofs().get(0).getDocument());
++	}
++
++	@Test
++	@DisplayName("The logged-in history keeps the receipt; the public one leaves it out")
++	void historyKeepsReceiptOnlyForUser() {
++		StockOrder order = new StockOrder();
++		Payment payment = paidWithReceipt();
++		payment.setStockOrder(order);
++		order.getPayments().add(payment);
++
++		ApiStockOrder forUser = StockOrderMapper.toApiStockOrderHistory(order, 7L, Language.EN);
++		assertNotNull(forUser.getPayments().get(0).getReceiptDocument());
++
++		ApiStockOrder forPublic = assertDoesNotThrow(() -> StockOrderMapper.toApiStockOrderHistory(order, null, Language.EN));
++		assertEquals(1, forPublic.getPayments().size());
++		assertNull(forPublic.getPayments().get(0).getReceiptDocument());
++	}
+ }
+-- 
+2.53.0
+

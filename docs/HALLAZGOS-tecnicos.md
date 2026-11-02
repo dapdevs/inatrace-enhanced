@@ -410,6 +410,11 @@ Aparecieron al sincronizar con el original y probar con la nueva interfaz:
 1. **Ver un lote con un pago con comprobante da 500.** Desde `1db6e5f` el original no admite una
    clave pública de archivo sin alcance explícito, pero el mapeo de lotes seguía mapeando los pagos
    sin usuario. Ahora pasa el usuario, y sin usuario el comprobante se omite (nunca es público).
+   **Revisión del original (02.11.2026):** faltaban dos caminos que también mapeaban sin usuario,
+   las órdenes resultantes de un procesamiento (sus pruebas de actividad y evidencias fallaban igual)
+   y el historial con sesión (que con el arreglo perdía los comprobantes sin aviso). Ahora el usuario
+   llega a esos mapeadores y solo la trazabilidad pública del QR va sin usuario. Corregido también
+   en el contrato (parche 0006, 385 pruebas en verde) y subido al #112 (a90e5fc, 375 pruebas).
 2. **Borrar una entrega da 500.** En `69b55e0` la anotación `@Transactional` quedó sobre un método
    privado nuevo en lugar de `deleteStockOrder`; la prueba del original corre dentro de su propia
    transacción y no lo vio.
@@ -417,7 +422,7 @@ Aparecieron al sincronizar con el original y probar con la nueva interfaz:
 Propuestos al original como Pull Requests (31.10.2026), a pedido de sus mantenedores: solo lo de
 seguridad va por correo privado.
 [#112](https://github.com/agstack/inatrace-backend/pull/112) (comprobantes, 324 pruebas en verde) y
-[#113](https://github.com/agstack/inatrace-backend/pull/113) (transacción al borrar, 323 pruebas en verde).
+[#113](https://github.com/agstack/inatrace-backend/pull/113) (transacción al borrar, 323 pruebas en verde; **mergeado** el 02.11.2026).
 Parches y notas también en `upstream/correcciones/` (autor Rolando QR).
 
 ### H23 — La copia del producto en una etiqueta pierde datos 🟠 *(corregido; PR enviado)*

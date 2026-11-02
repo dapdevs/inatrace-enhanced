@@ -48,6 +48,14 @@ receipt is simply omitted there. We did not reproduce this second path end to en
 **Tests.** `PaymentReceiptMappingTest` (3 cases). Against the previous code two of them fail with
 the exception above.
 
+**Review follow-up (patch 0006, 2 November 2026).** The maintainers pointed out two gaps, both
+right: the target stock orders of a processing order were still mapped with a `null` user (their
+activity proofs and evidence documents failed the same way), and the logged-in aggregated history
+mapped payments without the user, so the guard left every receipt out. `ProcessingOrderMapper` and
+the stock order history mappers now take the user; only the public QR traceability maps without
+one. Two more cases in `PaymentReceiptMappingTest`; 375 tests pass on `main` 0a98868. Pushed to
+#112 as a90e5fc.
+
 ---
 
 ## 2. Deleting a stock order answers 500
