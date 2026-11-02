@@ -445,7 +445,7 @@ parche en `upstream/correcciones/0003-fix-keep-labor-policies-and-origin-locatio
 copiados; se completan editando la etiqueta. Quedan filas huérfanas en `ProductLocation`
 (`product_id` y `content_id` nulos) que no afectan a nada y se pueden borrar.
 
-### H24 — La lista pública de opiniones expone datos de los consumidores 🟠 *(corregido; consulta por canal privado)*
+### H24 — La lista pública de opiniones expone datos de los consumidores 🟠 *(corregido; PR enviado)*
 
 Apareció al migrar la página de opiniones a la nueva interfaz. `GET /api/public/product/label/feedback/list/{labelUid}`
 no pide sesión y devuelve, de cada opinión de una etiqueta publicada, el **correo**, las
@@ -468,10 +468,12 @@ pantalla pública lista opiniones y las notas del #37 no mencionan los campos. P
 consulta y el arreglo respeta su decisión (la ruta sigue pública, con el texto; su prueba sigue pasando).
 Severidad 🟠: expone datos personales de quienes opinaron, no cuentas ni datos de la cadena.
 
-**Original:** al tocar datos personales va por correo privado (gus@manaiba.tech), no por PR. Parches,
-notas y texto del correo en `upstream/seguridad/` (0003-backend, 0003-frontend,
-`SECURITY-NOTES-feedback.md`, `EMAIL-feedback.md`). No se publica en el fork público hasta que el
-original lo corrija.
+**Original:** se planteó primero por correo privado (gus@manaiba.tech), con parches, notas y texto en
+`upstream/seguridad/` (0003-backend, 0003-frontend, `SECURITY-NOTES-feedback.md`,
+`EMAIL-feedback.md`). AgStack pidió enviarlo por PR: backend
+[#119](https://github.com/agstack/inatrace-backend/pull/119) y frontend
+[agstack/inatrace-frontend#33](https://github.com/agstack/inatrace-frontend/pull/33) (02.11.2026,
+desde los forks públicos reiterstahl; CI del backend en verde, imagen del frontend compila).
 
 ### H25 — Un producto con base de conocimiento no se puede borrar 🟡 *(corregido; PR enviado)*
 
