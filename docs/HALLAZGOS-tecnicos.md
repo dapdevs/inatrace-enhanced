@@ -516,7 +516,7 @@ Propuesto al original como [#118](https://github.com/agstack/inatrace-backend/pu
 322 pruebas en verde); parche en
 `upstream/correcciones/0005-fix-save-the-company-manager-on-profile-update.patch`.
 
-### H27 — Borrar una acción de procesamiento con procesos responde 500 🟡 *(pendiente; candidato a PR)*
+### H27 — Borrar una acción de procesamiento con procesos responde 500 🟡 *(corregido; PR enviado)*
 
 Apareció al migrar las acciones de procesamiento a la nueva interfaz. También está en el original
 (`main` 0a98868). `DELETE /api/chain/processing-action/{id}` hace `em.remove` sin revisar si hay
@@ -526,9 +526,12 @@ intenta solo ve un error genérico. Las instalaciones sí revisan sus movimiento
 (`assertFacilityHasNoBusinessHistory`). Comprobado en la copia aislada con la acción 1, que tiene un
 proceso.
 
-**Propuesta:** revisar antes de borrar y responder un error de validación claro («la acción tiene
-procesos registrados»), con una prueba. No es de seguridad: va al original como PR si se aprueba.
-Mientras tanto, la nueva interfaz explica la causa probable cuando el borrado falla.
+**Corrección:** antes de borrar se cuentan los procesos de la acción y, si hay, se responde un error de
+validación (400) claro. Prueba `ProcessingActionApiAuthTest.deleteRefusesActionWithProcessingOrders`;
+386 pruebas del backend en verde. Propuesto al original como
+[#122](https://github.com/agstack/inatrace-backend/pull/122) (02.11.2026, 371 pruebas en verde); parche
+en `upstream/correcciones/0007-fix-refuse-to-delete-a-processing-action-that-has-processing-orders.patch`.
+La nueva interfaz explica la causa con o sin el arreglo.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**

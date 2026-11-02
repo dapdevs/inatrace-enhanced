@@ -1,0 +1,75 @@
+From cdb1224cddf93d0b92e07fe6ff993e04b9c312e9 Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Mon, 2 Nov 2026 12:01:24 -0600
+Subject: [PATCH] fix: refuse to delete a processing action that has processing
+ orders
+
+Deleting a processing action removed it without checking for processing orders,
+which keep a foreign key to the action, so the delete failed at commit with a
+500 and a generic error. Facilities already check their history before being
+deleted; actions now answer a validation error instead.
+
+ProcessingActionApiAuthTest.deleteRefusesActionWithProcessingOrders covers it.
+---
+ .../ProcessingActionService.java                 | 10 ++++++++++
+ .../ProcessingActionApiAuthTest.java             | 16 ++++++++++++++++
+ 2 files changed, 26 insertions(+)
+
+diff --git a/src/main/java/com/abelium/inatrace/components/processingaction/ProcessingActionService.java b/src/main/java/com/abelium/inatrace/components/processingaction/ProcessingActionService.java
+index f970b40..a822adb 100644
+--- a/src/main/java/com/abelium/inatrace/components/processingaction/ProcessingActionService.java
++++ b/src/main/java/com/abelium/inatrace/components/processingaction/ProcessingActionService.java
+@@ -195,6 +195,16 @@ public class ProcessingActionService extends BaseService {
+ 
+ 		PermissionsUtil.checkUserIfCompanyEnrolledAndAdminOrSystemAdmin(processingAction.getCompany().getUsers().stream().toList(), user);
+ 
++		// Processing orders keep a reference to their action; removing it would only fail on the
++		// foreign key with a generic error.
++		Long processingOrders = em.createQuery(
++						"SELECT COUNT(po) FROM ProcessingOrder po WHERE po.processingAction.id = :actionId", Long.class)
++				.setParameter("actionId", id)
++				.getSingleResult();
++		if (processingOrders > 0) {
++			throw new ApiException(ApiStatus.VALIDATION_ERROR, "Cannot delete a processing action that has processing orders");
++		}
++
+ 		em.remove(processingAction);
+ 	}
+ 
+diff --git a/src/test/java/com/abelium/inatrace/components/processingaction/ProcessingActionApiAuthTest.java b/src/test/java/com/abelium/inatrace/components/processingaction/ProcessingActionApiAuthTest.java
+index 9886910..3119c21 100644
+--- a/src/test/java/com/abelium/inatrace/components/processingaction/ProcessingActionApiAuthTest.java
++++ b/src/test/java/com/abelium/inatrace/components/processingaction/ProcessingActionApiAuthTest.java
+@@ -7,6 +7,7 @@ import com.abelium.inatrace.db.entities.common.User;
+ import com.abelium.inatrace.db.entities.company.Company;
+ import com.abelium.inatrace.db.entities.company.CompanyUser;
+ import com.abelium.inatrace.db.entities.processingaction.ProcessingAction;
++import com.abelium.inatrace.db.entities.processingorder.ProcessingOrder;
+ import com.abelium.inatrace.db.entities.processingaction.ProcessingActionTranslation;
+ import com.abelium.inatrace.db.entities.value_chain.ValueChain;
+ import com.abelium.inatrace.db.entities.value_chain.enums.ValueChainStatus;
+@@ -202,6 +203,21 @@ class ProcessingActionApiAuthTest extends AbstractMySqlIntegrationTest {
+         assertNull(em.find(ProcessingAction.class, actionId));
+     }
+ 
++    @Test
++    void deleteRefusesActionWithProcessingOrders() throws Exception {
++        ProcessingOrder order = new ProcessingOrder();
++        order.setProcessingAction(em.find(ProcessingAction.class, actionId));
++        em.persist(order);
++        em.flush();
++        em.clear();
++
++        MvcResult refused = mockMvc.perform(delete("/api/chain/processing-action/" + actionId).cookie(ownerSession)).andReturn();
++        assertEquals(400, refused.getResponse().getStatus(), refused.getResponse().getContentAsString());
++        assertTrue(refused.getResponse().getContentAsString().contains("Cannot delete a processing action that has processing orders"));
++        em.clear();
++        assertNotNull(em.find(ProcessingAction.class, actionId));
++    }
++
+     private String actionBody(Long id, Long companyId, String prefix) {
+         String idField = id == null ? "" : "\"id\":" + id + ",";
+         return """
+-- 
+2.53.0
+

@@ -129,6 +129,18 @@ The company profile returns `manager` and the frontend edits it, but `updateComp
 git am 0005-fix-save-the-company-manager-on-profile-update.patch
 ```
 
+## 7. Deleting a processing action with processing orders answers 500 (patch 0007)
+
+> Submitted as [#122](https://github.com/agstack/inatrace-backend/pull/122) on 2 November 2026.
+
+`deleteProcessingAction` removed the action without checking for processing orders, which keep a
+foreign key to it, so the delete failed at commit with a 500. The patch answers a validation error
+instead and adds `ProcessingActionApiAuthTest.deleteRefusesActionWithProcessingOrders`.
+
+```bash
+git am 0007-fix-refuse-to-delete-a-processing-action-that-has-processing-orders.patch
+```
+
 ## Context
 
 Prepared by **Rolando QR** (rolando@centeran.com), DAP team (dap.rocks), as part of an INATrace
