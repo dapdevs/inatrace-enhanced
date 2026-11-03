@@ -1,0 +1,348 @@
+From 0f769711e4b162bd72b112bcd5a7728e8b8abc76 Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Tue, 3 Nov 2026 07:14:17 -0600
+Subject: [PATCH] fix: delete a product's labels completely and refuse its
+ business data (#126)
+
+Review follow-up. deleteProduct only removed each label row: feedback on its
+labels made the delete fail on a foreign key, and every label's content tree
+(process, responsibility, sustainability, journey, settings) stayed orphaned.
+The per-label teardown moves to removeProductLabel, used by both
+deleteProductLabel and deleteProduct, and now also removes the label's
+feedback, links to final products and chosen company documents.
+
+Final products, company customers and user customers that point at the product
+are business data of their own: deleteProduct now refuses with a validation
+error instead of failing on the foreign key.
+
+KnowledgeBlogDeletionTest becomes ProductDeletionTest with three more cases;
+the #36 page and the README count the new route.
+
+Signed-off-by: Rolando QR <rolando@centeran.com>
+---
+ .../36-products-consumer-labels.md            |   4 +-
+ docs/api-auth-coverage/README.md              |   8 +-
+ .../components/product/ProductService.java    |  61 ++++++---
+ ...tionTest.java => ProductDeletionTest.java} | 123 +++++++++++++++++-
+ 4 files changed, 170 insertions(+), 26 deletions(-)
+ rename src/test/java/com/abelium/inatrace/components/product/{KnowledgeBlogDeletionTest.java => ProductDeletionTest.java} (51%)
+
+diff --git a/docs/api-auth-coverage/36-products-consumer-labels.md b/docs/api-auth-coverage/36-products-consumer-labels.md
+index 0af453e..13cfd8d 100644
+--- a/docs/api-auth-coverage/36-products-consumer-labels.md
++++ b/docs/api-auth-coverage/36-products-consumer-labels.md
+@@ -1,7 +1,7 @@
+ # Products and consumer labels — issue #36
+ 
+-The issue describes 36 endpoints. The current controllers expose **34** authenticated
+-mappings: 33 in `ProductController` and one in `FinalProductController`. This matrix
++The issue describes 36 endpoints. The current controllers expose **35** authenticated
++mappings: 34 in `ProductController` and one in `FinalProductController`. This matrix
+ records every mapping present in this revision; the two-endpoint difference must be
+ reconciled with the issue history before declaring the campaign count complete.
+ 
+diff --git a/docs/api-auth-coverage/README.md b/docs/api-auth-coverage/README.md
+index de71457..98728e3 100644
+--- a/docs/api-auth-coverage/README.md
++++ b/docs/api-auth-coverage/README.md
+@@ -15,21 +15,21 @@ its controller has a test class.
+ [`routes.tsv`](routes.tsv) records the effective HTTP method, `/api` path, and
+ controller method for every application controller registered by Spring MVC.
+ `ApiRouteInventoryTest` compares that file to `RequestMappingHandlerMapping`
+-and `/v3/api-docs` on every test run. Both expose the same **196** operations
++and `/v3/api-docs` on every test run. Both expose the same **197** operations
+ in this commit. This catches additions, removals, and path changes before the
+ coverage matrix becomes stale. The TSV is an inventory, **not a claim of
+ authorization coverage**.
+ 
+-| Area | Controllers | Issue count | Registered at `018a7f8` | Matrix |
++| Area | Controllers | Issue count | Registered now | Matrix |
+ |---|---:|---:|---:|---|
+ | Authentication and Users | 1 | part of the historical 45 | 15 | [existing.md](existing.md) |
+ | Companies, farmers and plots | 1 | part of the historical 45 | 30 | [existing.md](existing.md) |
+ | Supply Chain #35 | 9 | 51 | 51 | pending #35 PR |
+-| Products and consumer labels #36 | 2 | 36 | 34 | pending #36 PR |
++| Products and consumer labels #36 | 2 | 36 | 35 | pending #36 PR |
+ | Public #37 | 1 | 13 | 13 | [37-public.md](37-public.md) — policy decision pending |
+ | Codebooks #38 | 9 | 44 | 41 | [38-codebooks.md](38-codebooks.md) |
+ | Files, settings and reporting #39 | 2 | 14 | 12 | [39-files-reporting.md](39-files-reporting.md) — one export finding pending a separate fix |
+-| **Total** | **25 current** | **203 historical** | **196** | |
++| **Total** | **25 current** | **203 historical** | **197** | |
+ 
+ The 45 operations in the existing areas are inside `UserController` and
+ `CompanyController`. `FarmerAndPlotApiTest` exercises routes on
+diff --git a/src/main/java/com/abelium/inatrace/components/product/ProductService.java b/src/main/java/com/abelium/inatrace/components/product/ProductService.java
+index d3ccc93..052bc8d 100644
+--- a/src/main/java/com/abelium/inatrace/components/product/ProductService.java
++++ b/src/main/java/com/abelium/inatrace/components/product/ProductService.java
+@@ -383,19 +383,36 @@ public class ProductService extends BaseService {
+     @Transactional
+ 	public void deleteProductLabel(CustomUserDetails authUser, Long id) throws ApiException {
+ 		ProductLabel pl = productQueries.fetchProductLabelAssoc(authUser, id);
++		removeProductLabel(pl);
++	}
+ 
+-		removeProductLabelBatches(List.of(pl.getId()));
+-    	em.remove(pl.getContent().getProcess());
+-    	em.remove(pl.getContent().getResponsibility());
+-    	em.remove(pl.getContent().getSustainability());
+-
+-		if (pl.getContent().getJourney() != null) {
+-			em.remove(pl.getContent().getJourney());
+-		}
+-
+-    	em.remove(pl.getContent().getSettings());
+-		em.remove(pl.getContent());
++	/**
++	 * Removes a label with everything that belongs to it: its batches, consumer feedback, links to
++	 * final products, chosen company documents and its content tree (process, responsibility,
++	 * sustainability, journey, settings and origin locations).
++	 */
++	private void removeProductLabel(ProductLabel pl) {
++		Long labelId = pl.getId();
++		removeProductLabelBatches(List.of(labelId));
++		em.createQuery("DELETE FROM ProductLabelFeedback f WHERE f.label.id = :labelId")
++				.setParameter("labelId", labelId).executeUpdate();
++		em.createQuery("DELETE FROM FinalProductLabel fpl WHERE fpl.productLabel.id = :labelId")
++				.setParameter("labelId", labelId).executeUpdate();
++		em.createQuery("DELETE FROM ProductLabelCompanyDocument d WHERE d.productLabelId = :labelId")
++				.setParameter("labelId", labelId).executeUpdate();
++
++		ProductLabelContent content = pl.getContent();
+ 		em.remove(pl);
++		if (content != null) {
++			em.remove(content);
++			em.remove(content.getProcess());
++			em.remove(content.getResponsibility());
++			em.remove(content.getSustainability());
++			if (content.getJourney() != null) {
++				em.remove(content.getJourney());
++			}
++			em.remove(content.getSettings());
++		}
+ 	}
+     
+     @Transactional
+@@ -411,13 +428,20 @@ public class ProductService extends BaseService {
+     @Transactional
+ 	public void deleteProduct(CustomUserDetails authUser, Long id) throws ApiException {
+ 		Product p = fetchProduct(authUser, id);
+-		
++
++		// Final products and customers are business data of their own: they are not deleted along
++		// with the product, so a product that still has them is refused.
++		assertNoReferrers("SELECT COUNT(fp) FROM FinalProduct fp WHERE fp.product.id = :productId", id,
++				"Cannot delete a product that has final products");
++		assertNoReferrers("SELECT COUNT(cc) FROM CompanyCustomer cc WHERE cc.product.id = :productId", id,
++				"Cannot delete a product that has company customers");
++		assertNoReferrers("SELECT COUNT(uc) FROM UserCustomer uc WHERE uc.product.id = :productId", id,
++				"Cannot delete a product that has user customers");
++
+ 		ProductLabel plProxy = Torpedo.from(ProductLabel.class);
+ 		Torpedo.where(plProxy.getProduct()).eq(p);
+ 		List<ProductLabel> labels = Torpedo.select(plProxy).list(em);
+-
+-		removeProductLabelBatches(labels.stream().map(ProductLabel::getId).collect(Collectors.toList()));
+-		labels.forEach(pl -> em.remove(pl));
++		labels.forEach(this::removeProductLabel);
+ 
+ 		KnowledgeBlog kbProxy = Torpedo.from(KnowledgeBlog.class);
+ 		Torpedo.where(kbProxy.getProduct()).eq(p);
+@@ -426,6 +450,13 @@ public class ProductService extends BaseService {
+ 		em.remove(p);
+ 	}
+ 
++	private void assertNoReferrers(String countQuery, Long productId, String message) throws ApiException {
++		Long count = em.createQuery(countQuery, Long.class).setParameter("productId", productId).getSingleResult();
++		if (count > 0) {
++			throw new ApiException(ApiStatus.VALIDATION_ERROR, message);
++		}
++	}
++
+     private void removeProductLabelBatches(List<Long> labelIds) {
+ 		CriteriaBuilder cb = em.getCriteriaBuilder();
+ 		CriteriaDelete<ProductLabelBatch> cd = cb.createCriteriaDelete(ProductLabelBatch.class);
+diff --git a/src/test/java/com/abelium/inatrace/components/product/KnowledgeBlogDeletionTest.java b/src/test/java/com/abelium/inatrace/components/product/ProductDeletionTest.java
+similarity index 51%
+rename from src/test/java/com/abelium/inatrace/components/product/KnowledgeBlogDeletionTest.java
+rename to src/test/java/com/abelium/inatrace/components/product/ProductDeletionTest.java
+index d108e0c..27c59fe 100644
+--- a/src/test/java/com/abelium/inatrace/components/product/KnowledgeBlogDeletionTest.java
++++ b/src/test/java/com/abelium/inatrace/components/product/ProductDeletionTest.java
+@@ -6,9 +6,18 @@ import com.abelium.inatrace.db.entities.common.User;
+ import com.abelium.inatrace.db.entities.company.Company;
+ import com.abelium.inatrace.db.entities.company.CompanyUser;
+ import com.abelium.inatrace.db.entities.codebook.ProductType;
++import com.abelium.inatrace.db.entities.process.Process;
++import com.abelium.inatrace.db.entities.product.FinalProduct;
+ import com.abelium.inatrace.db.entities.product.KnowledgeBlog;
+ import com.abelium.inatrace.db.entities.product.Product;
+ import com.abelium.inatrace.db.entities.product.ProductCompany;
++import com.abelium.inatrace.db.entities.product.ProductLabel;
++import com.abelium.inatrace.db.entities.product.ProductLabelBatch;
++import com.abelium.inatrace.db.entities.product.ProductLabelContent;
++import com.abelium.inatrace.db.entities.product.ProductLabelFeedback;
++import com.abelium.inatrace.db.entities.product.ProductSettings;
++import com.abelium.inatrace.db.entities.product.Responsibility;
++import com.abelium.inatrace.db.entities.product.Sustainability;
+ import com.abelium.inatrace.db.entities.value_chain.ValueChain;
+ import com.abelium.inatrace.db.entities.value_chain.enums.ValueChainStatus;
+ import com.abelium.inatrace.support.AbstractMySqlIntegrationTest;
+@@ -16,16 +25,19 @@ import com.abelium.inatrace.types.CompanyStatus;
+ import com.abelium.inatrace.types.CompanyUserRole;
+ import com.abelium.inatrace.types.KnowledgeBlogType;
+ import com.abelium.inatrace.types.ProductCompanyType;
++import com.abelium.inatrace.types.ProductLabelFeedbackType;
+ import com.abelium.inatrace.types.UserRole;
+ import com.abelium.inatrace.types.UserStatus;
+ import jakarta.persistence.EntityManager;
+ import jakarta.servlet.http.Cookie;
++import java.util.List;
+ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Test;
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.beans.factory.annotation.Value;
+ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+ import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.http.MediaType;
+ import org.springframework.test.context.ActiveProfiles;
+ import org.springframework.test.web.servlet.MockMvc;
+ import org.springframework.test.web.servlet.MvcResult;
+@@ -35,17 +47,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
+ import static org.junit.jupiter.api.Assertions.assertNotNull;
+ import static org.junit.jupiter.api.Assertions.assertNull;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.junit.jupiter.api.Assertions.assertTrue;
+ 
+ /**
+- * A product's knowledge blogs can be deleted one by one, and deleting the product deletes them too.
+- * Before, a product with a single blog could not be deleted (foreign key from KnowledgeBlog) and no
+- * route deleted blogs.
++ * Deleting a product removes what belongs to it (labels with their batches, feedback, links and
++ * content tree; knowledge blogs) and refuses business data of its own (final products, customers).
++ * A product's knowledge blogs can also be deleted one by one. Before, a product with a blog, label
++ * feedback or a final product failed on a foreign key, and deleting labels left their content tree
++ * behind.
+  */
+ @SpringBootTest
+ @AutoConfigureMockMvc
+ @ActiveProfiles("test")
+ @Transactional
+-class KnowledgeBlogDeletionTest extends AbstractMySqlIntegrationTest {
++class ProductDeletionTest extends AbstractMySqlIntegrationTest {
+ 
+     @Autowired private MockMvc mockMvc;
+     @Autowired private EntityManager em;
+@@ -150,10 +166,107 @@ class KnowledgeBlogDeletionTest extends AbstractMySqlIntegrationTest {
+                 .getSingleResult());
+     }
+ 
++    @Test
++    void deletingAProductRemovesItsLabelsWithTheirFeedbackBatchesAndContent() throws Exception {
++        Long first = labelWithFeedbackAndBatch("First label");
++        Long second = labelWithFeedbackAndBatch("Second label");
++        Object[] firstTree = contentTree(first);
++        Object[] secondTree = contentTree(second);
++        em.clear();
++
++        perform("/api/product/" + productId);
++
++        assertNull(em.find(Product.class, productId));
++        assertNull(em.find(ProductLabel.class, first));
++        assertNull(em.find(ProductLabel.class, second));
++        assertContentTreeGone(firstTree);
++        assertContentTreeGone(secondTree);
++        assertEquals(0L, em.createQuery("SELECT COUNT(b) FROM ProductLabelBatch b WHERE b.label.id IN :ids", Long.class)
++                .setParameter("ids", List.of(first, second)).getSingleResult());
++    }
++
++    @Test
++    void deletingALabelWithFeedbackRemovesItsContent() throws Exception {
++        Long label = labelWithFeedbackAndBatch("Only label");
++        Object[] tree = contentTree(label);
++        em.clear();
++
++        perform("/api/product/label/" + label);
++
++        assertNull(em.find(ProductLabel.class, label));
++        assertContentTreeGone(tree);
++        assertEquals(0L, feedbackCount());
++        assertNotNull(em.find(Product.class, productId));
++    }
++
++    @Test
++    void deletingAProductWithAFinalProductIsRefused() throws Exception {
++        FinalProduct finalProduct = new FinalProduct();
++        finalProduct.setName("Roasted 340 g");
++        finalProduct.setDescription("Roasted coffee in 340 g bags");
++        finalProduct.setProduct(em.find(Product.class, productId));
++        em.persist(finalProduct);
++        em.flush();
++        em.clear();
++
++        String body = perform("/api/product/" + productId, 400);
++
++        assertTrue(body.contains("Cannot delete a product that has final products"), body);
++        assertNotNull(em.find(Product.class, productId));
++        assertNotNull(em.find(KnowledgeBlog.class, blogId));
++    }
++
+     private void perform(String url) throws Exception {
++        perform(url, 200);
++    }
++
++    private String perform(String url, int status) throws Exception {
+         MvcResult result = mockMvc.perform(delete(url).cookie(ownerSession)).andReturn();
+-        assertEquals(200, result.getResponse().getStatus(), result.getResponse().getContentAsString());
++        assertEquals(status, result.getResponse().getStatus(), result.getResponse().getContentAsString());
++        em.flush();
++        em.clear();
++        return result.getResponse().getContentAsString();
++    }
++
++    /** A label created through the API, so it has the full content tree, with feedback and a batch. */
++    private Long labelWithFeedbackAndBatch(String title) throws Exception {
++        MvcResult created = mockMvc.perform(post("/api/product/label/create").contentType(MediaType.APPLICATION_JSON).cookie(ownerSession)
++                .content("{\"productId\":" + productId + ",\"language\":\"EN\",\"title\":\"" + title + "\"}")).andReturn();
++        assertEquals(200, created.getResponse().getStatus(), created.getResponse().getContentAsString());
++        em.flush();
++        em.clear();
++        ProductLabel label = em.createQuery("SELECT pl FROM ProductLabel pl WHERE pl.product.id = :productId AND pl.title = :title", ProductLabel.class)
++                .setParameter("productId", productId).setParameter("title", title).getSingleResult();
++        ProductLabelFeedback feedback = new ProductLabelFeedback();
++        feedback.setLabel(label);
++        feedback.setType(ProductLabelFeedbackType.PRAISE);
++        feedback.setFeedback("Great coffee");
++        em.persist(feedback);
++        ProductLabelBatch batch = new ProductLabelBatch();
++        batch.setLabel(label);
++        batch.setNumber("LOT" + title.length());
++        em.persist(batch);
+         em.flush();
+         em.clear();
++        return label.getId();
++    }
++
++    /** IDs of a label's content and of each part of its content tree. */
++    private Object[] contentTree(Long labelId) {
++        ProductLabelContent c = em.find(ProductLabel.class, labelId).getContent();
++        return new Object[] { c.getId(), c.getProcess().getId(), c.getResponsibility().getId(), c.getSustainability().getId(), c.getSettings().getId() };
++    }
++
++    private void assertContentTreeGone(Object[] tree) {
++        assertNull(em.find(ProductLabelContent.class, tree[0]));
++        assertNull(em.find(Process.class, tree[1]));
++        assertNull(em.find(Responsibility.class, tree[2]));
++        assertNull(em.find(Sustainability.class, tree[3]));
++        assertNull(em.find(ProductSettings.class, tree[4]));
++    }
++
++    private long feedbackCount() {
++        return em.createQuery("SELECT COUNT(f) FROM ProductLabelFeedback f WHERE f.label.product.id = :productId", Long.class)
++                .setParameter("productId", productId).getSingleResult();
+     }
+ }
+-- 
+2.53.0
+

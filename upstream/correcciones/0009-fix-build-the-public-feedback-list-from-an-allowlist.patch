@@ -1,0 +1,135 @@
+From e7422ad0235be286479a4424d1256cfb0c6b5f88 Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Tue, 3 Nov 2026 07:07:03 -0600
+Subject: [PATCH] fix: build the public feedback list from an allowlist (#127)
+
+Review follow-up. The public mapper built the private DTO and cleared five
+fields, so a field added later to the private mapper would be published by
+default, and the internal feedback and label IDs were still returned. It now
+builds the public DTO from type, text and product name only.
+
+The #36 matrix gets the authenticated feedback route, the area and total counts
+include it, and the #37 row separates the publication gate (still
+characterized) from the consumer details (verified).
+
+Signed-off-by: Rolando QR <rolando@centeran.com>
+---
+ .../36-products-consumer-labels.md             |  5 +++--
+ docs/api-auth-coverage/37-public.md            |  2 +-
+ docs/api-auth-coverage/README.md               |  8 ++++----
+ .../components/product/ProductApiTools.java    | 18 ++++++++++--------
+ .../ProductLabelFeedbackPrivacyTest.java       |  3 +++
+ 5 files changed, 21 insertions(+), 15 deletions(-)
+
+diff --git a/docs/api-auth-coverage/36-products-consumer-labels.md b/docs/api-auth-coverage/36-products-consumer-labels.md
+index 34ca115..9b8b271 100644
+--- a/docs/api-auth-coverage/36-products-consumer-labels.md
++++ b/docs/api-auth-coverage/36-products-consumer-labels.md
+@@ -1,7 +1,7 @@
+ # Products and consumer labels — issue #36
+ 
+-The issue describes 36 endpoints. The current controllers expose **34** authenticated
+-mappings: 33 in `ProductController` and one in `FinalProductController`. This matrix
++The issue describes 36 endpoints. The current controllers expose **35** authenticated
++mappings: 34 in `ProductController` and one in `FinalProductController`. This matrix
+ records every mapping present in this revision; the two-endpoint difference must be
+ reconciled with the issue history before declaring the campaign count complete.
+ 
+@@ -40,6 +40,7 @@ refused writes are checked against persisted state.
+ | PUT | `/api/product/knowledgeBlog` | Owner or associated company | Foreign and anonymous refusal |
+ | POST | `/api/product/knowledgeBlog/{productId}` | Owner or associated company | Foreign and anonymous refusal |
+ | DELETE | `/api/product/label/feedback/{id}` | Owner or associated company | Foreign and anonymous refusal; feedback retained |
++| GET | `/api/product/label/{id}/feedback/list` | Owner or associated company | Owner and associate read consumer details; foreign and anonymous refusal (`ProductLabelFeedbackPrivacyTest`) |
+ | GET | `/api/product/{productId}/finalProduct/{finalProductId}` | Owner or associated company | Associate control; foreign and anonymous refusal |
+ | GET | `/api/product/{productId}/finalProduct/{finalProductId}/labels` | Owner or associated company | Associate control; foreign and anonymous refusal |
+ | GET | `/api/product/{productId}/finalProduct/list` | Owner or associated company | Associate control; foreign and anonymous refusal |
+diff --git a/docs/api-auth-coverage/37-public.md b/docs/api-auth-coverage/37-public.md
+index 657de7b..e803be4 100644
+--- a/docs/api-auth-coverage/37-public.md
++++ b/docs/api-auth-coverage/37-public.md
+@@ -21,7 +21,7 @@ unchanged.
+ | GET | `/api/public/document/{storageKey}` | Opaque, temporary key with an explicit current public scope | Public label/QR-certificate media streams bytes; private, unknown and revoked keys are rejected without marker | Verified |
+ | GET | `/api/public/image/{storageKey}` | Opaque, temporary key with an explicit current public scope | Public label image streams bytes; private and revoked keys are rejected | Verified |
+ | GET | `/api/public/image/{storageKey}/{size}` | Same scoped media capability as original image | Public label variant streams bytes; a revoked original capability also rejects its variants | Verified |
+-| GET | `/api/public/product/label/feedback/list/{labelUid}` | Currently resolved by label UID only; consumer e-mail, questionnaire answers and consents are omitted (`ProductLabelFeedbackPrivacyTest`), the product's companies read them at `GET /api/product/label/{id}/feedback/list` | Draft feedback marker is returned anonymously | Characterized: publication gate bypassed |
++| GET | `/api/public/product/label/feedback/list/{labelUid}` | Currently resolved by label UID only; returns type, text and product name (the product's companies read the consumer details at `GET /api/product/label/{id}/feedback/list`) | Draft feedback marker is returned anonymously; consumer e-mail, answers, consents and internal IDs are absent (`ProductLabelFeedbackPrivacyTest`) | Publication gate: characterized, bypassed. Consumer details: verified |
+ | POST | `/api/public/product/label/feedback/{labelUid}` | Published label only | Published write succeeds; draft write is refused and count is unchanged | Verified |
+ | GET | `/api/public/globalSettings/{name}` | `isPublic` setting flag | Public value returns; private value is absent | Verified |
+ 
+diff --git a/docs/api-auth-coverage/README.md b/docs/api-auth-coverage/README.md
+index de71457..98728e3 100644
+--- a/docs/api-auth-coverage/README.md
++++ b/docs/api-auth-coverage/README.md
+@@ -15,21 +15,21 @@ its controller has a test class.
+ [`routes.tsv`](routes.tsv) records the effective HTTP method, `/api` path, and
+ controller method for every application controller registered by Spring MVC.
+ `ApiRouteInventoryTest` compares that file to `RequestMappingHandlerMapping`
+-and `/v3/api-docs` on every test run. Both expose the same **196** operations
++and `/v3/api-docs` on every test run. Both expose the same **197** operations
+ in this commit. This catches additions, removals, and path changes before the
+ coverage matrix becomes stale. The TSV is an inventory, **not a claim of
+ authorization coverage**.
+ 
+-| Area | Controllers | Issue count | Registered at `018a7f8` | Matrix |
++| Area | Controllers | Issue count | Registered now | Matrix |
+ |---|---:|---:|---:|---|
+ | Authentication and Users | 1 | part of the historical 45 | 15 | [existing.md](existing.md) |
+ | Companies, farmers and plots | 1 | part of the historical 45 | 30 | [existing.md](existing.md) |
+ | Supply Chain #35 | 9 | 51 | 51 | pending #35 PR |
+-| Products and consumer labels #36 | 2 | 36 | 34 | pending #36 PR |
++| Products and consumer labels #36 | 2 | 36 | 35 | pending #36 PR |
+ | Public #37 | 1 | 13 | 13 | [37-public.md](37-public.md) — policy decision pending |
+ | Codebooks #38 | 9 | 44 | 41 | [38-codebooks.md](38-codebooks.md) |
+ | Files, settings and reporting #39 | 2 | 14 | 12 | [39-files-reporting.md](39-files-reporting.md) — one export finding pending a separate fix |
+-| **Total** | **25 current** | **203 historical** | **196** | |
++| **Total** | **25 current** | **203 historical** | **197** | |
+ 
+ The 45 operations in the existing areas are inside `UserController` and
+ `CompanyController`. `FarmerAndPlotApiTest` exercises routes on
+diff --git a/src/main/java/com/abelium/inatrace/components/product/ProductApiTools.java b/src/main/java/com/abelium/inatrace/components/product/ProductApiTools.java
+index 548bb59..5bedab2 100644
+--- a/src/main/java/com/abelium/inatrace/components/product/ProductApiTools.java
++++ b/src/main/java/com/abelium/inatrace/components/product/ProductApiTools.java
+@@ -702,15 +702,17 @@ public class ProductApiTools {
+ 	 * Feedback as shown to anyone holding the label UID (printed in every QR code): without the
+ 	 * consumer's e-mail, questionnaire answers (age, gender...) or consents.
+ 	 */
++	/**
++	 * Feedback as anyone holding the label's QR code may read it: built from an allowlist (type, text
++	 * and product name), so a field added later to the private mapper is not published by default.
++	 */
+ 	public static ApiProductLabelFeedback toPublicApiProductLabelFeedback(ProductLabelFeedback fb) {
+-		ApiProductLabelFeedback afb = toApiProductLabelFeedback(fb);
+-		if (afb == null) return null;
+-
+-		afb.email = null;
+-		afb.questionnaireAnswers = null;
+-		afb.gdprConsent = null;
+-		afb.privacyPolicyConsent = null;
+-		afb.termsOfUseConsent = null;
++		if (fb == null) return null;
++
++		ApiProductLabelFeedback afb = new ApiProductLabelFeedback();
++		afb.type = fb.getType();
++		afb.feedback = fb.getFeedback();
++		afb.setProductName(fb.getLabel().getProduct().getName());
+ 		return afb;
+ 	}
+ 
+diff --git a/src/test/java/com/abelium/inatrace/components/product/ProductLabelFeedbackPrivacyTest.java b/src/test/java/com/abelium/inatrace/components/product/ProductLabelFeedbackPrivacyTest.java
+index 6849f89..6ec7c50 100644
+--- a/src/test/java/com/abelium/inatrace/components/product/ProductLabelFeedbackPrivacyTest.java
++++ b/src/test/java/com/abelium/inatrace/components/product/ProductLabelFeedbackPrivacyTest.java
+@@ -145,6 +145,9 @@ class ProductLabelFeedbackPrivacyTest extends AbstractMySqlIntegrationTest {
+         assertFalse(body.contains(AGE), body);
+         assertFalse(body.contains("FEMALE"), body);
+         assertFalse(body.contains("gdprConsent"), body);
++        // Only type, text and product name: no internal feedback or label IDs either.
++        assertFalse(body.contains("\"id\""), body);
++        assertFalse(body.contains("\"labelId\""), body);
+     }
+ 
+     @Test
+-- 
+2.53.0
+

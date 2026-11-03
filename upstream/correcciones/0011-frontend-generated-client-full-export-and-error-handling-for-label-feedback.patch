@@ -1,0 +1,469 @@
+From 5505d0966290b55d0d4bdee50c8a935f6d8f3a74 Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Tue, 3 Nov 2026 07:26:30 -0600
+Subject: [PATCH] fix: generated client, full e-mail export and error handling
+ for label feedback (#34)
+
+Review follow-up. The client for the authenticated feedback route is now the
+generator's output (response and events overloads, Parameters, ParamValidators)
+and src/api/apidocs.json carries the route and its response schemas.
+
+The e-mail export pages through every feedback instead of stopping at the
+backend's default limit of 100, and a failed request on the feedback page now
+clears the loading overlay and reports the error, so later searches, sorts and
+pages keep working.
+
+Signed-off-by: Rolando QR <rolando@centeran.com>
+---
+ src/api/api/productController.service.ts      |  94 +++++++++-
+ src/api/apidocs.json                          | 173 ++++++++++++++++++
+ .../product-label-feedback-page.component.ts  |  69 +++++--
+ 3 files changed, 310 insertions(+), 26 deletions(-)
+
+diff --git a/src/api/api/productController.service.ts b/src/api/api/productController.service.ts
+index 143ec47c..88b50807 100644
+--- a/src/api/api/productController.service.ts
++++ b/src/api/api/productController.service.ts
+@@ -364,6 +364,64 @@ export namespace ListProductLabelFeedbacksForLabel {
+        */
+       sort?: 'ASC' | 'DESC';
+     }
++
++    /**
++     * Enumeration of all parameters for listProductLabelFeedbacksForLabel.
++     */
++    export enum Parameters {
++      /**
++       * Label id
++       */
++      id = 'id',
++      /**
++       * feedback type
++       */
++      type = 'type',
++      /**
++       * Only count, only fetch, or return both values (if null)
++       */
++      requestType = 'requestType',
++      /**
++       * Number of records to return. Min: 1, default: 100
++       */
++      limit = 'limit',
++      /**
++       * Number of records to skip before returning. Default: 0, min: 0
++       */
++      offset = 'offset',
++      /**
++       * Column name to be sorted by, varies for each endpoint, default is id
++       */
++      sortBy = 'sortBy',
++      /**
++       * Direction of sorting (ASC or DESC). Default DESC.
++       */
++      sort = 'sort'
++    }
++
++    /**
++     * A map of tuples with error name and `ValidatorFn` for each parameter of listProductLabelFeedbacksForLabel
++     * that does not have an own model.
++     */
++    export const ParamValidators: {[K in keyof ListProductLabelFeedbacksForLabel.PartialParamMap]?: [string, ValidatorFn][]} = {
++      id: [
++              ['required', Validators.required],
++      ],
++      type: [
++      ],
++      requestType: [
++      ],
++      limit: [
++              ['min', Validators.min(1)],
++      ],
++      offset: [
++              ['min', Validators.min(0)],
++      ],
++      sortBy: [
++      ],
++      sort: [
++      ],
++    };
+ }
+ 
+ /**
+@@ -4770,7 +4828,7 @@ export class ProductControllerService {
+ 
+   /**
+    * List feedback for a product label, with the details given by consumers by map.
+-   *
++   * 
+    * @param map parameters map to set partial amount of parameters easily
+    * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+    * @param reportProgress flag to report request and response progress.
+@@ -4779,6 +4837,14 @@ export class ProductControllerService {
+     map: ListProductLabelFeedbacksForLabel.PartialParamMap,
+     observe?: 'body',
+     reportProgress?: boolean): Observable<ApiPaginatedResponseApiProductLabelFeedback>;
++  public listProductLabelFeedbacksForLabelByMap(
++    map: ListProductLabelFeedbacksForLabel.PartialParamMap,
++    observe?: 'response',
++    reportProgress?: boolean): Observable<HttpResponse<ApiPaginatedResponseApiProductLabelFeedback>>;
++  public listProductLabelFeedbacksForLabelByMap(
++    map: ListProductLabelFeedbacksForLabel.PartialParamMap,
++    observe?: 'events',
++    reportProgress?: boolean): Observable<HttpEvent<ApiPaginatedResponseApiProductLabelFeedback>>;
+   public listProductLabelFeedbacksForLabelByMap(
+     map: ListProductLabelFeedbacksForLabel.PartialParamMap,
+     observe: any = 'body',
+@@ -4796,9 +4862,10 @@ export class ProductControllerService {
+     );
+   }
+ 
++
+     /**
+      * List feedback for a product label, with the details given by consumers
+-     *
++     * 
+      * @param id Label id
+      * @param type feedback type
+      * @param requestType Only count, only fetch, or return both values (if null)
+@@ -4810,6 +4877,8 @@ export class ProductControllerService {
+      * @param reportProgress flag to report request and response progress.
+      */
+     public listProductLabelFeedbacksForLabel(id: number, type?: 'PRAISE' | 'PROPOSAL' | 'COMPLAINT', requestType?: 'COUNT' | 'FETCH', limit?: number, offset?: number, sortBy?: string, sort?: 'ASC' | 'DESC', observe?: 'body', reportProgress?: boolean, additionalHeaders?: Array<Array<string>>): Observable<ApiPaginatedResponseApiProductLabelFeedback>;
++    public listProductLabelFeedbacksForLabel(id: number, type?: 'PRAISE' | 'PROPOSAL' | 'COMPLAINT', requestType?: 'COUNT' | 'FETCH', limit?: number, offset?: number, sortBy?: string, sort?: 'ASC' | 'DESC', observe?: 'response', reportProgress?: boolean, additionalHeaders?: Array<Array<string>>): Observable<HttpResponse<ApiPaginatedResponseApiProductLabelFeedback>>;
++    public listProductLabelFeedbacksForLabel(id: number, type?: 'PRAISE' | 'PROPOSAL' | 'COMPLAINT', requestType?: 'COUNT' | 'FETCH', limit?: number, offset?: number, sortBy?: string, sort?: 'ASC' | 'DESC', observe?: 'events', reportProgress?: boolean, additionalHeaders?: Array<Array<string>>): Observable<HttpEvent<ApiPaginatedResponseApiProductLabelFeedback>>;
+     public listProductLabelFeedbacksForLabel(id: number, type?: 'PRAISE' | 'PROPOSAL' | 'COMPLAINT', requestType?: 'COUNT' | 'FETCH', limit?: number, offset?: number, sortBy?: string, sort?: 'ASC' | 'DESC', observe: any = 'body', reportProgress: boolean = false, additionalHeaders?: Array<Array<string>>): Observable<any> {
+         if (id === null || id === undefined) {
+             throw new Error('Required parameter id was null or undefined when calling listProductLabelFeedbacksForLabel.');
+@@ -4836,15 +4905,25 @@ export class ProductControllerService {
+         }
+ 
+         let headers = this.defaultHeaders;
+-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(['application/json']);
++
++        // to determine the Accept header
++        let httpHeaderAccepts: string[] = [
++            'application/json'
++        ];
++        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+         if (httpHeaderAcceptSelected !== undefined) {
+             headers = headers.set('Accept', httpHeaderAcceptSelected);
+         }
+-        if (additionalHeaders) {
+-            for (let pair of additionalHeaders) {
+-                headers = headers.set(pair[0], pair[1]);
++
++        // to determine the Content-Type header
++        const consumes: string[] = [
++        ];
++
++            if (additionalHeaders) {
++                for(let pair of additionalHeaders) {
++                    headers = headers.set(pair[0], pair[1]);
++                }
+             }
+-        }
+ 
+         const handle = this.httpClient.get<ApiPaginatedResponseApiProductLabelFeedback>(`${this.configuration.basePath}/api/product/label/${encodeURIComponent(String(id))}/feedback/list`,
+             {
+@@ -4861,4 +4940,5 @@ export class ProductControllerService {
+         return handle;
+     }
+ 
++
+ }
+diff --git a/src/api/apidocs.json b/src/api/apidocs.json
+index 67e7f6f5..9537c1c1 100644
+--- a/src/api/apidocs.json
++++ b/src/api/apidocs.json
+@@ -9536,6 +9536,110 @@
+         "summary": "Deletes a product label feedback"
+       }
+     },
++    "/api/product/label/{id}/feedback/list": {
++      "get": {
++        "operationId": "listProductLabelFeedbacksForLabel",
++        "parameters": [
++          {
++            "description": "Label id",
++            "in": "path",
++            "name": "id",
++            "required": true,
++            "schema": {
++              "format": "int64",
++              "type": "integer"
++            }
++          },
++          {
++            "description": "feedback type",
++            "in": "query",
++            "name": "type",
++            "required": false,
++            "schema": {
++              "enum": [
++                "PRAISE",
++                "PROPOSAL",
++                "COMPLAINT"
++              ],
++              "type": "string"
++            }
++          },
++          {
++            "description": "Only count, only fetch, or return both values (if null)",
++            "in": "query",
++            "name": "requestType",
++            "required": false,
++            "schema": {
++              "enum": [
++                "COUNT",
++                "FETCH"
++              ],
++              "type": "string"
++            }
++          },
++          {
++            "description": "Number of records to return. Min: 1, default: 100",
++            "in": "query",
++            "name": "limit",
++            "required": false,
++            "schema": {
++              "format": "int32",
++              "minimum": 1,
++              "type": "integer"
++            }
++          },
++          {
++            "description": "Number of records to skip before returning. Default: 0, min: 0",
++            "in": "query",
++            "name": "offset",
++            "required": false,
++            "schema": {
++              "format": "int32",
++              "minimum": 0,
++              "type": "integer"
++            }
++          },
++          {
++            "description": "Column name to be sorted by, varies for each endpoint, default is id",
++            "in": "query",
++            "name": "sortBy",
++            "required": false,
++            "schema": {
++              "type": "string"
++            }
++          },
++          {
++            "description": "Direction of sorting (ASC or DESC). Default DESC.",
++            "in": "query",
++            "name": "sort",
++            "required": false,
++            "schema": {
++              "enum": [
++                "ASC",
++                "DESC"
++              ],
++              "type": "string"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/ApiPaginatedResponseApiProductLabelFeedback"
++                }
++              }
++            },
++            "description": "OK"
++          }
++        },
++        "summary": "List feedback for a product label, with the details given by consumers",
++        "tags": [
++          "product-controller"
++        ]
++      }
++    },
+     "/api/product/label/values": {
+       "put": {
+         "responses": {
+@@ -21445,6 +21549,75 @@
+           }
+         },
+         "type": "object"
++      },
++      "ApiPaginatedResponseApiProductLabelFeedback": {
++        "properties": {
++          "data": {
++            "$ref": "#/components/schemas/ApiPaginatedListApiProductLabelFeedback"
++          },
++          "errorDetails": {
++            "description": "Optional details for unexpected error responses.",
++            "type": "string"
++          },
++          "errorMessage": {
++            "description": "Simple message to explain client developers the reason for error.",
++            "type": "string"
++          },
++          "status": {
++            "description": "Response status. OK for successful reponses.",
++            "enum": [
++              "OK",
++              "ERROR",
++              "REQUEST_BODY_ERROR",
++              "VALIDATION_ERROR",
++              "TOO_MANY_REQUESTS",
++              "UNAUTHORIZED",
++              "AUTH_ERROR",
++              "UPSTREAM_HTTP_ERROR",
++              "INVALID_REQUEST",
++              "INVALID_OR_EXPIRED_STORAGE_KEY",
++              "NOT_IMPLEMENTED",
++              "NOT_FOUND"
++            ],
++            "example": "OK",
++            "type": "string"
++          },
++          "validationErrorDetails": {
++            "$ref": "#/components/schemas/ApiValidationErrorDetails"
++          }
++        },
++        "required": [
++          "status"
++        ],
++        "type": "object"
++      },
++      "ApiPaginatedListApiProductLabelFeedback": {
++        "description": "Response body for successful responses.",
++        "properties": {
++          "count": {
++            "description": "Count of all items satisfying 'paginatable' request.",
++            "format": "int32",
++            "type": "integer"
++          },
++          "items": {
++            "description": "Response items.",
++            "items": {
++              "$ref": "#/components/schemas/ApiProductLabelFeedback"
++            },
++            "type": "array"
++          },
++          "limit": {
++            "description": "Limit got from request",
++            "format": "int32",
++            "type": "integer"
++          },
++          "offset": {
++            "description": "Offset got from request",
++            "format": "int32",
++            "type": "integer"
++          }
++        },
++        "type": "object"
+       }
+     },
+     "securitySchemes": {
+diff --git a/src/app/m-product/product-label-feedback-page/product-label-feedback-page.component.ts b/src/app/m-product/product-label-feedback-page/product-label-feedback-page.component.ts
+index 36ffdf6b..9825dbb0 100644
+--- a/src/app/m-product/product-label-feedback-page/product-label-feedback-page.component.ts
++++ b/src/app/m-product/product-label-feedback-page/product-label-feedback-page.component.ts
+@@ -1,9 +1,9 @@
+ import { Component, OnInit } from '@angular/core';
+-import { Subscription, BehaviorSubject, combineLatest, Observable } from 'rxjs';
++import { Subscription, BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
+ import { NavigationEnd, Router, ActivatedRoute, NavigationStart } from '@angular/router';
+ import { PublicControllerService } from 'src/api/api/publicController.service';
+ import { FormControl } from '@angular/forms';
+-import { startWith, debounceTime, tap, switchMap, map, shareReplay, filter, take } from 'rxjs/operators';
++import { startWith, debounceTime, tap, switchMap, map, shareReplay, filter, take, catchError } from 'rxjs/operators';
+ import { ApiPaginatedResponseApiProductLabelFeedback } from 'src/api/model/apiPaginatedResponseApiProductLabelFeedback';
+ import { ProductControllerService } from 'src/api/api/productController.service';
+ import { faTimes, faFilter } from '@fortawesome/free-solid-svg-icons';
+@@ -131,7 +131,14 @@ export class ProductLabelFeedbackPageComponent implements OnInit {
+       tap(val => this.globalEventsManager.showLoading(true)),
+       switchMap(params => {
+         const newParams = { id: this.productLabelId, ...params };
+-        return this.productController.listProductLabelFeedbacksForLabelByMap(newParams);
++        // The authenticated route can fail (expired session, a user outside the product's
++        // companies, a backend without it); keep the list working for later searches and pages.
++        return this.productController.listProductLabelFeedbacksForLabelByMap(newParams).pipe(
++          catchError(() => {
++            this.showLoadError();
++            return of(null);
++          })
++        );
+       }),
+       map((resp: ApiPaginatedResponseApiProductLabelFeedback) => {
+         if (resp) {
+@@ -216,29 +223,53 @@ export class ProductLabelFeedbackPageComponent implements OnInit {
+     return null;
+   }
+ 
+-  async downloadFeedbacks() {
++  private showLoadError() {
++    this.globalEventsManager.showLoading(false);
++    this.globalEventsManager.push({
++      action: 'error',
++      notificationType: 'error',
++      title: $localize`:@@productLabelFeedback.loadError.title:Error`,
++      message: $localize`:@@productLabelFeedback.loadError.message:The feedback could not be loaded.`
++    });
++  }
+ 
+-    let res = await this.productController.listProductLabelFeedbacksForLabel(this.productLabelId, null, null, null, null, null, "DESC").pipe(take(1)).toPromise();
+-    if (res && res.status === 'OK' && res.data && res.data.items) {
++  async downloadFeedbacks() {
+ 
+-      let csv = "Email" + ',' + '\n';
+-      for (let item of res.data.items) {
+-        if (item.email) {
+-          csv += item.email + ',' + '\n';
++    // Page through all of them: one request returns at most `limit` feedbacks (100 by default).
++    const pageSize = 100;
++    const feedbacks = [];
++    try {
++      for (let offset = 0; ; offset += pageSize) {
++        const page = await this.productController.listProductLabelFeedbacksForLabel(this.productLabelId, null, null, pageSize, offset, null, 'DESC').pipe(take(1)).toPromise();
++        if (!page || page.status !== 'OK' || !page.data || !page.data.items) {
++          return;
++        }
++        feedbacks.push(...page.data.items);
++        if (page.data.items.length < pageSize || feedbacks.length >= page.data.count) {
++          break;
+         }
+       }
++    } catch (e) {
++      this.showLoadError();
++      return;
++    }
+ 
+-      const a = document.createElement('a');
+-      const blob = new Blob([csv], { type: 'text/csv' });
+-      const url = window.URL.createObjectURL(blob);
+-
+-      a.href = url;
+-      a.download = 'feedback-emails.csv';
+-      a.click();
+-      window.URL.revokeObjectURL(url);
+-      a.remove();
++    let csv = "Email" + ',' + '\n';
++    for (let item of feedbacks) {
++      if (item.email) {
++        csv += item.email + ',' + '\n';
++      }
+     }
+ 
++    const a = document.createElement('a');
++    const blob = new Blob([csv], { type: 'text/csv' });
++    const url = window.URL.createObjectURL(blob);
++
++    a.href = url;
++    a.download = 'feedback-emails.csv';
++    a.click();
++    window.URL.revokeObjectURL(url);
++    a.remove();
+   }
+ 
+ }
+-- 
+2.53.0
+

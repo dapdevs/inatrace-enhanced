@@ -480,6 +480,12 @@ Severidad 🟠: expone datos personales de quienes opinaron, no cuentas ni datos
 [agstack/inatrace-frontend#33](https://github.com/agstack/inatrace-frontend/pull/33) (02.11.2026,
 desde los forks públicos reiterstahl; CI del backend en verde, imagen del frontend compila).
 
+**Revisión del original (03.11.2026, #119 y frontend #33):** la lista pública se arma con una lista de
+campos permitidos (tipo, texto y producto), sin `id` ni `labelId`; la documentación de rutas suma la
+nueva y corrige conteos. En el frontend, el cliente de la ruta sale del generador oficial, la exportación
+de correos recorre todas las páginas (se cortaba en 100) y un error ya no deja la página trabada.
+Aplicado también en el contrato (parches 0009 y 0011).
+
 ### H25 — Un producto con base de conocimiento no se puede borrar 🟡 *(corregido; PR enviado)*
 
 Apareció al limpiar la prueba real de la base de conocimiento de la nueva interfaz. También está en el
@@ -502,7 +508,14 @@ Propuesto al original como [#117](https://github.com/agstack/inatrace-backend/pu
 **Mientras tanto, en la nueva interfaz:** antes de borrar un producto se consulta su base de
 conocimiento; si tiene entradas, avisa y no intenta borrarlo.
 
-### H26 — La «gerencia» de la empresa nunca se guarda 🟡 *(corregido; PR enviado)*
+**Revisión del original (03.11.2026, #117):** el borrado del producto seguía fallando por otras
+referencias (opiniones de sus etiquetas; productos finales, clientes y productores que apuntan al
+producto) y dejaba huérfano el contenido de cada etiqueta. Ahora `removeProductLabel` (usado por los
+dos borrados) quita lotes, opiniones, vínculos con productos finales, documentos elegidos y todo el
+contenido; productos finales, clientes y productores responden 400 claro (como H27 y H28). Prueba
+`ProductDeletionTest` (5 casos). Aplicado también en el contrato (parche 0010; 392 pruebas en verde).
+
+### H26 — La «gerencia» de la empresa nunca se guarda 🟡 *(corregido; PR mergeado)*
 
 Apareció al migrar la ficha de la empresa a la nueva interfaz. También está en el original (`main`
 19d0ea3). `Company.manager` («Name of manager / CEO») se devuelve al leer la ficha, pero
@@ -516,7 +529,7 @@ Propuesto al original como [#118](https://github.com/agstack/inatrace-backend/pu
 322 pruebas en verde); parche en
 `upstream/correcciones/0005-fix-save-the-company-manager-on-profile-update.patch`.
 
-### H27 — Borrar una acción de procesamiento con procesos responde 500 🟡 *(corregido; PR enviado)*
+### H27 — Borrar una acción de procesamiento con procesos responde 500 🟡 *(corregido; PR mergeado)*
 
 Apareció al migrar las acciones de procesamiento a la nueva interfaz. También está en el original
 (`main` 0a98868). `DELETE /api/chain/processing-action/{id}` hace `em.remove` sin revisar si hay
@@ -533,7 +546,7 @@ validación (400) claro. Prueba `ProcessingActionApiAuthTest.deleteRefusesAction
 en `upstream/correcciones/0007-fix-refuse-to-delete-a-processing-action-that-has-processing-orders.patch`.
 La nueva interfaz explica la causa con o sin el arreglo.
 
-### H28 — Borrar un cliente con pedidos, o inexistente, responde 500 🟡 *(corregido; PR enviado)*
+### H28 — Borrar un cliente con pedidos, o inexistente, responde 500 🟡 *(corregido; PR mergeado)*
 
 Apareció al migrar los clientes de la empresa a la nueva interfaz. También está en el original (`main`
 0a98868). `DELETE /api/company/companyCustomers/{id}` hace `em.remove` sin revisar los pedidos del
