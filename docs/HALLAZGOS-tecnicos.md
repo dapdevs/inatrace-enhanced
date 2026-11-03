@@ -403,7 +403,7 @@ campaña de autorización del original (30.10.2026):
 
 Pruebas: `GisAuthorizationTest` (5) y `ConversionAuthorizationTest` (4).
 
-### H22 — Dos regresiones del original en stock 🟠 *(corregido; parche enviado)*
+### H22 — Dos regresiones del original en stock 🟠 *(corregido; PR #112 y #113 mergeados)*
 
 Aparecieron al sincronizar con el original y probar con la nueva interfaz:
 
@@ -450,7 +450,7 @@ parche en `upstream/correcciones/0003-fix-keep-labor-policies-and-origin-locatio
 copiados; se completan editando la etiqueta. Quedan filas huérfanas en `ProductLocation`
 (`product_id` y `content_id` nulos) que no afectan a nada y se pueden borrar.
 
-### H24 — La lista pública de opiniones expone datos de los consumidores 🟠 *(corregido; PR enviado)*
+### H24 — La lista pública de opiniones expone datos de los consumidores 🟠 *(corregido; PR #119 mergeado, frontend #33 aprobado)*
 
 Apareció al migrar la página de opiniones a la nueva interfaz. `GET /api/public/product/label/feedback/list/{labelUid}`
 no pide sesión y devuelve, de cada opinión de una etiqueta publicada, el **correo**, las
@@ -486,7 +486,7 @@ nueva y corrige conteos. En el frontend, el cliente de la ruta sale del generado
 de correos recorre todas las páginas (se cortaba en 100) y un error ya no deja la página trabada.
 Aplicado también en el contrato (parches 0009 y 0011).
 
-### H25 — Un producto con base de conocimiento no se puede borrar 🟡 *(corregido; PR enviado)*
+### H25 — Un producto con base de conocimiento no se puede borrar 🟡 *(corregido; PR #117 mergeado)*
 
 Apareció al limpiar la prueba real de la base de conocimiento de la nueva interfaz. También está en el
 original (`main` 19d0ea3). `DELETE /api/product/{id}` borra las etiquetas y sus lotes, pero no las
@@ -592,6 +592,9 @@ firmado DCO; 393 pruebas en verde). Parche en
 
 **En la v2:** la administración de usuarios nunca ofrece a la regional cambios de rol ni desactivar,
 aunque el backend todavía se los acepte.
+
+**Estado en AgStack (03.11.2026, 18:12):** mergeados #112, #113, #116, #117, #118, #119, #122 y #123;
+frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
