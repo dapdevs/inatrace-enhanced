@@ -562,6 +562,37 @@ Propuesto al original como [#123](https://github.com/agstack/inatrace-backend/pu
 375 pruebas en verde); parche en
 `upstream/correcciones/0008-fix-answer-clear-errors-when-deleting-a-company-customer.patch`.
 
+### H29 — La administración regional puede dar el rol de administración del sistema 🔴 *(corregido; PR enviado)*
+
+Apareció al migrar la administración de usuarios a la nueva interfaz. También está en el original
+(`main` 825f249). `POST /api/user/admin/execute/{action}` admite a la administración regional y
+`UserService.changeUserStatus` solo le niega `DEACTIVATE_USER`: los cambios de rol
+(`SET_USER_SYSTEM_ADMIN`, `UNSET_USER_SYSTEM_ADMIN`, `SET/UNSET_USER_REGIONAL_ADMIN`) pasan. El único
+control extra (que la persona comparta una empresa con la regional) se salta si la persona no tiene
+empresa, y cualquiera puede registrarse sin una. Una regional puede **registrar una segunda cuenta,
+confirmarla, activarla y hacerla administración del sistema**, y también quitarle el rol a una
+administración del sistema con la que comparta empresa. La interfaz actual solo muestra esas acciones a
+la administración del sistema: la regla existía, pero solo del lado del cliente. **Comprobado en la
+copia aislada** (03.11.2026): la segunda cuenta quedó como `SYSTEM_ADMIN` y listó todas las
+cuentas; después se les quitó el rol y se desactivaron.
+
+**Corrección:** la regional solo puede `CONFIRM_USER_EMAIL` y `ACTIVATE_USER` (lo que necesita para
+dar de alta cuentas); el resto responde `UNAUTHORIZED` con el mensaje que ya existía. La ficha de
+administración deja de ofrecerle `DEACTIVATE_USER`, que el servicio ya rechazaba. Prueba
+`RegionalAdminUserActionTest` (4 casos): las dos de rechazo fallan sin el arreglo (`{"status":"OK"}`)
+y pasan con él; 393 pruebas del original en verde con el parche.
+
+**Original:** a pedido de Rolando, por PR (como AgStack pidió con H24): issue
+[#128](https://github.com/agstack/inatrace-backend/issues/128) y PR
+[#129](https://github.com/agstack/inatrace-backend/pull/129) (03.11.2026, desde el fork reiterstahl,
+firmado DCO; 393 pruebas en verde). Parche en
+`upstream/seguridad/0004-backend-keep-role-changes-away-from-regional-admins.patch`, con las notas
+`SECURITY-NOTES-regional-admin.md` (el borrador de correo `EMAIL-regional-admin.md` no se usó).
+**En el contrato:** aplicado, 396 pruebas en verde (2 omitidas); copia aislada con `dev-h29`.
+
+**En la v2:** la administración de usuarios nunca ofrece a la regional cambios de rol ni desactivar,
+aunque el backend todavía se los acepte.
+
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
