@@ -593,18 +593,27 @@ firmado DCO; 393 pruebas en verde). Parche en
 **En la v2:** la administración de usuarios nunca ofrece a la regional cambios de rol ni desactivar,
 aunque el backend todavía se los acepte.
 
-### H30 — Borrar una cadena de valor en uso responde 500 🟡 *(sin corregir)*
+### H30 — Borrar una cadena de valor en uso responde 500 🟡 *(corregido; PR enviado)*
 
 Apareció al migrar la administración de cadenas de valor a la nueva interfaz. También está en el original
 (`main` 825f249). `DELETE /api/chain/value-chain/{id}` hace `em.remove` sin revisar quién usa la
 cadena: `CompanyValueChain`, `FacilityValueChain`, `ProcessingActionValueChain` y `Product` la
 referencian sin cascada, así que la clave foránea hace fallar el borrado con **500** y se revierte (no
 se pierde nada). Comprobado en la copia aislada (03.11.2026) con la cadena 1 (2 empresas, 1 producto,
-3 instalaciones). Mismo patrón que H27 y H28; la corrección sería contar esos usos y responder 400
-claro. La v2 ya explica la causa probable.
+3 instalaciones). Mismo patrón que H27 y H28.
+
+**Corrección:** antes de borrar se cuentan las empresas, instalaciones, acciones y productos que usan
+la cadena; si hay alguno, 400 claro («Cannot delete a value chain that is used by …»). Una cadena sin
+uso se sigue borrando con su configuración. Prueba `ValueChainDeletionTest` (2 casos; el de rechazo
+falla sin el arreglo). Propuesto al original como
+[#132](https://github.com/agstack/inatrace-backend/pull/132) (issue #131, 03.11.2026, firmado DCO,
+406 pruebas en verde); parche en
+`upstream/correcciones/0012-fix-refuse-to-delete-a-value-chain-that-is-in-use.patch`. **En el contrato:**
+aplicado, 398 pruebas en verde (2 omitidas); copia aislada con `dev-h30`.
 
 **Estado en AgStack (03.11.2026, 18:12):** mergeados #112, #113, #116, #117, #118, #119, #122 y #123;
-frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión.
+frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión;
+#132 (H30) abierto el mismo día.
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**

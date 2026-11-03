@@ -153,6 +153,19 @@ at commit. The patch answers 400 for both (unknown ID; customer with product or 
 git am 0008-fix-answer-clear-errors-when-deleting-a-company-customer.patch
 ```
 
+## 12. Deleting a value chain in use answers 500 (patch 0012)
+
+> Submitted as [#132](https://github.com/agstack/inatrace-backend/pull/132) on 3 November 2026
+> (issue #131).
+
+Companies, facilities, processing actions and products reference the value chain without cascade, so
+deleting one in use failed on the foreign key at commit. The patch counts those references and answers
+400; an unused value chain is still deleted with its configuration. `ValueChainDeletionTest` (2 cases).
+
+```bash
+git am 0012-fix-refuse-to-delete-a-value-chain-that-is-in-use.patch
+```
+
 ## Context
 
 Prepared by **Rolando QR** (rolando@centeran.com), DAP team (dap.rocks), as part of an INATrace
