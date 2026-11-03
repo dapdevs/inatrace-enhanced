@@ -593,6 +593,16 @@ firmado DCO; 393 pruebas en verde). Parche en
 **En la v2:** la administración de usuarios nunca ofrece a la regional cambios de rol ni desactivar,
 aunque el backend todavía se los acepte.
 
+### H30 — Borrar una cadena de valor en uso responde 500 🟡 *(sin corregir)*
+
+Apareció al migrar la administración de cadenas de valor a la nueva interfaz. También está en el original
+(`main` 825f249). `DELETE /api/chain/value-chain/{id}` hace `em.remove` sin revisar quién usa la
+cadena: `CompanyValueChain`, `FacilityValueChain`, `ProcessingActionValueChain` y `Product` la
+referencian sin cascada, así que la clave foránea hace fallar el borrado con **500** y se revierte (no
+se pierde nada). Comprobado en la copia aislada (03.11.2026) con la cadena 1 (2 empresas, 1 producto,
+3 instalaciones). Mismo patrón que H27 y H28; la corrección sería contar esos usos y responder 400
+claro. La v2 ya explica la causa probable.
+
 **Estado en AgStack (03.11.2026, 18:12):** mergeados #112, #113, #116, #117, #118, #119, #122 y #123;
 frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión.
 
