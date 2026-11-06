@@ -167,9 +167,21 @@ public class ConversionService extends BaseService {
 	}
 
 	@Transactional
-	public ApiBaseEntity createOrUpdate(ApiConversionFactor api) throws ApiException {
+	public ApiBaseEntity createOrUpdate(CustomUserDetails authUser, ApiConversionFactor api) throws ApiException {
 
 		validar(api);
+
+		if (authUser.getUserRole() == UserRole.REGIONAL_ADMIN) {
+			// Editing is not permitted for Regional admin (as in the other codebooks), and a factor of a
+			// company can only be created for a company the Regional admin is enrolled in.
+			if (api.getId() != null) {
+				throw new ApiException(ApiStatus.UNAUTHORIZED, "Regional admin not authorized!");
+			}
+			if (api.getCompanyId() != null) {
+				Company company = fetchEntity(api.getCompanyId(), Company.class);
+				PermissionsUtil.checkUserIfCompanyEnrolled(company.getUsers().stream().toList(), authUser);
+			}
+		}
 
 		ConversionFactor entity = api.getId() != null
 				? fetch(api.getId())

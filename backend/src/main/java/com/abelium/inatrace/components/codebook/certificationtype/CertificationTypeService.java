@@ -7,6 +7,8 @@ import com.abelium.inatrace.components.codebook.certificationtype.api.ApiCertifi
 import com.abelium.inatrace.components.common.BaseService;
 import com.abelium.inatrace.db.entities.codebook.CertificationType;
 import com.abelium.inatrace.tools.Queries;
+import com.abelium.inatrace.security.service.CustomUserDetails;
+import com.abelium.inatrace.types.UserRole;
 import jakarta.transaction.Transactional;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -52,7 +54,7 @@ public class CertificationTypeService extends BaseService {
 	}
 
 	@Transactional
-	public ApiBaseEntity createOrUpdate(ApiCertificationType api) throws ApiException {
+	public ApiBaseEntity createOrUpdate(CustomUserDetails authUser, ApiCertificationType api) throws ApiException {
 
 		if (api.getLabel() == null || api.getLabel().isBlank()) {
 			throw new ApiException(ApiStatus.INVALID_REQUEST, "A certification type needs a name");
@@ -61,6 +63,10 @@ public class CertificationTypeService extends BaseService {
 		CertificationType entity;
 
 		if (api.getId() != null) {
+			// Editing is not permitted for Regional admin (as in the other codebooks)
+			if (authUser.getUserRole() == UserRole.REGIONAL_ADMIN) {
+				throw new ApiException(ApiStatus.UNAUTHORIZED, "Regional admin not authorized!");
+			}
 			entity = fetch(api.getId());
 			// El código no se toca al editar: es lo que guardan las certificaciones ya
 			// registradas, y cambiarlo las dejaría huérfanas.

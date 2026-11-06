@@ -659,7 +659,7 @@ pruebas del proveedor y tiempo límite, `70342cdb` respuestas parciales), con su
 Propiedades nuevas con valor por defecto (`INAtrace.exchangerate.requestTimeoutMs = 30000`), así que los
 despliegues no cambian. 438 pruebas en verde (2 omitidas).
 
-### H34 — La regional edita capas de mapa, certificaciones y factores de cualquier empresa 🟡 *(sin corregir; código del contrato)*
+### H34 — La regional edita capas de mapa, certificaciones y factores de cualquier empresa 🟡 *(corregido; código del contrato)*
 
 Apareció al migrar estos catálogos a la nueva interfaz. Son código propio del contrato (H21 y siguientes).
 `PUT /api/chain/map-layer`, `PUT /api/chain/certification-type` y `PUT /api/chain/conversion/factors`
@@ -670,6 +670,12 @@ En los catálogos del original, editar lo existente es solo del sistema (regla #
 escalada de privilegios, pero sí más alcance del previsto. Corrección: rechazar la edición a la regional,
 como el resto de los catálogos, y en los factores exigir que la empresa sea suya. La v2 ya aplica la regla
 del original (la regional crea pero no edita ni borra).
+
+**Corrección (06.11.2026):** los tres servicios reciben al usuario y rechazan la edición a la regional con
+el mismo «Regional admin not authorized!» que el resto de los catálogos; en los factores, además, la
+regional solo crea uno de empresa si está inscrita en esa empresa. Prueba `RegionalCatalogEditTest` (3
+casos; los dos de rechazo fallan sin el arreglo) y `MapLayerValidationTest` adaptada a la firma nueva.
+441 pruebas en verde (2 omitidas). No es para el original: estos catálogos no existen allá.
 
 **Estado en AgStack (03.11.2026, 18:12):** mergeados #112, #113, #116, #117, #118, #119, #122 y #123;
 frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión;

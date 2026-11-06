@@ -59,9 +59,10 @@ public class ConversionController {
 	@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'REGIONAL_ADMIN')")
 	@Operation(summary = "Create or update a conversion factor.")
 	public ApiResponse<ApiBaseEntity> createOrUpdate(
+			@AuthenticationPrincipal CustomUserDetails authUser,
 			@Valid @RequestBody ApiConversionFactor apiConversionFactor) throws ApiException {
 
-		return new ApiResponse<>(conversionService.createOrUpdate(apiConversionFactor));
+		return new ApiResponse<>(conversionService.createOrUpdate(authUser, apiConversionFactor));
 	}
 
 	@DeleteMapping("factors/{id}")

@@ -4,6 +4,8 @@ import com.abelium.inatrace.api.errors.ApiException;
 import com.abelium.inatrace.components.codebook.maplayer.api.ApiMapLayer;
 import com.abelium.inatrace.db.entities.codebook.MapLayer;
 import com.abelium.inatrace.types.MapLayerType;
+import com.abelium.inatrace.security.service.CustomUserDetails;
+import com.abelium.inatrace.types.UserRole;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,9 @@ import static org.mockito.Mockito.*;
  * No levanta la aplicación ni necesita base de datos.
  */
 class MapLayerValidationTest {
+
+	private static final CustomUserDetails ADMIN =
+			new CustomUserDetails(1L, "admin@test.local", "Admin", "Test", UserRole.SYSTEM_ADMIN);
 
 	private MapLayerService service;
 	private EntityManager em;
@@ -62,7 +67,7 @@ class MapLayerValidationTest {
 		capa.setUrl("https://ejemplo.org/wms");
 		capa.setLayerName(null);
 
-		assertThatThrownBy(() -> service.createOrUpdateMapLayer(capa))
+		assertThatThrownBy(() -> service.createOrUpdateMapLayer(ADMIN, capa))
 				.isInstanceOf(ApiException.class)
 				.hasMessageContaining("Layer name is required");
 	}
@@ -73,7 +78,7 @@ class MapLayerValidationTest {
 		ApiMapLayer capa = capaValida();
 		capa.setUrl("https://ejemplo.org/mapa.png");
 
-		assertThatThrownBy(() -> service.createOrUpdateMapLayer(capa))
+		assertThatThrownBy(() -> service.createOrUpdateMapLayer(ADMIN, capa))
 				.isInstanceOf(ApiException.class)
 				.hasMessageContaining("tile template");
 	}
@@ -84,7 +89,7 @@ class MapLayerValidationTest {
 		ApiMapLayer capa = capaValida();
 		capa.setOpacity(1.5);
 
-		assertThatThrownBy(() -> service.createOrUpdateMapLayer(capa))
+		assertThatThrownBy(() -> service.createOrUpdateMapLayer(ADMIN, capa))
 				.isInstanceOf(ApiException.class)
 				.hasMessageContaining("between 0 and 1");
 	}
@@ -95,7 +100,7 @@ class MapLayerValidationTest {
 		ApiMapLayer capa = capaValida();
 		capa.setUrl("   ");
 
-		assertThatThrownBy(() -> service.createOrUpdateMapLayer(capa))
+		assertThatThrownBy(() -> service.createOrUpdateMapLayer(ADMIN, capa))
 				.isInstanceOf(ApiException.class)
 				.hasMessageContaining("URL is required");
 	}
@@ -109,7 +114,7 @@ class MapLayerValidationTest {
 		when(countQuery.setParameter(anyString(), any())).thenReturn(countQuery);
 		when(countQuery.getSingleResult()).thenReturn(1L);
 
-		assertThatThrownBy(() -> service.createOrUpdateMapLayer(capaValida()))
+		assertThatThrownBy(() -> service.createOrUpdateMapLayer(ADMIN, capaValida()))
 				.isInstanceOf(ApiException.class)
 				.hasMessageContaining("already in use");
 	}
@@ -117,7 +122,7 @@ class MapLayerValidationTest {
 	@Test
 	@DisplayName("Una capa válida se guarda y recibe los valores por defecto")
 	void capaValidaSeGuardaConDefectos() throws ApiException {
-		service.createOrUpdateMapLayer(capaValida());
+		service.createOrUpdateMapLayer(ADMIN, capaValida());
 
 		ArgumentCaptor<MapLayer> captor = ArgumentCaptor.forClass(MapLayer.class);
 		verify(em).persist(captor.capture());

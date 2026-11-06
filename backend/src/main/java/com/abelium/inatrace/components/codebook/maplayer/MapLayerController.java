@@ -3,10 +3,12 @@ package com.abelium.inatrace.components.codebook.maplayer;
 import com.abelium.inatrace.api.*;
 import com.abelium.inatrace.api.errors.ApiException;
 import com.abelium.inatrace.components.codebook.maplayer.api.ApiMapLayer;
+import com.abelium.inatrace.security.service.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -52,9 +54,10 @@ public class MapLayerController {
 	@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'REGIONAL_ADMIN')")
 	@Operation(summary = "Create or update a map layer. If ID is provided, the entity with the provided ID is updated.")
 	public ApiResponse<ApiBaseEntity> createOrUpdateMapLayer(
+			@AuthenticationPrincipal CustomUserDetails authUser,
 			@Valid @RequestBody ApiMapLayer apiMapLayer) throws ApiException {
 
-		return new ApiResponse<>(mapLayerService.createOrUpdateMapLayer(apiMapLayer));
+		return new ApiResponse<>(mapLayerService.createOrUpdateMapLayer(authUser, apiMapLayer));
 	}
 
 	@DeleteMapping("{id}")

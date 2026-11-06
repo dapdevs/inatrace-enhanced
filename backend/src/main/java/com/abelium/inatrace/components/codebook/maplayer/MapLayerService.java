@@ -12,6 +12,8 @@ import com.abelium.inatrace.tools.PaginationTools;
 import com.abelium.inatrace.tools.Queries;
 import com.abelium.inatrace.tools.QueryTools;
 import com.abelium.inatrace.types.MapLayerType;
+import com.abelium.inatrace.security.service.CustomUserDetails;
+import com.abelium.inatrace.types.UserRole;
 import jakarta.transaction.Transactional;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -82,13 +84,17 @@ public class MapLayerService extends BaseService {
 	}
 
 	@Transactional
-	public ApiBaseEntity createOrUpdateMapLayer(ApiMapLayer apiMapLayer) throws ApiException {
+	public ApiBaseEntity createOrUpdateMapLayer(CustomUserDetails authUser, ApiMapLayer apiMapLayer) throws ApiException {
 
 		validate(apiMapLayer);
 
 		MapLayer entity;
 
 		if (apiMapLayer.getId() != null) {
+			// Editing is not permitted for Regional admin (as in the other codebooks)
+			if (authUser.getUserRole() == UserRole.REGIONAL_ADMIN) {
+				throw new ApiException(ApiStatus.UNAUTHORIZED, "Regional admin not authorized!");
+			}
 			entity = fetchMapLayer(apiMapLayer.getId());
 		} else {
 			validateCodeIsFree(apiMapLayer.getCode());

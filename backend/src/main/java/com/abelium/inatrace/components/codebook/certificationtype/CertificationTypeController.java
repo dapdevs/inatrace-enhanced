@@ -5,10 +5,12 @@ import com.abelium.inatrace.api.ApiDefaultResponse;
 import com.abelium.inatrace.api.ApiResponse;
 import com.abelium.inatrace.api.errors.ApiException;
 import com.abelium.inatrace.components.codebook.certificationtype.api.ApiCertificationType;
+import com.abelium.inatrace.security.service.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
@@ -44,9 +46,10 @@ public class CertificationTypeController {
 	@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'REGIONAL_ADMIN')")
 	@Operation(summary = "Create or update a certification type. The code cannot be changed once created.")
 	public ApiResponse<ApiBaseEntity> createOrUpdate(
+			@AuthenticationPrincipal CustomUserDetails authUser,
 			@Valid @RequestBody ApiCertificationType apiCertificationType) throws ApiException {
 
-		return new ApiResponse<>(certificationTypeService.createOrUpdate(apiCertificationType));
+		return new ApiResponse<>(certificationTypeService.createOrUpdate(authUser, apiCertificationType));
 	}
 
 	@DeleteMapping("{id}")
