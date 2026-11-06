@@ -611,7 +611,7 @@ falla sin el arreglo). Propuesto al original como
 `upstream/correcciones/0012-fix-refuse-to-delete-a-value-chain-that-is-in-use.patch`. **En el contrato:**
 aplicado, 398 pruebas en verde (2 omitidas); copia aislada con `dev-h30`.
 
-### H31 — Borrar un elemento de catálogo en uso responde 500 🟡 *(sin corregir)*
+### H31 — Borrar un elemento de catálogo en uso responde 500 🟡 *(corregido; PR enviado)*
 
 Apareció al migrar los catálogos (settings/types) a la nueva interfaz. También está en el original
 (`main` 4091886). Las rutas de borrado de semiproductos, tipos de producto, tipos de instalación,
@@ -622,12 +622,24 @@ factores de conversión, parcelas…). La clave foránea hace fallar el borrado 
 Mismo patrón que H27, H28 y H30, y lo que pide el AGENTS.md propuesto en AgStack (#124): revisar las
 FK y responder 400 claro. La v2 ya explica la causa probable.
 
-### H32 — Borrar un tipo de producto lee el id de la consulta 🟡 *(sin corregir)*
+**Corrección:** ayudante `Queries.isReferenced` y, en cada uno de los seis borrados, la lista de quién
+referencia el elemento; si hay alguno, 400 claro («Cannot delete a … that is in use»). Las traducciones
+se siguen borrando en cascada. Prueba `CodebookDeletionTest` (el caso de rechazo falla sin el arreglo).
+Propuesto al original como [#137](https://github.com/agstack/inatrace-backend/pull/137) (issue #136,
+06.11.2026, firmado DCO, sin atribución de IA como pide su AGENTS.md; 416 pruebas en verde); parche
+`upstream/correcciones/0013-fix-refuse-to-delete-codebook-entries-that-are-in-use.patch`. **En el
+contrato** se suma `ConversionFactor` (entidad propia del fork, también referencia semiproductos) con
+su caso de prueba; 401 pruebas en verde (2 omitidas).
+
+### H32 — Borrar un tipo de producto lee el id de la consulta 🟡 *(conocido en el original; no se reporta)*
 
 `DELETE /api/product-type/{id}` declara el id en la ruta pero lo lee con `@RequestParam("id")`: solo
 funciona con `?id=` además de la ruta. El cliente generado del OpenAPI lo manda así (el spec dice
 `query`), por eso la interfaz actual y la v2 funcionan; quien siga la ruta declarada recibe un error.
-Comprobado en la copia aislada (06.11.2026). Corrección: `@PathVariable`.
+Comprobado en la copia aislada (06.11.2026). **AgStack ya lo tiene documentado** en
+`docs/api-auth-coverage/38-codebooks.md` («Characterized contract finding», también para el GET de
+detalle) y pide tratarlo aparte, porque corregirlo cambia el contrato OpenAPI. No se reporta; la v2
+manda el id en la ruta y en la consulta, como la interfaz actual, y sirve con o sin la corrección.
 
 **Estado en AgStack (03.11.2026, 18:12):** mergeados #112, #113, #116, #117, #118, #119, #122 y #123;
 frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión;

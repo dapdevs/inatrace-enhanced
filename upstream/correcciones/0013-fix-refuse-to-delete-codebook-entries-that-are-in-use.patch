@@ -1,0 +1,391 @@
+From 9b18115c24fe3c04f0cb073aba850027d2e0745f Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Fri, 6 Nov 2026 09:27:25 -0600
+Subject: [PATCH] fix: refuse to delete codebook entries that are in use (#136)
+
+The delete routes for semi-products, product types, facility types,
+measure unit types and processing evidence types and fields removed the
+entry without checking who references it, so deleting one in use failed
+on the foreign key at commit and answered 500.
+
+Each delete now checks the entities that reference the entry and answers
+VALIDATION_ERROR (400) when there are any. The check is a small helper,
+Queries.isReferenced, so every service lists its own references. Unused
+entries are still deleted, with their translations.
+
+CodebookDeletionTest covers an entry of each kind in use (refused and
+kept) and unused (deleted).
+
+Closes #136
+
+Signed-off-by: Rolando QR <rolando@centeran.com>
+---
+ .../facility_type/FacilityTypeService.java    |   5 +
+ .../MeasureUnitTypeService.java               |   9 +
+ .../ProcessingEvidenceTypeService.java        |   6 +
+ .../ProcessingEvidenceFieldService.java       |   6 +
+ .../semiproduct/SemiProductService.java       |   9 +
+ .../product/ProductTypeService.java           |   9 +
+ .../com/abelium/inatrace/tools/Queries.java   |  20 ++
+ .../codebook/CodebookDeletionTest.java        | 201 ++++++++++++++++++
+ 8 files changed, 265 insertions(+)
+ create mode 100644 src/test/java/com/abelium/inatrace/components/codebook/CodebookDeletionTest.java
+
+diff --git a/src/main/java/com/abelium/inatrace/components/codebook/facility_type/FacilityTypeService.java b/src/main/java/com/abelium/inatrace/components/codebook/facility_type/FacilityTypeService.java
+index b2b3e649..3cdada56 100644
+--- a/src/main/java/com/abelium/inatrace/components/codebook/facility_type/FacilityTypeService.java
++++ b/src/main/java/com/abelium/inatrace/components/codebook/facility_type/FacilityTypeService.java
+@@ -87,6 +87,11 @@ public class FacilityTypeService extends BaseService {
+ 	public void deleteFacilityType(Long id) throws ApiException {
+ 
+ 		FacilityType facilityType = fetchFacilityType(id);
++		if (Queries.isReferenced(em, id,
++				"Facility.facilityType",
++				"ValueChainFacilityType.facilityType")) {
++			throw new ApiException(ApiStatus.VALIDATION_ERROR, "Cannot delete a facility type that is in use");
++		}
+ 		em.remove(facilityType);
+ 	}
+ 
+diff --git a/src/main/java/com/abelium/inatrace/components/codebook/measure_unit_type/MeasureUnitTypeService.java b/src/main/java/com/abelium/inatrace/components/codebook/measure_unit_type/MeasureUnitTypeService.java
+index 166a9607..ab55599d 100644
+--- a/src/main/java/com/abelium/inatrace/components/codebook/measure_unit_type/MeasureUnitTypeService.java
++++ b/src/main/java/com/abelium/inatrace/components/codebook/measure_unit_type/MeasureUnitTypeService.java
+@@ -104,6 +104,15 @@ public class MeasureUnitTypeService extends BaseService {
+ 	public void deleteMeasureUnitType(Long id) throws ApiException {
+ 
+ 		MeasureUnitType measureUnitType = fetchMeasureUnitType(id);
++		if (Queries.isReferenced(em, id,
++				"MeasureUnitType.underlyingMeasurementUnitType",
++				"SemiProduct.measurementUnitType",
++				"FinalProduct.measurementUnitType",
++				"ValueChainMeasureUnitType.measureUnitType",
++				"StockOrder.measurementUnitType",
++				"Transaction.inputMeasureUnitType")) {
++			throw new ApiException(ApiStatus.VALIDATION_ERROR, "Cannot delete a measure unit type that is in use");
++		}
+ 		em.remove(measureUnitType);
+ 	}
+ 
+diff --git a/src/main/java/com/abelium/inatrace/components/codebook/processing_evidence_type/ProcessingEvidenceTypeService.java b/src/main/java/com/abelium/inatrace/components/codebook/processing_evidence_type/ProcessingEvidenceTypeService.java
+index 3637dcc6..c7c1fa7f 100644
+--- a/src/main/java/com/abelium/inatrace/components/codebook/processing_evidence_type/ProcessingEvidenceTypeService.java
++++ b/src/main/java/com/abelium/inatrace/components/codebook/processing_evidence_type/ProcessingEvidenceTypeService.java
+@@ -119,6 +119,12 @@ public class ProcessingEvidenceTypeService extends BaseService {
+ 	public void deleteProcessingEvidenceType(Long id) throws ApiException {
+ 
+ 		ProcessingEvidenceType processingEvidenceType = fetchProcessingEvidenceType(id);
++		if (Queries.isReferenced(em, id,
++				"ValueChainProcEvidenceType.processingEvidenceType",
++				"ProcessingActionPET.processingEvidenceType",
++				"StockOrderPETypeValue.processingEvidenceType")) {
++			throw new ApiException(ApiStatus.VALIDATION_ERROR, "Cannot delete a processing evidence type that is in use");
++		}
+ 		em.remove(processingEvidenceType);
+ 	}
+ 
+diff --git a/src/main/java/com/abelium/inatrace/components/codebook/processingevidencefield/ProcessingEvidenceFieldService.java b/src/main/java/com/abelium/inatrace/components/codebook/processingevidencefield/ProcessingEvidenceFieldService.java
+index 11c3aff9..7b51f8d7 100644
+--- a/src/main/java/com/abelium/inatrace/components/codebook/processingevidencefield/ProcessingEvidenceFieldService.java
++++ b/src/main/java/com/abelium/inatrace/components/codebook/processingevidencefield/ProcessingEvidenceFieldService.java
+@@ -109,6 +109,12 @@ public class ProcessingEvidenceFieldService extends BaseService {
+ 	public void deleteProcessingEvidenceField(Long id) throws ApiException {
+ 
+ 		ProcessingEvidenceField processingEvidenceField = fetchProcessingEvidenceField(id);
++		if (Queries.isReferenced(em, id,
++				"ValueChainProcessingEvidenceField.processingEvidenceField",
++				"ProcessingActionPEF.processingEvidenceField",
++				"StockOrderPEFieldValue.processingEvidenceField")) {
++			throw new ApiException(ApiStatus.VALIDATION_ERROR, "Cannot delete a processing evidence field that is in use");
++		}
+ 		em.remove(processingEvidenceField);
+ 	}
+ 
+diff --git a/src/main/java/com/abelium/inatrace/components/codebook/semiproduct/SemiProductService.java b/src/main/java/com/abelium/inatrace/components/codebook/semiproduct/SemiProductService.java
+index 1c7c6379..78f617e7 100644
+--- a/src/main/java/com/abelium/inatrace/components/codebook/semiproduct/SemiProductService.java
++++ b/src/main/java/com/abelium/inatrace/components/codebook/semiproduct/SemiProductService.java
+@@ -144,6 +144,15 @@ public class SemiProductService extends BaseService {
+ 	public void deleteSemiProduct(Long id) throws ApiException {
+ 
+ 		SemiProduct semiProduct = fetchSemiProduct(id);
++		if (Queries.isReferenced(em, id,
++				"ValueChainSemiProduct.semiProduct",
++				"FacilitySemiProduct.semiProduct",
++				"ProcessingAction.inputSemiProduct",
++				"ProcessingActionOutputSemiProduct.outputSemiProduct",
++				"StockOrder.semiProduct",
++				"Transaction.semiProduct")) {
++			throw new ApiException(ApiStatus.VALIDATION_ERROR, "Cannot delete a semi-product that is in use");
++		}
+ 		em.remove(semiProduct);
+ 	}
+ 
+diff --git a/src/main/java/com/abelium/inatrace/components/product/ProductTypeService.java b/src/main/java/com/abelium/inatrace/components/product/ProductTypeService.java
+index dffb69ea..e5f8623c 100644
+--- a/src/main/java/com/abelium/inatrace/components/product/ProductTypeService.java
++++ b/src/main/java/com/abelium/inatrace/components/product/ProductTypeService.java
+@@ -6,6 +6,7 @@ import com.abelium.inatrace.components.common.BaseService;
+ import com.abelium.inatrace.components.product.api.ApiProductType;
+ import com.abelium.inatrace.db.entities.codebook.ProductType;
+ import com.abelium.inatrace.db.entities.codebook.ProductTypeTranslation;
++import com.abelium.inatrace.tools.Queries;
+ import com.abelium.inatrace.types.Language;
+ import org.springframework.context.annotation.Lazy;
+ import org.springframework.stereotype.Service;
+@@ -147,6 +148,14 @@ public class ProductTypeService extends BaseService {
+             throw new ApiException(ApiStatus.NOT_FOUND, PRODUCT_TYPE_DOES_NOT_EXIST);
+         }
+ 
++        if (Queries.isReferenced(em, id,
++                "ValueChain.productType",
++                "FarmPlantInformation.productType",
++                "UserCustomerProductType.productType",
++                "Plot.crop")) {
++            throw new ApiException(ApiStatus.VALIDATION_ERROR, "Cannot delete a product type that is in use");
++        }
++
+         em.remove(productType);
+ 
+         return new ApiDefaultResponse();
+diff --git a/src/main/java/com/abelium/inatrace/tools/Queries.java b/src/main/java/com/abelium/inatrace/tools/Queries.java
+index a06acdb6..2da20948 100644
+--- a/src/main/java/com/abelium/inatrace/tools/Queries.java
++++ b/src/main/java/com/abelium/inatrace/tools/Queries.java
+@@ -13,6 +13,26 @@ import java.util.function.Function;
+ 
+ public class Queries
+ {
++    /**
++     * Whether any of the given entity attributes references the row with this id, for example
++     * {@code "Facility.facilityType"}. Removing a row that is still referenced only fails on the
++     * foreign key at commit, as a generic error, so delete operations check this first and answer
++     * a client error. The attributes are constants in the calling code, never user input.
++     */
++    public static boolean isReferenced(EntityManager em, Long id, String... entityAttributes) {
++        for (String entityAttribute : entityAttributes) {
++            int dot = entityAttribute.indexOf('.');
++            Long references = em.createQuery("SELECT COUNT(e) FROM " + entityAttribute.substring(0, dot)
++                            + " e WHERE e." + entityAttribute.substring(dot + 1) + ".id = :id", Long.class)
++                    .setParameter("id", id)
++                    .getSingleResult();
++            if (references > 0) {
++                return true;
++            }
++        }
++        return false;
++    }
++
+     // for BaseEntity (to automatically convert int -> long if needed)
+     public static <T> T get(EntityManager em, Class<T> cls, long id) {
+         return em.find(cls, id);
+diff --git a/src/test/java/com/abelium/inatrace/components/codebook/CodebookDeletionTest.java b/src/test/java/com/abelium/inatrace/components/codebook/CodebookDeletionTest.java
+new file mode 100644
+index 00000000..014aca9c
+--- /dev/null
++++ b/src/test/java/com/abelium/inatrace/components/codebook/CodebookDeletionTest.java
+@@ -0,0 +1,201 @@
++package com.abelium.inatrace.components.codebook;
++
++import com.abelium.inatrace.components.common.TokenService;
++import com.abelium.inatrace.db.entities.codebook.FacilityType;
++import com.abelium.inatrace.db.entities.codebook.MeasureUnitType;
++import com.abelium.inatrace.db.entities.codebook.ProcessingEvidenceField;
++import com.abelium.inatrace.db.entities.codebook.ProcessingEvidenceType;
++import com.abelium.inatrace.db.entities.codebook.ProductType;
++import com.abelium.inatrace.db.entities.codebook.SemiProduct;
++import com.abelium.inatrace.db.entities.common.User;
++import com.abelium.inatrace.db.entities.value_chain.ValueChain;
++import com.abelium.inatrace.db.entities.value_chain.ValueChainFacilityType;
++import com.abelium.inatrace.db.entities.value_chain.ValueChainProcEvidenceType;
++import com.abelium.inatrace.db.entities.value_chain.ValueChainProcessingEvidenceField;
++import com.abelium.inatrace.db.entities.value_chain.ValueChainSemiProduct;
++import com.abelium.inatrace.db.entities.value_chain.enums.ValueChainStatus;
++import com.abelium.inatrace.db.enums.EvidenceType;
++import com.abelium.inatrace.support.AbstractMySqlIntegrationTest;
++import com.abelium.inatrace.types.ProcessingEvidenceFieldType;
++import com.abelium.inatrace.types.UserRole;
++import com.abelium.inatrace.types.UserStatus;
++import jakarta.persistence.EntityManager;
++import jakarta.servlet.http.Cookie;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.test.context.ActiveProfiles;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.MvcResult;
++import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.math.BigDecimal;
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertNull;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
++
++/**
++ * Deleting a codebook entry that is still in use answers a clear error. Before, semi-products,
++ * product types, facility types, measure unit types and processing evidence types and fields were
++ * removed without checking their references, so the foreign key made the delete fail at commit as a
++ * 500. Unused entries are still deleted.
++ */
++@SpringBootTest
++@AutoConfigureMockMvc
++@ActiveProfiles("test")
++@Transactional
++class CodebookDeletionTest extends AbstractMySqlIntegrationTest {
++
++    @Autowired private MockMvc mockMvc;
++    @Autowired private EntityManager em;
++    @Autowired private TokenService tokenService;
++
++    @Value("${INATrace.auth.accessTokenCookieName}")
++    private String accessCookieName;
++
++    private User admin;
++    private Cookie session;
++
++    private record Entry(String name, Class<?> type, Long id, MockHttpServletRequestBuilder request) { }
++
++    @BeforeEach
++    void seed() {
++        admin = new User();
++        admin.setEmail("codebook-deletion@admin.test");
++        admin.setName("Codebook");
++        admin.setSurname("Deletion");
++        admin.setPassword("not-used-in-this-test");
++        admin.setRole(UserRole.SYSTEM_ADMIN);
++        admin.setStatus(UserStatus.ACTIVE);
++        em.persist(admin);
++        session = new Cookie(accessCookieName, tokenService.createAccessToken(admin));
++    }
++
++    @Test
++    void deleteRefusesEntriesInUse() throws Exception {
++        MeasureUnitType unit = measureUnitType("IN_USE");
++        SemiProduct semiProduct = semiProduct("In use", unit);
++        FacilityType facilityType = facilityType("IN_USE");
++        ProcessingEvidenceType evidenceType = evidenceType("IN_USE");
++        ProcessingEvidenceField evidenceField = evidenceField("IN_USE");
++        ProductType productType = productType("IN_USE");
++
++        // One value chain references them all; the measure unit is referenced by the semi-product.
++        ValueChain valueChain = new ValueChain();
++        valueChain.setName("Codebook deletion");
++        valueChain.setDescription("Codebook deletion");
++        valueChain.setValueChainStatus(ValueChainStatus.ENABLED);
++        valueChain.setCreatedBy(admin);
++        valueChain.setProductType(productType);
++        em.persist(valueChain);
++        em.persist(new ValueChainSemiProduct(valueChain, semiProduct));
++        em.persist(new ValueChainFacilityType(valueChain, facilityType));
++        em.persist(new ValueChainProcEvidenceType(valueChain, evidenceType));
++        em.persist(new ValueChainProcessingEvidenceField(valueChain, evidenceField));
++        em.flush();
++        em.clear();
++
++        for (Entry entry : entries(semiProduct, facilityType, unit, evidenceType, evidenceField, productType)) {
++            MvcResult result = mockMvc.perform(entry.request().cookie(session)).andReturn();
++            assertEquals(400, result.getResponse().getStatus(), entry.name() + ": " + result.getResponse().getContentAsString());
++            assertTrue(result.getResponse().getContentAsString().contains("that is in use"), entry.name());
++            em.clear();
++            assertNotNull(em.find(entry.type(), entry.id()), entry.name() + " should be kept");
++        }
++    }
++
++    @Test
++    void deleteRemovesUnusedEntries() throws Exception {
++        List<Entry> entries = entries(semiProduct("Unused", null), facilityType("UNUSED"), measureUnitType("UNUSED"),
++                evidenceType("UNUSED"), evidenceField("UNUSED"), productType("UNUSED"));
++        em.flush();
++        em.clear();
++
++        for (Entry entry : entries) {
++            MvcResult result = mockMvc.perform(entry.request().cookie(session)).andReturn();
++            assertEquals(200, result.getResponse().getStatus(), entry.name() + ": " + result.getResponse().getContentAsString());
++            em.flush();
++            em.clear();
++            assertNull(em.find(entry.type(), entry.id()), entry.name() + " should be deleted");
++        }
++    }
++
++    // ---------------------------------------------------------------------- helpers
++
++    private List<Entry> entries(SemiProduct semiProduct, FacilityType facilityType, MeasureUnitType unit,
++                                ProcessingEvidenceType evidenceType, ProcessingEvidenceField evidenceField, ProductType productType) {
++        return List.of(
++                new Entry("semi-product", SemiProduct.class, semiProduct.getId(), delete("/api/chain/semi-product/" + semiProduct.getId())),
++                new Entry("facility type", FacilityType.class, facilityType.getId(), delete("/api/chain/facility-type/" + facilityType.getId())),
++                new Entry("measure unit type", MeasureUnitType.class, unit.getId(), delete("/api/chain/measure-unit-type/" + unit.getId())),
++                new Entry("processing evidence type", ProcessingEvidenceType.class, evidenceType.getId(),
++                        delete("/api/chain/processing-evidence-type/" + evidenceType.getId())),
++                new Entry("processing evidence field", ProcessingEvidenceField.class, evidenceField.getId(),
++                        delete("/api/chain/processing-evidence-field/" + evidenceField.getId())),
++                // The product type route binds the id as a query parameter (see docs/api-auth-coverage/38-codebooks.md).
++                new Entry("product type", ProductType.class, productType.getId(),
++                        delete("/api/product-type/" + productType.getId()).param("id", productType.getId().toString())));
++    }
++
++    private MeasureUnitType measureUnitType(String code) {
++        MeasureUnitType unit = new MeasureUnitType("DELETION_" + code, "Deletion " + code, BigDecimal.ONE);
++        em.persist(unit);
++        return unit;
++    }
++
++    private SemiProduct semiProduct(String name, MeasureUnitType unit) {
++        SemiProduct semiProduct = new SemiProduct();
++        semiProduct.setName("Deletion " + name);
++        semiProduct.setDescription("Deletion " + name);
++        semiProduct.setMeasurementUnitType(unit);
++        semiProduct.setSKU(false);
++        semiProduct.setBuyable(true);
++        semiProduct.setSKUEndCustomer(false);
++        em.persist(semiProduct);
++        return semiProduct;
++    }
++
++    private FacilityType facilityType(String code) {
++        FacilityType facilityType = new FacilityType("DELETION_" + code, "Deletion " + code);
++        em.persist(facilityType);
++        return facilityType;
++    }
++
++    private ProcessingEvidenceType evidenceType(String code) {
++        ProcessingEvidenceType evidenceType = new ProcessingEvidenceType();
++        evidenceType.setCode("DELETION_" + code);
++        evidenceType.setLabel("Deletion " + code);
++        evidenceType.setType(EvidenceType.DOCUMENT);
++        evidenceType.setFairness(false);
++        evidenceType.setProvenance(false);
++        evidenceType.setQuality(false);
++        em.persist(evidenceType);
++        return evidenceType;
++    }
++
++    private ProcessingEvidenceField evidenceField(String name) {
++        ProcessingEvidenceField evidenceField = new ProcessingEvidenceField();
++        evidenceField.setFieldName("deletion_" + name.toLowerCase());
++        evidenceField.setLabel("Deletion " + name);
++        evidenceField.setType(ProcessingEvidenceFieldType.STRING);
++        em.persist(evidenceField);
++        return evidenceField;
++    }
++
++    private ProductType productType(String code) {
++        ProductType productType = new ProductType();
++        productType.setCode("DELETION_" + code);
++        productType.setName("Deletion " + code);
++        productType.setDescription("Deletion " + code);
++        em.persist(productType);
++        return productType;
++    }
++}
+-- 
+2.53.0
+

@@ -166,6 +166,20 @@ deleting one in use failed on the foreign key at commit. The patch counts those 
 git am 0012-fix-refuse-to-delete-a-value-chain-that-is-in-use.patch
 ```
 
+## 13. Deleting a codebook entry in use answers 500 (patch 0013)
+
+> Submitted as [#137](https://github.com/agstack/inatrace-backend/pull/137) on 6 November 2026
+> (issue #136).
+
+Semi-products, product types, facility types, measure unit types and processing evidence types and
+fields were removed without checking their references, so deleting one in use failed on the foreign
+key at commit. The patch adds `Queries.isReferenced` and answers 400 from each delete; unused entries
+are still deleted. `CodebookDeletionTest` (2 cases).
+
+```bash
+git am 0013-fix-refuse-to-delete-codebook-entries-that-are-in-use.patch
+```
+
 ## Context
 
 Prepared by **Rolando QR** (rolando@centeran.com), DAP team (dap.rocks), as part of an INATrace
