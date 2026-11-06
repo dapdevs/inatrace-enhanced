@@ -611,6 +611,24 @@ falla sin el arreglo). Propuesto al original como
 `upstream/correcciones/0012-fix-refuse-to-delete-a-value-chain-that-is-in-use.patch`. **En el contrato:**
 aplicado, 398 pruebas en verde (2 omitidas); copia aislada con `dev-h30`.
 
+### H31 — Borrar un elemento de catálogo en uso responde 500 🟡 *(sin corregir)*
+
+Apareció al migrar los catálogos (settings/types) a la nueva interfaz. También está en el original
+(`main` 4091886). Las rutas de borrado de semiproductos, tipos de producto, tipos de instalación,
+unidades de medida y tipos y campos de evidencia hacen `em.remove` sin revisar quién usa el elemento
+(cadenas de valor, instalaciones, acciones de procesamiento, órdenes de stock, productos finales,
+factores de conversión, parcelas…). La clave foránea hace fallar el borrado con **500** y se revierte
+(no se pierde nada). Comprobado en la copia aislada (06.11.2026) con el semiproducto 3 y la unidad 2.
+Mismo patrón que H27, H28 y H30, y lo que pide el AGENTS.md propuesto en AgStack (#124): revisar las
+FK y responder 400 claro. La v2 ya explica la causa probable.
+
+### H32 — Borrar un tipo de producto lee el id de la consulta 🟡 *(sin corregir)*
+
+`DELETE /api/product-type/{id}` declara el id en la ruta pero lo lee con `@RequestParam("id")`: solo
+funciona con `?id=` además de la ruta. El cliente generado del OpenAPI lo manda así (el spec dice
+`query`), por eso la interfaz actual y la v2 funcionan; quien siga la ruta declarada recibe un error.
+Comprobado en la copia aislada (06.11.2026). Corrección: `@PathVariable`.
+
 **Estado en AgStack (03.11.2026, 18:12):** mergeados #112, #113, #116, #117, #118, #119, #122 y #123;
 frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión;
 #132 (H30) abierto el mismo día.
