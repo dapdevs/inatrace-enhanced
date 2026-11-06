@@ -641,7 +641,7 @@ Comprobado en la copia aislada (06.11.2026). **AgStack ya lo tiene documentado**
 detalle) y pide tratarlo aparte, porque corregirlo cambia el contrato OpenAPI. No se reporta; la v2
 manda el id en la ruta y en la consulta, como la interfaz actual, y sirve con o sin la corrección.
 
-### H33 — Activar una moneda puede colgar el pedido 🟠 *(corregido en el original; falta portarlo)*
+### H33 — Activar una moneda puede colgar el pedido 🟠 *(corregido: traído del original)*
 
 Apareció al migrar las monedas a la nueva interfaz. `CurrencyTypeService.updateCurrencies` (se llama al
 activar una moneda) consulta exchangeratesapi.io con `WebClient...block()` **sin tiempo límite** y dentro
@@ -652,6 +652,12 @@ ya lo corrigió** en el #101 (27.10.2026, `b5d2b87f` y `70342cdb`: tiempo límit
 parciales del proveedor), después del punto en que se sincronizó el contrato (`19d0ea3`). Corrección
 para el contrato: traer esos dos commits del original (no se reporta). La v2 avisa que activar puede
 tardar.
+
+**Portado al contrato (06.11.2026):** se trajeron del original los dos commits del #101 (`b5d2b87f`
+pruebas del proveedor y tiempo límite, `70342cdb` respuestas parciales), con sus pruebas
+(`CurrencyProviderContractTest`, `CurrencyProviderWiringTest`) y la nota `docs/stability/currency-provider.md`.
+Propiedades nuevas con valor por defecto (`INAtrace.exchangerate.requestTimeoutMs = 30000`), así que los
+despliegues no cambian. 438 pruebas en verde (2 omitidas).
 
 **Estado en AgStack (03.11.2026, 18:12):** mergeados #112, #113, #116, #117, #118, #119, #122 y #123;
 frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión;
