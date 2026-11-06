@@ -641,6 +641,18 @@ Comprobado en la copia aislada (06.11.2026). **AgStack ya lo tiene documentado**
 detalle) y pide tratarlo aparte, porque corregirlo cambia el contrato OpenAPI. No se reporta; la v2
 manda el id en la ruta y en la consulta, como la interfaz actual, y sirve con o sin la corrección.
 
+### H33 — Activar una moneda puede colgar el pedido 🟠 *(corregido en el original; falta portarlo)*
+
+Apareció al migrar las monedas a la nueva interfaz. `CurrencyTypeService.updateCurrencies` (se llama al
+activar una moneda) consulta exchangeratesapi.io con `WebClient...block()` **sin tiempo límite** y dentro
+de la transacción. Si la conexión se cuelga, el pedido no termina nunca y ocupa un hilo del servidor: en
+la copia aislada (06.11.2026), dos activaciones quedaron colgadas más de 8 minutos (volcado de hilos:
+`Mono.block` en la línea 76) y hubo que reiniciar el backend. Repetirlo agota los hilos. **El original
+ya lo corrigió** en el #101 (27.10.2026, `b5d2b87f` y `70342cdb`: tiempo límite configurable y respuestas
+parciales del proveedor), después del punto en que se sincronizó el contrato (`19d0ea3`). Corrección
+para el contrato: traer esos dos commits del original (no se reporta). La v2 avisa que activar puede
+tardar.
+
 **Estado en AgStack (03.11.2026, 18:12):** mergeados #112, #113, #116, #117, #118, #119, #122 y #123;
 frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión;
 #132 (H30) abierto el mismo día.
