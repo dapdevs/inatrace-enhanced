@@ -1,50 +1,57 @@
 <div id="map-container" class="mt-2">
-    <div class="map" id="{{ mapId }}"></div>
-    <div class="map-style-menu">
-        <div class="form-check form-check-inline">
-            <input class="form-check-input"
-                   type="radio"
-                   [formControl]="mapStyle"
-                   id="satelliteStyle"
-                   value="satellite-streets-v12">
-            <label class="form-check-label" for="satelliteStyle" i18n="@@map.view.satellite">Satellite view</label>
-        </div>
-        <div class="form-check form-check-inline">
-            <input class="form-check-input"
-                   type="radio"
-                   [formControl]="mapStyle"
-                   id="defaultStyle"
-                   value="outdoors-v12">
-            <label class="form-check-label" for="defaultStyle" i18n="@@map.view.default">Default view</label>
+    <div *ngIf="mapUnavailable" class="map map-unavailable">
+        <div class="map-unavailable-message" i18n="@@map.unavailable.message">
+            The map is unavailable. Plot locations are still saved and can be exported.
         </div>
     </div>
-
-    <!-- Control de capas del catálogo. Solo aparece si la institución configuró alguna. -->
-    <div class="map-layer-control" *ngIf="catalogLayers.length > 0">
-        <button type="button"
-                class="map-layer-toggle"
-                (click)="catalogPanelOpen = !catalogPanelOpen"
-                [attr.aria-expanded]="catalogPanelOpen">
-            <span i18n="@@map.layers.title">Layers</span>
-            <span class="map-layer-caret">{{ catalogPanelOpen ? '▾' : '▸' }}</span>
-        </button>
-
-        <div class="map-layer-list" *ngIf="catalogPanelOpen">
-            <div class="map-layer-item" *ngFor="let layer of catalogLayers">
-                <label class="map-layer-label" [title]="layer.description || ''">
-                    <input type="checkbox"
-                           [checked]="catalogVisibility[layer.code]"
-                           (change)="toggleCatalogLayer(layer)">
-                    <span>{{ layer.label }}</span>
-                </label>
-                <input class="map-layer-opacity"
-                       type="range" min="0" max="1" step="0.05"
-                       [value]="layer.opacity === null || layer.opacity === undefined ? 1 : layer.opacity"
-                       [disabled]="!catalogVisibility[layer.code]"
-                       (input)="changeCatalogLayerOpacity(layer, $event.target.value)"
-                       i18n-aria-label="@@map.layers.opacity"
-                       aria-label="Layer opacity">
+    <ng-container *ngIf="!mapUnavailable">
+        <div class="map" id="{{ mapId }}"></div>
+        <div class="map-style-menu">
+            <div class="form-check form-check-inline">
+                <input class="form-check-input"
+                       type="radio"
+                       [formControl]="mapStyle"
+                       id="satelliteStyle"
+                       value="satellite-streets-v12">
+                <label class="form-check-label" for="satelliteStyle" i18n="@@map.view.satellite">Satellite view</label>
+            </div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input"
+                       type="radio"
+                       [formControl]="mapStyle"
+                       id="defaultStyle"
+                       value="outdoors-v12">
+                <label class="form-check-label" for="defaultStyle" i18n="@@map.view.default">Default view</label>
             </div>
         </div>
-    </div>
+
+        <!-- Control de capas del catálogo. Solo aparece si la institución configuró alguna. -->
+        <div class="map-layer-control" *ngIf="catalogLayers.length > 0">
+            <button type="button"
+                    class="map-layer-toggle"
+                    (click)="catalogPanelOpen = !catalogPanelOpen"
+                    [attr.aria-expanded]="catalogPanelOpen">
+                <span i18n="@@map.layers.title">Layers</span>
+                <span class="map-layer-caret">{{ catalogPanelOpen ? '▾' : '▸' }}</span>
+            </button>
+
+            <div class="map-layer-list" *ngIf="catalogPanelOpen">
+                <div class="map-layer-item" *ngFor="let layer of catalogLayers">
+                    <label class="map-layer-label" [title]="layer.description || ''">
+                        <input type="checkbox"
+                               [checked]="catalogVisibility[layer.code]"
+                               (change)="toggleCatalogLayer(layer)">
+                        <span>{{ layer.label }}</span>
+                    </label>
+                    <input class="map-layer-opacity"
+                           type="range" min="0" max="1" step="0.05"
+                           [value]="layer.opacity === null || layer.opacity === undefined ? 1 : layer.opacity"
+                           [disabled]="!catalogVisibility[layer.code]"
+                           (input)="changeCatalogLayerOpacity(layer, $event.target.value)"
+                           i18n-aria-label="@@map.layers.opacity"
+                           aria-label="Layer opacity">
+                </div>
+            </div>
+        </div>
+    </ng-container>
 </div>
