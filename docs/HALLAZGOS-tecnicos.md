@@ -692,6 +692,26 @@ seteo definitivo por institución (relevante para el Hito 2).
 
 ---
 
+## Traído del original después de la sincronización (07.11.2026)
+
+El contrato se sincronizó con el original en `19d0ea3` (29.10.2026). Desde entonces, AgStack sumó arreglos
+de otras personas que el contrato no tenía. Se trajeron los que corrigen fallas reales; se dejaron fuera los
+que solo agregan pruebas o herramientas (presupuestos de consultas SQL, piloto de pruebas de mutación,
+camino de actualización de la base #88), que se pueden sumar más adelante.
+
+| Original | Qué corrige | Commit en el contrato |
+|---|---|---|
+| backend #120 (`da0b8b7`, `1721e72`) | Importar una planilla de productores inválida respondía 500; ahora 400 con un mensaje claro | `4bb2db2` |
+| backend #110 (`32f4781`, `73999c3`) | La exportación de entregas hacía más consultas cuanto más entregas había, y fallaba con entregas incompletas | `c2093ad` |
+| backend #100 (`21f80ae`) | Las fallas de Beyco (token inválido, respuesta vacía, red) respondían 500; ahora 503 con mensaje, y tiempos límite configurables (30 s por defecto) | `bc80607` |
+| frontend #5 (`07c2f0b`, `9a22aad`, `a7af551`, `5c5432e`, `9becbda`) | La vitrina dejaba el recorrido vacío si la etiqueta no tenía historial; el mapa quedaba en blanco sin token de Mapbox o con el token rechazado; sin clave de Google Maps aparecía un diálogo de error | `eced3df` |
+| frontend #32 (`29b0fd4`) | Una falla de Beyco daba la oferta por creada | `c2c6201` |
+
+El componente del mapa se fusionó a mano con las capas del catálogo (D2). Se trajo además la base de pruebas
+del frontend del original (`npm run test:ci`), y el aviso del mapa y el control de capas quedaron traducidos
+al español. Pruebas: 463 del backend (2 omitidas) y 17 nuevas del frontend, en verde; la compilación de
+producción del frontend pasa.
+
 ## Cómo se usan estos hallazgos en el contrato
 
 - **Hito 4 (soporte correctivo):** H1–H5 son incidencias con diagnóstico y corrección documentados.
