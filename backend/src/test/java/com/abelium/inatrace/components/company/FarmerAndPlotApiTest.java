@@ -21,6 +21,8 @@ import com.abelium.inatrace.types.Gender;
 import com.abelium.inatrace.types.UserCustomerType;
 import com.abelium.inatrace.types.UserRole;
 import com.abelium.inatrace.types.UserStatus;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.mapbox.geojson.Feature;
 import com.mapbox.geojson.FeatureCollection;
 import com.mapbox.turf.TurfMeasurement;
@@ -116,6 +118,7 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 	private Long acmePlotId;
 	private Long acmeSecondFarmerPlotId;
 	private Long coffeeProductTypeId;
+	private Long rwandaId;
 
 	private Cookie aliceSession;
 	private Cookie bobSession;
@@ -168,6 +171,7 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 		acmePlotId = acmePlot.getId();
 		acmeSecondFarmerPlotId = acmeSecondPlot.getId();
 		coffeeProductTypeId = coffee.getId();
+		rwandaId = rwanda.getId();
 
 		aliceSession = sessionCookie(alice);
 		bobSession = sessionCookie(bob);
@@ -560,6 +564,116 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 				"a zip of another tenant's farmer register was downloaded");
 	}
 
+	// ------------------------------------------------------------------ incomplete records
+
+	@Test
+	@DisplayName("A farmer without an address or a gender, which the API accepts, does not break the farmer export")
+	void farmerWithoutAddressOrGenderDoesNotBreakTheExport() throws Exception {
+
+		MvcResult added = mockMvc.perform(post("/api/company/userCustomers/add/" + acmeId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"type\":\"FARMER\",\"name\":\"Bare\",\"surname\":\"Minimum\"}")
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, added.getResponse().getStatus(), body(added));
+
+		assertFarmerExportIsAZip("one farmer without an address or a gender");
+	}
+
+	@Test
+	@DisplayName("A farmer stored without a country is still listed, readable and exportable, and can be fixed")
+	void farmerStoredWithoutCountryIsReadableExportableAndFixable() throws Exception {
+
+		UserCustomer stored = farmer(em.find(Company.class, acmeId), "Old", "Countryless", null,
+				em.find(ProductType.class, coffeeProductTypeId));
+		em.flush();
+		em.clear();
+		Long storedId = stored.getId();
+
+		MvcResult list = mockMvc.perform(get("/api/company/userCustomers/" + acmeId + "/FARMER")
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, list.getResponse().getStatus(), body(list));
+		assertTrue(body(list).contains("Countryless"), "the farmer without a country should be listed");
+
+		MvcResult one = mockMvc.perform(get("/api/company/userCustomers/" + storedId)
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, one.getResponse().getStatus(), body(one));
+
+		assertFarmerExportIsAZip("one farmer stored without a country");
+
+		// Fixed the way the UIs edit a farmer: the record as the API returns it, now with a country.
+		ObjectNode asReturned = (ObjectNode) new ObjectMapper().readTree(body(one)).get("data");
+		((ObjectNode) asReturned.get("location").get("address")).putObject("country").put("id", rwandaId);
+
+		MvcResult fixed = mockMvc.perform(put("/api/company/userCustomers/edit")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(asReturned.toString())
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, fixed.getResponse().getStatus(), body(fixed));
+
+		em.flush();
+		em.clear();
+		assertEquals(rwandaId, em.find(UserCustomer.class, storedId).getUserCustomerLocation().getAddress().getCountry().getId(),
+				"adding the country should fix the stored record");
+	}
+
+	@Test
+	@DisplayName("An address without a country is rejected as an invalid request, not as an internal error")
+	void addressWithoutCountryIsRejectedAsInvalid() throws Exception {
+
+		long before = farmersWithSurname("Nocountry");
+
+		MvcResult added = mockMvc.perform(post("/api/company/userCustomers/add/" + acmeId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"type\":\"FARMER\",\"name\":\"Address\",\"surname\":\"Nocountry\",\"gender\":\"MALE\","
+								+ "\"location\":{\"address\":{\"city\":\"Nyabihu\"}}}")
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(400, added.getResponse().getStatus(),
+				"a new farmer whose address has no country must be rejected as an invalid request: " + body(added));
+		assertTrue(body(added).contains("INVALID_REQUEST"), body(added));
+		assertEquals(before, farmersWithSurname("Nocountry"), "a rejected farmer must not be stored");
+
+		// In this fork an edit without a country keeps the stored one (H16): it is only refused when the
+		// farmer has none to keep.
+		UserCustomer stored = farmer(em.find(Company.class, acmeId), "Still", "Countryless", null,
+				em.find(ProductType.class, coffeeProductTypeId));
+		em.flush();
+		em.clear();
+
+		MvcResult edited = mockMvc.perform(put("/api/company/userCustomers/edit")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"id\":" + stored.getId() + ",\"type\":\"FARMER\",\"name\":\"Still\","
+								+ "\"surname\":\"Renamed\",\"location\":{\"address\":{\"city\":\"Nyabihu\"}}}")
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(400, edited.getResponse().getStatus(),
+				"an edit that leaves the address without any country must be rejected as an invalid request: " + body(edited));
+
+		em.flush();
+		em.clear();
+		assertEquals("Countryless", em.find(UserCustomer.class, stored.getId()).getSurname(),
+				"a rejected edit must not change the farmer");
+
+		MvcResult kept = mockMvc.perform(put("/api/company/userCustomers/edit")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"id\":" + acmeFarmerId + ",\"type\":\"FARMER\",\"name\":\"" + FARMER_NAME + "\","
+								+ "\"surname\":\"" + FARMER_SURNAME + "\",\"location\":{\"address\":{\"city\":\"Nyabihu\"}}}")
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(200, kept.getResponse().getStatus(), body(kept));
+		em.flush();
+		em.clear();
+		assertEquals(rwandaId, em.find(UserCustomer.class, acmeFarmerId).getUserCustomerLocation().getAddress().getCountry().getId(),
+				"an edit without a country keeps the one the farmer had");
+	}
+
 	// ------------------------------------------------------------------ writes
 
 	@Test
@@ -706,6 +820,23 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 	 * A farmer complete enough for the Excel export, which reads the address, the country and the
 	 * gender without checking any of them for null.
 	 */
+	private void assertFarmerExportIsAZip(String withWhat) throws Exception {
+
+		MvcResult result = mockMvc.perform(get("/api/company/userCustomers/" + acmeId + "/exportFarmerData")
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(200, result.getResponse().getStatus(), "the farmer export failed with " + withWhat + ": " + body(result));
+		byte[] zip = result.getResponse().getContentAsByteArray();
+		assertTrue(zip.length > 1 && zip[0] == 'P' && zip[1] == 'K', "the export should be a zip archive");
+	}
+
+	private long farmersWithSurname(String surname) {
+		return em.createQuery("SELECT COUNT(uc) FROM UserCustomer uc WHERE uc.surname = :surname", Long.class)
+				.setParameter("surname", surname)
+				.getSingleResult();
+	}
+
 	private UserCustomer farmer(Company company, String name, String surname, Country country, ProductType crop) {
 
 		Address address = new Address();
