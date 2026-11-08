@@ -189,7 +189,9 @@ A farmer added without an address or a gender (the API accepts both) made the co
 export answer 500; a farmer stored without a country broke the list, the detail and the export, because
 `CountryMapper` dereferenced the missing country; and an address without a country answered 500 on add
 and edit. The patch makes the mapper and the export tolerate missing values and rejects an address
-without a country with 400. `FarmerAndPlotApiTest` (3 cases).
+without a country with 400. `FarmerAndPlotApiTest` (3 cases, plus a check that adding and editing a
+farmer stay `@Transactional`). Two commits: the second one moves `@Transactional` back onto
+`addUserCustomer`, which the first one had displaced by mistake.
 
 ```bash
 git am 0014-fix-keep-the-farmer-list-and-export-working-with-incomplete-addresses.patch

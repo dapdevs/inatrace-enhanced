@@ -719,7 +719,7 @@ uno que exige `@Transactional` en el alta y la edición: en la primera versión 
 entre la anotación y `addUserCustomer`, el alta perdió su transacción y las pruebas no lo vieron (corren
 dentro de una); lo detectó la copia aislada. 467 pruebas en verde (2 omitidas). Propuesto al original como
 [#143](https://github.com/agstack/inatrace-backend/pull/143) (issue #142, 08.11.2026, firmado DCO, sin
-atribución de IA; 418 pruebas en verde); allí la edición siempre exige el país, porque el original lo lee
+atribución de IA; 419 pruebas en verde; dos commits: el segundo corrige la misma anotación desplazada); allí la edición siempre exige el país, porque el original lo lee
 sin revisar. Parche `upstream/correcciones/0014-fix-keep-the-farmer-list-and-export-working-with-incomplete-addresses.patch`.
 
 Quedan anotados, sin tocar: la exportación GeoJSON de productores falla con una parcela sin

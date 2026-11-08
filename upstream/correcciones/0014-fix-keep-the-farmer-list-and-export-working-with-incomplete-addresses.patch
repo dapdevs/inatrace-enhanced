@@ -1,8 +1,8 @@
 From 140246b430d3988465f5fcd1214aa45ef6900376 Mon Sep 17 00:00:00 2001
 From: Rolando QR <rolando@centeran.com>
 Date: Sun, 8 Nov 2026 07:38:51 -0600
-Subject: [PATCH] fix: keep the farmer list and export working with incomplete
- addresses
+Subject: [PATCH 1/2] fix: keep the farmer list and export working with
+ incomplete addresses
 
 The farmer export failed with a 500 for the whole company when a single
 farmer had no address or no gender, which the API accepts. A farmer
@@ -326,6 +326,86 @@ index 146e1bdc..9a63af1b 100644
  	private UserCustomer farmer(Company company, String name, String surname, Country country, ProductType crop) {
  
  		Address address = new Address();
+-- 
+2.53.0
+
+
+From 37d204c84911a52a2a6f1e0fa083203cc44e44f1 Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Sun, 8 Nov 2026 07:54:43 -0600
+Subject: [PATCH 2/2] fix: keep @Transactional on addUserCustomer
+
+The previous commit placed the new requireCountryInAddress helper between
+the @Transactional annotation and addUserCustomer, so adding a farmer ran
+without a transaction (TransactionRequiredException on persist). The
+integration tests did not notice because they run inside a test
+transaction; it showed up against a running deployment.
+
+- Move the annotation back to addUserCustomer.
+- FarmerAndPlotApiTest: check that adding and editing a farmer stay
+  @Transactional.
+
+Refs #142
+
+Signed-off-by: Rolando QR <rolando@centeran.com>
+---
+ .../components/company/CompanyService.java        |  2 +-
+ .../components/company/FarmerAndPlotApiTest.java  | 15 +++++++++++++++
+ 2 files changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/src/main/java/com/abelium/inatrace/components/company/CompanyService.java b/src/main/java/com/abelium/inatrace/components/company/CompanyService.java
+index 8cb7ae1b..5dae2834 100644
+--- a/src/main/java/com/abelium/inatrace/components/company/CompanyService.java
++++ b/src/main/java/com/abelium/inatrace/components/company/CompanyService.java
+@@ -863,7 +863,6 @@ public class CompanyService extends BaseService {
+ 		return FeatureCollection.fromFeatures(features).toJson().getBytes();
+ 	}
+ 
+-	@Transactional
+ 	/**
+ 	 * A farmer or collector may have no address at all, but an address always names its country:
+ 	 * the response mappers and the farmer export read it. Without this check such a request failed
+@@ -880,6 +879,7 @@ public class CompanyService extends BaseService {
+ 		}
+ 	}
+ 
++	@Transactional
+ 	public ApiUserCustomer addUserCustomer(Long companyId, ApiUserCustomer apiUserCustomer, CustomUserDetails user, Language language) throws ApiException {
+ 
+ 		Company company = companyQueries.fetchCompany(companyId);
+diff --git a/src/test/java/com/abelium/inatrace/components/company/FarmerAndPlotApiTest.java b/src/test/java/com/abelium/inatrace/components/company/FarmerAndPlotApiTest.java
+index 9a63af1b..3ee54d5f 100644
+--- a/src/test/java/com/abelium/inatrace/components/company/FarmerAndPlotApiTest.java
++++ b/src/test/java/com/abelium/inatrace/components/company/FarmerAndPlotApiTest.java
+@@ -45,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
+ import java.math.BigDecimal;
+ import java.nio.charset.StandardCharsets;
+ import java.util.ArrayList;
++import java.util.Arrays;
+ import java.util.List;
+ 
+ import static org.junit.jupiter.api.Assertions.assertEquals;
+@@ -654,6 +655,20 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
+ 				"a rejected edit must not change the farmer");
+ 	}
+ 
++	@Test
++	@DisplayName("Adding and editing a farmer each run in their own transaction")
++	void farmerWritesAreTransactional() {
++
++		// These tests run inside a test transaction, so a missing @Transactional on the service would
++		// go unnoticed here and only fail in production (TransactionRequiredException on persist).
++		for (String method : List.of("addUserCustomer", "updateUserCustomer")) {
++			boolean transactional = Arrays.stream(CompanyService.class.getMethods())
++					.filter(m -> m.getName().equals(method))
++					.anyMatch(m -> m.isAnnotationPresent(jakarta.transaction.Transactional.class));
++			assertTrue(transactional, "CompanyService." + method + " must be @Transactional");
++		}
++	}
++
+ 	// ------------------------------------------------------------------ writes
+ 
+ 	@Test
 -- 
 2.53.0
 
