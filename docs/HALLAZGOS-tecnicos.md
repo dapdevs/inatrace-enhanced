@@ -714,8 +714,10 @@ con datos viejos o con clientes de la API.
 **Corrección:** `CountryMapper` devuelve null si falta el país (como ya hacía `CommonApiTools`), la
 exportación deja celdas vacías y el alta responde 400 «The address needs a country». **En el contrato**
 la edición conserva el criterio de H16 (una dirección sin país conserva el país guardado) y solo se
-rechaza si no hay ninguno que conservar. Tres casos en `FarmerAndPlotApiTest` (fallan sin el arreglo);
-466 pruebas en verde (2 omitidas). Propuesto al original como
+rechaza si no hay ninguno que conservar. Tres casos en `FarmerAndPlotApiTest` (fallan sin el arreglo) y
+uno que exige `@Transactional` en el alta y la edición: en la primera versión el método auxiliar quedó
+entre la anotación y `addUserCustomer`, el alta perdió su transacción y las pruebas no lo vieron (corren
+dentro de una); lo detectó la copia aislada. 467 pruebas en verde (2 omitidas). Propuesto al original como
 [#143](https://github.com/agstack/inatrace-backend/pull/143) (issue #142, 08.11.2026, firmado DCO, sin
 atribución de IA; 418 pruebas en verde); allí la edición siempre exige el país, porque el original lo lee
 sin revisar. Parche `upstream/correcciones/0014-fix-keep-the-farmer-list-and-export-working-with-incomplete-addresses.patch`.
