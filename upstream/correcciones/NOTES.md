@@ -180,6 +180,21 @@ are still deleted. `CodebookDeletionTest` (2 cases).
 git am 0013-fix-refuse-to-delete-codebook-entries-that-are-in-use.patch
 ```
 
+## 14. Incomplete farmer addresses break the farmer list and export (patch 0014)
+
+> Submitted as [#143](https://github.com/agstack/inatrace-backend/pull/143) on 8 November 2026
+> (issue #142).
+
+A farmer added without an address or a gender (the API accepts both) made the company's farmer
+export answer 500; a farmer stored without a country broke the list, the detail and the export, because
+`CountryMapper` dereferenced the missing country; and an address without a country answered 500 on add
+and edit. The patch makes the mapper and the export tolerate missing values and rejects an address
+without a country with 400. `FarmerAndPlotApiTest` (3 cases).
+
+```bash
+git am 0014-fix-keep-the-farmer-list-and-export-working-with-incomplete-addresses.patch
+```
+
 ## Context
 
 Prepared by **Rolando QR** (rolando@centeran.com), DAP team (dap.rocks), as part of an INATrace

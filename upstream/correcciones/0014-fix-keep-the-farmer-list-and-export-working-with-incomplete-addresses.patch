@@ -1,0 +1,331 @@
+From 140246b430d3988465f5fcd1214aa45ef6900376 Mon Sep 17 00:00:00 2001
+From: Rolando QR <rolando@centeran.com>
+Date: Sun, 8 Nov 2026 07:38:51 -0600
+Subject: [PATCH] fix: keep the farmer list and export working with incomplete
+ addresses
+
+The farmer export failed with a 500 for the whole company when a single
+farmer had no address or no gender, which the API accepts. A farmer
+stored with an address but no country made the farmer list, the farmer
+detail and the export fail, because CountryMapper dereferenced the
+missing country. Adding or editing a farmer with an address but no
+country also answered 500 while mapping the response.
+
+- CountryMapper.toApiCountry returns null for a missing country, as
+  CommonApiTools.toApiCountry already does.
+- fillFarmersExcelData leaves empty cells for a missing address, country
+  or gender.
+- Adding or editing a farmer whose address has no country is rejected
+  with INVALID_REQUEST (400) before anything is changed.
+- FarmerAndPlotApiTest: three cases that fail against the previous code.
+
+Closes #142
+
+Signed-off-by: Rolando QR <rolando@centeran.com>
+---
+ .../common/mappers/CountryMapper.java         |   4 +
+ .../components/company/CompanyService.java    |  57 ++++++---
+ .../company/FarmerAndPlotApiTest.java         | 111 ++++++++++++++++++
+ 3 files changed, 156 insertions(+), 16 deletions(-)
+
+diff --git a/src/main/java/com/abelium/inatrace/components/common/mappers/CountryMapper.java b/src/main/java/com/abelium/inatrace/components/common/mappers/CountryMapper.java
+index b0db045b..75b851ce 100644
+--- a/src/main/java/com/abelium/inatrace/components/common/mappers/CountryMapper.java
++++ b/src/main/java/com/abelium/inatrace/components/common/mappers/CountryMapper.java
+@@ -6,6 +6,10 @@ import com.abelium.inatrace.db.entities.common.Country;
+ public class CountryMapper {
+ 
+     public static ApiCountry toApiCountry(Country entity) {
++        // Older addresses may have been stored without a country: read them as "no country".
++        if (entity == null) {
++            return null;
++        }
+         ApiCountry apiCountry = new ApiCountry();
+         apiCountry.setId(entity.getId());
+         apiCountry.setName(entity.getName());
+diff --git a/src/main/java/com/abelium/inatrace/components/company/CompanyService.java b/src/main/java/com/abelium/inatrace/components/company/CompanyService.java
+index 33948f92..8cb7ae1b 100644
+--- a/src/main/java/com/abelium/inatrace/components/company/CompanyService.java
++++ b/src/main/java/com/abelium/inatrace/components/company/CompanyService.java
+@@ -9,6 +9,7 @@ import com.abelium.inatrace.components.agstack.api.ApiRegisterFieldBoundaryRespo
+ import com.abelium.inatrace.components.common.BaseService;
+ import com.abelium.inatrace.components.common.CommonService;
+ import com.abelium.inatrace.components.common.api.ApiCertification;
++import com.abelium.inatrace.components.common.api.ApiCountry;
+ import com.abelium.inatrace.components.company.api.*;
+ import com.abelium.inatrace.components.company.mappers.CompanyCustomerMapper;
+ import com.abelium.inatrace.components.company.mappers.PlotMapper;
+@@ -620,62 +621,68 @@ public class CompanyService extends BaseService {
+ 		farmerRow.createCell(3, CellType.STRING).setCellValue(apiUserCustomer.getName());
+ 		// farmersSheet.autoSizeColumn(3);
+ 
++		// The API accepts a farmer without an address, without a country or without a gender: one such
++		// record must not make the whole company's export fail, so missing values become empty cells.
++		ApiAddress address = apiUserCustomer.getLocation() != null && apiUserCustomer.getLocation().getAddress() != null
++				? apiUserCustomer.getLocation().getAddress()
++				: new ApiAddress();
++
+ 		// Create village column
+-		farmerRow.createCell(4, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getVillage());
++		farmerRow.createCell(4, CellType.STRING).setCellValue(address.getVillage());
+ 		// farmersSheet.autoSizeColumn(4);
+ 
+ 		// Create cell column
+-		farmerRow.createCell(5, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getCell());
++		farmerRow.createCell(5, CellType.STRING).setCellValue(address.getCell());
+ 		// farmersSheet.autoSizeColumn(5);
+ 
+ 		// Create sector column
+-		farmerRow.createCell(6, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getSector());
++		farmerRow.createCell(6, CellType.STRING).setCellValue(address.getSector());
+ 		// farmersSheet.autoSizeColumn(6);
+ 
+ 		// Create Honduras farm column
+-		farmerRow.createCell(7, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getHondurasFarm());
++		farmerRow.createCell(7, CellType.STRING).setCellValue(address.getHondurasFarm());
+ 		// farmersSheet.autoSizeColumn(7);
+ 
+ 		// Create Honduras village column
+-		farmerRow.createCell(8, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getHondurasVillage());
++		farmerRow.createCell(8, CellType.STRING).setCellValue(address.getHondurasVillage());
+ 		// farmersSheet.autoSizeColumn(8);
+ 
+ 		// Create Honduras municipality column
+-		farmerRow.createCell(9, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getHondurasMunicipality());
++		farmerRow.createCell(9, CellType.STRING).setCellValue(address.getHondurasMunicipality());
+ 		// farmersSheet.autoSizeColumn(9);
+ 
+ 		// Create Honduras department column
+-		farmerRow.createCell(10, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getHondurasDepartment());
++		farmerRow.createCell(10, CellType.STRING).setCellValue(address.getHondurasDepartment());
+ 		// farmersSheet.autoSizeColumn(10);
+ 
+ 		// Create street address column
+-		farmerRow.createCell(11, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getAddress());
++		farmerRow.createCell(11, CellType.STRING).setCellValue(address.getAddress());
+ 		// farmersSheet.autoSizeColumn(11);
+ 
+ 		// Create city/town/village column
+-		farmerRow.createCell(12, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getCity());
++		farmerRow.createCell(12, CellType.STRING).setCellValue(address.getCity());
+ 		// farmersSheet.autoSizeColumn(12);
+ 
+ 		// Create state/province/region column
+-		farmerRow.createCell(13, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getState());
++		farmerRow.createCell(13, CellType.STRING).setCellValue(address.getState());
+ 		// farmersSheet.autoSizeColumn(13);
+ 
+ 		// Create ZIP/postal code column
+-		farmerRow.createCell(14, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getZip());
++		farmerRow.createCell(14, CellType.STRING).setCellValue(address.getZip());
+ 		// farmersSheet.autoSizeColumn(14);
+ 
+ 		// Create additional address column
+-		farmerRow.createCell(15, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getOtherAddress());
++		farmerRow.createCell(15, CellType.STRING).setCellValue(address.getOtherAddress());
+ 		// farmersSheet.autoSizeColumn(15);
+ 
+ 		// Create country column
+-		farmerRow.createCell(16, CellType.STRING).setCellValue(apiUserCustomer.getLocation().getAddress().getCountry().getName());
++		farmerRow.createCell(16, CellType.STRING).setCellValue(address.getCountry() != null ? address.getCountry().getName() : null);
+ 		// farmersSheet.autoSizeColumn(16);
+ 
+ 		// Create gender column
+-		farmerRow.createCell(17, CellType.STRING).setCellValue(TranslateTools.getTranslatedValue(
+-				messageSource, "export.farmers.column.gender.value." + apiUserCustomer.getGender().toString(), Language.EN
+-		));
++		farmerRow.createCell(17, CellType.STRING).setCellValue(apiUserCustomer.getGender() != null
++				? TranslateTools.getTranslatedValue(messageSource, "export.farmers.column.gender.value." + apiUserCustomer.getGender(), Language.EN)
++				: null);
+ 		// farmersSheet.autoSizeColumn(17);
+ 
+ 		// Create phone number column
+@@ -857,10 +864,27 @@ public class CompanyService extends BaseService {
+ 	}
+ 
+ 	@Transactional
++	/**
++	 * A farmer or collector may have no address at all, but an address always names its country:
++	 * the response mappers and the farmer export read it. Without this check such a request failed
++	 * later, while mapping the response, with an internal error (HTTP 500).
++	 */
++	private static void requireCountryInAddress(ApiUserCustomer apiUserCustomer) throws ApiException {
++		ApiUserCustomerLocation location = apiUserCustomer.getLocation();
++		if (location == null || location.getAddress() == null) {
++			return;
++		}
++		ApiCountry country = location.getAddress().getCountry();
++		if (country == null || country.getId() == null) {
++			throw new ApiException(ApiStatus.INVALID_REQUEST, "The address needs a country");
++		}
++	}
++
+ 	public ApiUserCustomer addUserCustomer(Long companyId, ApiUserCustomer apiUserCustomer, CustomUserDetails user, Language language) throws ApiException {
+ 
+ 		Company company = companyQueries.fetchCompany(companyId);
+ 		PermissionsUtil.checkUserIfCompanyEnrolled(company.getUsers().stream().toList(), user);
++		requireCountryInAddress(apiUserCustomer);
+ 
+ 		UserCustomer userCustomer = new UserCustomer();
+ 		userCustomer.setCompany(company);
+@@ -1017,6 +1041,7 @@ public class CompanyService extends BaseService {
+ 
+ 		UserCustomer userCustomer = fetchUserCustomer(apiUserCustomer.getId());
+ 		PermissionsUtil.checkUserIfCompanyEnrolled(userCustomer.getCompany().getUsers().stream().toList(), user);
++		requireCountryInAddress(apiUserCustomer);
+ 
+ 		userCustomer.setName(apiUserCustomer.getName());
+ 		userCustomer.setSurname(apiUserCustomer.getSurname());
+diff --git a/src/test/java/com/abelium/inatrace/components/company/FarmerAndPlotApiTest.java b/src/test/java/com/abelium/inatrace/components/company/FarmerAndPlotApiTest.java
+index 146e1bdc..9a63af1b 100644
+--- a/src/test/java/com/abelium/inatrace/components/company/FarmerAndPlotApiTest.java
++++ b/src/test/java/com/abelium/inatrace/components/company/FarmerAndPlotApiTest.java
+@@ -21,6 +21,8 @@ import com.abelium.inatrace.types.Gender;
+ import com.abelium.inatrace.types.UserCustomerType;
+ import com.abelium.inatrace.types.UserRole;
+ import com.abelium.inatrace.types.UserStatus;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.fasterxml.jackson.databind.node.ObjectNode;
+ import com.mapbox.geojson.Feature;
+ import com.mapbox.geojson.FeatureCollection;
+ import com.mapbox.turf.TurfMeasurement;
+@@ -116,6 +118,7 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
+ 	private Long acmePlotId;
+ 	private Long acmeSecondFarmerPlotId;
+ 	private Long coffeeProductTypeId;
++	private Long rwandaId;
+ 
+ 	private Cookie aliceSession;
+ 	private Cookie bobSession;
+@@ -168,6 +171,7 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
+ 		acmePlotId = acmePlot.getId();
+ 		acmeSecondFarmerPlotId = acmeSecondPlot.getId();
+ 		coffeeProductTypeId = coffee.getId();
++		rwandaId = rwanda.getId();
+ 
+ 		aliceSession = sessionCookie(alice);
+ 		bobSession = sessionCookie(bob);
+@@ -560,6 +564,96 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
+ 				"a zip of another tenant's farmer register was downloaded");
+ 	}
+ 
++	// ------------------------------------------------------------------ incomplete records
++
++	@Test
++	@DisplayName("A farmer without an address or a gender, which the API accepts, does not break the farmer export")
++	void farmerWithoutAddressOrGenderDoesNotBreakTheExport() throws Exception {
++
++		MvcResult added = mockMvc.perform(post("/api/company/userCustomers/add/" + acmeId)
++						.contentType(MediaType.APPLICATION_JSON)
++						.content("{\"type\":\"FARMER\",\"name\":\"Bare\",\"surname\":\"Minimum\"}")
++						.cookie(aliceSession))
++				.andReturn();
++		assertEquals(200, added.getResponse().getStatus(), body(added));
++
++		assertFarmerExportIsAZip("one farmer without an address or a gender");
++	}
++
++	@Test
++	@DisplayName("A farmer stored without a country is still listed, readable and exportable, and can be fixed")
++	void farmerStoredWithoutCountryIsReadableExportableAndFixable() throws Exception {
++
++		UserCustomer stored = farmer(em.find(Company.class, acmeId), "Old", "Countryless", null,
++				em.find(ProductType.class, coffeeProductTypeId));
++		em.flush();
++		em.clear();
++		Long storedId = stored.getId();
++
++		MvcResult list = mockMvc.perform(get("/api/company/userCustomers/" + acmeId + "/FARMER")
++						.cookie(aliceSession))
++				.andReturn();
++		assertEquals(200, list.getResponse().getStatus(), body(list));
++		assertTrue(body(list).contains("Countryless"), "the farmer without a country should be listed");
++
++		MvcResult one = mockMvc.perform(get("/api/company/userCustomers/" + storedId)
++						.cookie(aliceSession))
++				.andReturn();
++		assertEquals(200, one.getResponse().getStatus(), body(one));
++
++		assertFarmerExportIsAZip("one farmer stored without a country");
++
++		// Fixed the way the UIs edit a farmer: the record as the API returns it, now with a country.
++		ObjectNode asReturned = (ObjectNode) new ObjectMapper().readTree(body(one)).get("data");
++		((ObjectNode) asReturned.get("location").get("address")).putObject("country").put("id", rwandaId);
++
++		MvcResult fixed = mockMvc.perform(put("/api/company/userCustomers/edit")
++						.contentType(MediaType.APPLICATION_JSON)
++						.content(asReturned.toString())
++						.cookie(aliceSession))
++				.andReturn();
++		assertEquals(200, fixed.getResponse().getStatus(), body(fixed));
++
++		em.flush();
++		em.clear();
++		assertEquals(rwandaId, em.find(UserCustomer.class, storedId).getUserCustomerLocation().getAddress().getCountry().getId(),
++				"adding the country should fix the stored record");
++	}
++
++	@Test
++	@DisplayName("An address without a country is rejected as an invalid request, not as an internal error")
++	void addressWithoutCountryIsRejectedAsInvalid() throws Exception {
++
++		long before = farmersWithSurname("Nocountry");
++
++		MvcResult added = mockMvc.perform(post("/api/company/userCustomers/add/" + acmeId)
++						.contentType(MediaType.APPLICATION_JSON)
++						.content("{\"type\":\"FARMER\",\"name\":\"Address\",\"surname\":\"Nocountry\",\"gender\":\"MALE\","
++								+ "\"location\":{\"address\":{\"city\":\"Nyabihu\"}}}")
++						.cookie(aliceSession))
++				.andReturn();
++
++		assertEquals(400, added.getResponse().getStatus(),
++				"a new farmer whose address has no country must be rejected as an invalid request: " + body(added));
++		assertTrue(body(added).contains("INVALID_REQUEST"), body(added));
++		assertEquals(before, farmersWithSurname("Nocountry"), "a rejected farmer must not be stored");
++
++		MvcResult edited = mockMvc.perform(put("/api/company/userCustomers/edit")
++						.contentType(MediaType.APPLICATION_JSON)
++						.content("{\"id\":" + acmeFarmerId + ",\"type\":\"FARMER\",\"name\":\"" + FARMER_NAME + "\","
++								+ "\"surname\":\"Renamed\",\"location\":{\"address\":{\"city\":\"Nyabihu\"}}}")
++						.cookie(aliceSession))
++				.andReturn();
++
++		assertEquals(400, edited.getResponse().getStatus(),
++				"an edit that leaves the address without a country must be rejected as an invalid request: " + body(edited));
++
++		em.flush();
++		em.clear();
++		assertEquals(FARMER_SURNAME, em.find(UserCustomer.class, acmeFarmerId).getSurname(),
++				"a rejected edit must not change the farmer");
++	}
++
+ 	// ------------------------------------------------------------------ writes
+ 
+ 	@Test
+@@ -706,6 +800,23 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
+ 	 * A farmer complete enough for the Excel export, which reads the address, the country and the
+ 	 * gender without checking any of them for null.
+ 	 */
++	private void assertFarmerExportIsAZip(String withWhat) throws Exception {
++
++		MvcResult result = mockMvc.perform(get("/api/company/userCustomers/" + acmeId + "/exportFarmerData")
++						.cookie(aliceSession))
++				.andReturn();
++
++		assertEquals(200, result.getResponse().getStatus(), "the farmer export failed with " + withWhat + ": " + body(result));
++		byte[] zip = result.getResponse().getContentAsByteArray();
++		assertTrue(zip.length > 1 && zip[0] == 'P' && zip[1] == 'K', "the export should be a zip archive");
++	}
++
++	private long farmersWithSurname(String surname) {
++		return em.createQuery("SELECT COUNT(uc) FROM UserCustomer uc WHERE uc.surname = :surname", Long.class)
++				.setParameter("surname", surname)
++				.getSingleResult();
++	}
++
+ 	private UserCustomer farmer(Company company, String name, String surname, Country country, ProductType crop) {
+ 
+ 		Address address = new Address();
+-- 
+2.53.0
+

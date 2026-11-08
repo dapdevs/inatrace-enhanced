@@ -692,6 +692,38 @@ seteo definitivo por institución (relevante para el Hito 2).
 
 ---
 
+### H35 — Un productor con la dirección incompleta rompe la lista y la exportación de productores 🟡 *(corregido; PR enviado)*
+
+Apareció al cargar datos sintéticos en la copia aislada (07.11.2026). También está en el original
+(`main` 99a1ba6), con el mismo código. Son tres fallas del mismo origen; en todas el usuario solo ve un
+500 genérico:
+
+1. **La exportación de productores falla para toda la empresa.** La API acepta un productor sin
+   dirección o sin género (responde 200), pero desde ese momento `exportFarmerData` da 500:
+   `fillFarmersExcelData` lee la dirección y el género sin revisar. Comprobado en la copia aislada: con
+   un productor sin dirección, y luego con otro sin género, la exportación dio 500 hasta borrarlo.
+2. **Un productor guardado sin país rompe la lista, la ficha y la exportación.** `CountryMapper` lee
+   el país sin revisar, así que un solo registro así hace fallar el listado de productores de toda la
+   empresa. En la base copiada de la instancia de referencia había 5 productores sin país.
+3. **El alta o la edición con una dirección sin país da 500** al armar la respuesta (la transacción
+   se revierte; no se guarda nada).
+
+No es de seguridad (se envía por PR). Las interfaces (Angular y la v2) exigen el país, así que se llega
+con datos viejos o con clientes de la API.
+
+**Corrección:** `CountryMapper` devuelve null si falta el país (como ya hacía `CommonApiTools`), la
+exportación deja celdas vacías y el alta responde 400 «The address needs a country». **En el contrato**
+la edición conserva el criterio de H16 (una dirección sin país conserva el país guardado) y solo se
+rechaza si no hay ninguno que conservar. Tres casos en `FarmerAndPlotApiTest` (fallan sin el arreglo);
+466 pruebas en verde (2 omitidas). Propuesto al original como
+[#143](https://github.com/agstack/inatrace-backend/pull/143) (issue #142, 08.11.2026, firmado DCO, sin
+atribución de IA; 418 pruebas en verde); allí la edición siempre exige el país, porque el original lo lee
+sin revisar. Parche `upstream/correcciones/0014-fix-keep-the-farmer-list-and-export-working-with-incomplete-addresses.patch`.
+
+Quedan anotados, sin tocar: la exportación GeoJSON de productores falla con una parcela sin
+coordenadas, la escritura de instalaciones lee el país sin revisar y la oferta a Beyco lee el país del
+productor sin revisar (`BeycoOrderService`).
+
 ## Traído del original después de la sincronización (07.11.2026)
 
 El contrato se sincronizó con el original en `19d0ea3` (29.10.2026). Desde entonces, AgStack sumó arreglos
