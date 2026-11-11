@@ -176,6 +176,11 @@ fields were removed without checking their references, so deleting one in use fa
 key at commit. The patch adds `Queries.isReferenced` and answers 400 from each delete; unused entries
 are still deleted. `CodebookDeletionTest` (2 cases).
 
+After review (11 November 2026), a second commit: each delete keeps its references in
+`IN_USE_REFERENCES`; one parameterized case per reference (24) plus a check of those lists against the
+foreign keys in `information_schema`; and `Queries.removeUnreferenced` (remove + flush) so a reference
+created concurrently also answers 400, with `CodebookConcurrentDeletionTest` reproducing the race.
+
 ```bash
 git am 0013-fix-refuse-to-delete-codebook-entries-that-are-in-use.patch
 ```

@@ -631,6 +631,15 @@ Propuesto al original como [#137](https://github.com/agstack/inatrace-backend/pu
 contrato** se suma `ConversionFactor` (entidad propia del fork, también referencia semiproductos) con
 su caso de prueba; 401 pruebas en verde (2 omitidas).
 
+**Revisión del PR (11.11.2026).** El revisor (padovan) pidió probar cada referencia por separado (la
+prueba solo ejercía la primera, la de la cadena de valor, y una ruta mal escrita más adelante pasaba
+inadvertida) y cubrir la carrera entre la verificación y el borrado. Respondido con un segundo commit en
+#137, sin reescribir el historial: listas `IN_USE_REFERENCES` en cada servicio, un caso por referencia (24
+en el original, 26 en el contrato con `ConversionFactor`), una prueba que compara las listas con las claves
+foráneas del esquema, y `Queries.removeUnreferenced` (borrar + `flush`) para que una referencia creada a la
+vez también responda 400 y el borrado se revierta entero; `CodebookConcurrentDeletionTest` reproduce la
+carrera (sin el `flush` responde 500). 441 pruebas en el original; en el contrato, 493 (2 omitidas).
+
 ### H32 — Borrar un tipo de producto lee el id de la consulta 🟡 *(conocido en el original; no se reporta)*
 
 `DELETE /api/product-type/{id}` declara el id en la ruta pero lo lee con `@RequestParam("id")`: solo
