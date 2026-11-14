@@ -735,6 +735,26 @@ Quedan anotados, sin tocar: la exportación GeoJSON de productores falla con una
 coordenadas, la escritura de instalaciones lee el país sin revisar y la oferta a Beyco lee el país del
 productor sin revisar (`BeycoOrderService`).
 
+### H36 — La administración de una empresa puede entrar a cualquier otra fusionándolas 🔴 *(corregido en el contrato; reporte privado al original)*
+
+Apareció al revisar el código para el borrador de política de roles que pidió el issue #168 del
+original. También está en el original (`main` b6073264); el código es de 2021 (`mergeToCompany`) y
+2023 (`executeAction`), no de cambios nuestros. `POST /api/company/execute/MERGE_TO_COMPANY` solo exige
+ser admin de la empresa que se fusiona; de la empresa destino (`otherCompanyId`) solo se revisa que esté
+activa. Al fusionar, todos los miembros pasan a la destino: **la administración de cualquier empresa
+(por ejemplo, la de una cooperativa) puede entrar a cualquier otra empresa activa** y ver y cambiar sus
+productores, parcelas, stock y pagos. **Comprobado en la copia aislada** (14.11.2026): una cuenta común,
+admin solo de una empresa temporal, recibía 403 al ver la Exportadora; tras fusionar, 200 en su ficha y
+en la lista de productores. Se le quitó la membresía y se desactivó la cuenta.
+
+**Corrección:** salvo la administración del sistema, para fusionar hay que ser admin también de la
+empresa destino (quien administra las dos puede seguir consolidando duplicados). Cuatro casos en
+`CompanyApiTest`; los dos de rechazo fallan sin el arreglo. **Es de seguridad: no se publica.** Va al
+original por correo privado, como pide su `SECURITY.md` (gus@manaiba.tech), con el parche
+`upstream/seguridad/0005-fix-require-admin-rights-on-both-companies-to-merge-them.patch` (488 pruebas en
+verde) y la nota `upstream/seguridad/SECURITY-NOTES-merge.md`. El borrador de política de roles deja
+fuera esta fila hasta que el original publique el arreglo.
+
 ## Traído del original después de la sincronización (07.11.2026)
 
 El contrato se sincronizó con el original en `19d0ea3` (29.10.2026). Desde entonces, AgStack sumó arreglos
