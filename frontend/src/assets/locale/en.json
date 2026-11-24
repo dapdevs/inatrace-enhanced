@@ -3233,6 +3233,7 @@
     "map.unavailable.message": "The map is unavailable. Plot locations are still saved and can be exported.",
     "map.layers.title": "Layers",
     "map.layers.opacity": "Layer opacity",
+    "map.plots.hidden.message": "Some plots could not be displayed because their coordinates are missing or invalid.",
     "productLabelPurchaseOrder.tableCol.exportGeoData": "Export Geo Data",
     "orderList.export.geojson.noDataAvailable": "There is no Geo data available for this order",
     "selfOnboarding.welcomeModal.header": "Welcome on board {$INTERPOLATION}!",

@@ -3187,6 +3187,7 @@
     "map.unavailable.message": "El mapa no está disponible. Las ubicaciones de las parcelas siguen guardadas y se pueden exportar.",
     "map.layers.title": "Capas",
     "map.layers.opacity": "Opacidad de la capa",
+    "map.plots.hidden.message": "Algunas parcelas no se pudieron mostrar porque sus coordenadas faltan o no son válidas.",
     "productLabelPurchaseOrder.tableCol.exportGeoData": "Exportar geodatos",
     "orderList.export.geojson.noDataAvailable": "No hay geodatos disponibles para este pedido",
     "selfOnboarding.welcomeModal.header": "¡Bienvenida a bordo {$INTERPOLATION}!",
