@@ -47,6 +47,9 @@ services:
       INATRACE_AGSTACK_PASSWORD: ${AGSTACK_PASSWORD:-}
       # Integraciones por institución. Llegan APAGADAS: la instancia que las necesita
       # las enciende en su .env. Si se encienden a medias, el backend no arranca.
+      # Tipos de cambio automáticos: apagados salvo que la institución tenga clave del proveedor.
+      CURRENCY_AUTOUPDATE_ENABLED: ${CURRENCY_AUTOUPDATE_ENABLED:-false}
+      EXCHANGERATE_API_KEY: ${EXCHANGERATE_API_KEY:-}
       COFFEESEARCH_ENABLED: ${COFFEESEARCH_ENABLED:-false}
       COFFEESEARCH_BASE_URL: ${COFFEESEARCH_BASE_URL:-}
       COFFEESEARCH_API_KEY: ${COFFEESEARCH_API_KEY:-}
