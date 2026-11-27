@@ -24,8 +24,8 @@ services:
       SPRING_MAIL_HOST: ${SMTP_HOST:-mail}
       SPRING_MAIL_PORT: ${SMTP_PORT:-1025}
       SPRING_MAIL_PROTOCOL: smtp
-      # Fixes de instalación limpia (ver docs/HALLAZGOS-tecnicos.md H1–H3)
-      SPRING_FLYWAY_LOCATIONS: "classpath:com/abelium/inatrace/db/migrations,classpath:/db/migrations"
+      # Las rutas de Flyway (por motor de base, desde la 3.0) vienen en application.properties: no se fijan aquí.
+      # DB_VENDOR=postgresql (con DB_URL y DB_DIALECT de PostgreSQL) elige PostgreSQL en instalaciones nuevas.
       # EUDR / AgStack Asset Registry (opcional)
       INATRACE_AGSTACK_BASEURL: ${AGSTACK_URL:-}
       INATRACE_AGSTACK_LOGINBASEURL: ${AGSTACK_URL:-}

@@ -5,8 +5,15 @@
 
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /src
-COPY . .
-RUN mvn -q clean package -DskipTests
+# Dependencies get their own layer, rebuilt only when pom.xml changes, so the layer
+# cache (local or CI) avoids downloading them on every build.
+COPY pom.xml ./
+RUN mvn -B --no-transfer-progress dependency:go-offline
+COPY src ./src
+ARG REVISION=dev-SNAPSHOT
+RUN mvn -B --no-transfer-progress -Drevision="${REVISION}" -DskipTests package \
+ && java -Djarmode=tools -jar target/app.jar extract --layers --launcher --destination /extracted \
+ && rm -rf target # keeps this per-commit layer, exported to the CI cache, small
 
 FROM eclipse-temurin:25-jre
 # /data/storage is where uploads go (INATrace.fileStorage.root). It exists in the image,
