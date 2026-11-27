@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { first } from 'rxjs/operators';
@@ -6,6 +6,7 @@ import { ApiMapLayer, MapLayerService } from '../../shared-services/map-layer.se
 
 @Component({
   selector: 'app-map-layer-detail-modal',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   templateUrl: './map-layer-detail-modal.component.html',
   styleUrls: ['./map-layer-detail-modal.component.scss']

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { first } from 'rxjs/operators';
@@ -7,6 +7,7 @@ import { ActiveSemiProductsService } from '../../shared-services/active-semi-pro
 
 @Component({
   selector: 'app-conversion-factor-detail-modal',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   templateUrl: './conversion-factor-detail-modal.component.html',
   styleUrls: ['./conversion-factor-detail-modal.component.scss']

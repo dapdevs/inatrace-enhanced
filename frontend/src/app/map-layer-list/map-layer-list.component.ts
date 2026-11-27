@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { first, take } from 'rxjs/operators';
 import { GlobalEventManagerService } from '../core/global-event-manager.service';
 import { NgbModalImproved } from '../core/ngb-modal-improved/ngb-modal-improved.service';
@@ -14,6 +14,7 @@ import { MapLayerDetailModalComponent } from './map-layer-detail-modal/map-layer
  */
 @Component({
   selector: 'app-map-layer-list',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   templateUrl: './map-layer-list.component.html',
   styleUrls: ['./map-layer-list.component.scss']

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { first } from 'rxjs/operators';
@@ -6,6 +6,7 @@ import { ApiCertificationType, CertificationTypeService } from '../../shared-ser
 
 @Component({
   selector: 'app-certification-type-detail-modal',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   templateUrl: './certification-type-detail-modal.component.html',
   styleUrls: ['./certification-type-detail-modal.component.scss']

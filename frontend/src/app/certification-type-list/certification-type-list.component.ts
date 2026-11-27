@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { first, take } from 'rxjs/operators';
 import { GlobalEventManagerService } from '../core/global-event-manager.service';
 import { NgbModalImproved } from '../core/ngb-modal-improved/ngb-modal-improved.service';
@@ -14,6 +14,7 @@ import { CertificationTypeDetailModalComponent } from './certification-type-deta
  */
 @Component({
   selector: 'app-certification-type-list',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   templateUrl: './certification-type-list.component.html',
   styleUrls: ['./certification-type-list.component.scss']

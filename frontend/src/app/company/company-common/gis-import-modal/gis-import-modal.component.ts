@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { FormControl } from '@angular/forms';
 import { first } from 'rxjs/operators';
@@ -15,6 +15,7 @@ import { GisService } from '../../../shared-services/gis.service';
  */
 @Component({
   selector: 'app-gis-import-modal',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   templateUrl: './gis-import-modal.component.html',
   styleUrls: ['./gis-import-modal.component.scss']
