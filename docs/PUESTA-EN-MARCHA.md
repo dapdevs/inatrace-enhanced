@@ -37,7 +37,7 @@
 inatrace/
 ├── meta/        → repo de documentación (agstack/inatrace)
 ├── backend/     → inatrace-backend (Java 17 / Spring Boot 3.3.3)
-├── frontend/    → inatrace-frontend (Angular 10 / Node 14)
+├── frontend/    → inatrace-frontend (Angular 22 / Node 26)
 ├── mobile/      → inatrace-mobile (Expo / React Native)  [no levantado aún]
 └── _run/        → orquestación (docker-compose.yml)      ← se ejecuta desde aquí
 ```
@@ -75,10 +75,10 @@ El frontend ya proxya `/api` al backend, así que **una sola URL** sirve toda la
 | Archivo | Propósito |
 |---------|-----------|
 | `_run/docker-compose.yml` | Orquesta db + mail + backend + frontend; redes `default` + `npm`; puertos 8081/8082. |
-| `backend/Dockerfile.local` | Build Maven **saltando tests**; copia `import/`; crea rutas de datos. |
+| `backend/Dockerfile` | Build Maven (Java 25) **saltando tests**; imagen sin privilegios con `/app/documents` y `/app/file_storage`. |
 | `backend/src/main/resources/application.properties` | Config local (BD `inatrace-db`, JWT, rutas, SMTP a MailHog). |
-| `frontend/Dockerfile.local` | Build Angular en **node:14** + nginx con proxy; `NODE_OPTIONS=4096`. |
-| `frontend/nginx.local.conf` | nginx que sirve la SPA y **proxya `/api` → `inatrace-be:8080`**. |
+| `frontend/Dockerfile` | Build Angular en **Node 26** con el sabor (`FLAVOR`) + nginx sin privilegios (puerto 8080). |
+| `frontend/nginx.conf` | nginx que sirve la SPA y **proxya `/api` → `inatrace-be:8080`**. |
 
 Config clave del backend (`application.properties`):
 - `INATrace.database.hostname = inatrace-db`, usuario/clave `inatrace/inatrace`.
@@ -156,7 +156,7 @@ docker stats --no-stream inatrace-be inatrace-db inatrace-mail inatrace-fe
   (el correo de confirmación cae en MailHog) o sembrar un admin en la BD.
 - **APP_BASE_URL** quedó vacío; fijarlo al subdominio de NPM mejora links públicos/QR.
 - **Google Maps / MapBox:** sin API keys (mapas no cargan hasta configurarlas).
-- **Frontend Angular 10 / Node 14 (EOL):** funciona, pero es legado — evaluar upgrade como iniciativa aparte
+- **Frontend:** actualizado a Angular 22 / Node 26 con la 3.0.0-rc.2 del original (noviembre de 2026).
   (ver `RESUMEN-FASE1-comprension.md`). No modernizar dentro de los 48 días sin priorización de GIZ.
 - **MySQL:** se usa `8.4` (el README pide 8.4.6; el `ci/docker-compose.yml` del repo usa 8.0.26 — alinear).
 - **Blockchain** (Hyperledger Fabric) y **app móvil** (Expo): no levantados aún (opcionales / fase posterior).

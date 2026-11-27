@@ -178,7 +178,7 @@ institución vive dentro de la imagen de otra.
 | Imagen | Sabores | Por qué |
 |--------|---------|---------|
 | `ghcr.io/dapdevs/inatrace-backend` | **una sola** | Toda su configuración (BD, JWT, SMTP, AgStack) entra por **variables de entorno en runtime**. No hay nada que diferenciar por institución. |
-| `ghcr.io/dapdevs/inatrace-frontend` | `-anacafe` · `-agexport` | En Angular 10 los colores del tema **se compilan** (no hay CSS custom properties), así que la marca se aplica en *build*. |
+| `ghcr.io/dapdevs/inatrace-frontend` | `-anacafe` · `-agexport` | Los colores del tema son variables SCSS que **se compilan**, así que la marca se aplica en *build*. |
 
 ```
 ghcr.io/dapdevs/inatrace-backend:1.0.0
@@ -458,7 +458,7 @@ El análisis completo está en [`docs/HALLAZGOS-tecnicos.md`](docs/HALLAZGOS-tec
 
 ```
 backend/           API REST · Java 17 · Spring Boot 3.3.3
-frontend/          SPA · Angular 10 · nginx
+frontend/          SPA · Angular 22 · nginx
   branding/        personalización por sabor (anacafe · agexport)
 deploy/
   base/            stack de aplicación (sin estado) + overlay opcional de MySQL local
@@ -473,15 +473,14 @@ docs/              hallazgos técnicos, puesta en marcha y notas
 
 | Componente | Tecnología |
 |-----------|-----------|
-| Backend | Java 17 · Spring Boot 3.3.3 · Flyway · MySQL 8.4 |
-| Frontend | Angular 10 · TypeScript 3.9 · SCSS · nginx |
+| Backend | Java 25 · Spring Boot 4.1 · Flyway · MySQL 8.4 (PostgreSQL opcional en instalaciones nuevas) |
+| Frontend | Angular 22 · Node 26 · TypeScript 6 · SCSS · nginx (sin privilegios, puerto 8080) |
 | Móvil *(upstream)* | React Native 0.79 · Expo 53 |
 | Geoespacial | AgStack Asset Registry (GeoID) · MapBox |
 | Entrega | Docker · GitHub Actions · GHCR |
 
-> ℹ️ El frontend corre sobre **Angular 10 / Node 14**, ambos fuera de soporte. Funciona y se
-> compila de forma aislada en contenedor, pero conviene planificar su actualización como una
-> iniciativa aparte.
+> ℹ️ Desde noviembre de 2026 el backend y el frontend están sincronizados con la versión
+> **3.0.0-rc.2** del proyecto original (AgStack): Java 25 / Spring Boot 4.1 y Angular 22 / Node 26.
 
 ---
 

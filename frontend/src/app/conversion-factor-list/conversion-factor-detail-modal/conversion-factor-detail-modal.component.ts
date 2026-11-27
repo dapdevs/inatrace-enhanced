@@ -7,6 +7,7 @@ import { ActiveSemiProductsService } from '../../shared-services/active-semi-pro
 
 @Component({
   selector: 'app-conversion-factor-detail-modal',
+  standalone: false,
   templateUrl: './conversion-factor-detail-modal.component.html',
   styleUrls: ['./conversion-factor-detail-modal.component.scss']
 })

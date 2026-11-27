@@ -11,7 +11,7 @@ justo antes de compilar. Así se personaliza la instancia **sin bifurcar el cód
 | `src/app/shared-services/theme.service.ts` | Mismos colores para gráficos y elementos dinámicos |
 | `src/assets/…` | Logo, favicon e imágenes institucionales |
 
-> ⚠️ Los colores del tema se compilan (Angular 10 no usa CSS custom properties), por eso el
+> ⚠️ Los colores del tema se compilan (son variables SCSS), por eso el
 > sabor se aplica en **build**, no en runtime. La configuración funcional (URLs, tokens de
 > mapas) sí es runtime vía `env.js`.
 

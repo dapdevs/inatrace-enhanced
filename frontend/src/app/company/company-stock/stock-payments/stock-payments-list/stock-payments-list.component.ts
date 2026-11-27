@@ -1,5 +1,5 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
+import { UntypedFormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, combineLatest, Observable, Subscription } from 'rxjs';
 import { map, switchMap, take, tap } from 'rxjs/operators';
@@ -16,9 +16,11 @@ import PaymentStatusEnum = ApiPayment.PaymentStatusEnum;
 import { ApiPaginatedListApiPayment } from '../../../../../api/model/apiPaginatedListApiPayment';
 
 @Component({
-  selector: 'app-stock-payments-list',
-  templateUrl: './stock-payments-list.component.html',
-  styleUrls: ['./stock-payments-list.component.scss']
+    selector: 'app-stock-payments-list',
+    templateUrl: './stock-payments-list.component.html',
+    styleUrls: ['./stock-payments-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class StockPaymentsListComponent implements OnInit, OnDestroy {
 
@@ -65,7 +67,7 @@ export class StockPaymentsListComponent implements OnInit, OnDestroy {
   showedPayments = 0;
 
   clickClearCheckboxesPing$ = new BehaviorSubject<boolean>(false);
-  cbCheckedAll = new FormControl(false);
+  cbCheckedAll = new UntypedFormControl(false);
 
   pagingParams$ = new BehaviorSubject({});
   sortingParams$ = new BehaviorSubject(null); // { sortBy: 'productionDate', sort: 'DESC' }
@@ -79,6 +81,9 @@ export class StockPaymentsListComponent implements OnInit, OnDestroy {
   clearCheckboxesSubscription: Subscription;
   allSelected = false;
   payments$: Observable<ApiPaginatedListApiPayment>;
+
+  /** Ids whose confirmation is in flight, so a double click sends it once. */
+  confirmingPaymentIds = new Set<number>();
 
   constructor(
       private route: ActivatedRoute,
@@ -253,26 +258,48 @@ export class StockPaymentsListComponent implements OnInit, OnDestroy {
     }
   }
 
-  async confirmPayment(payment) {
-    const result = await this.globalEventManager.openMessageModal({
-      type: 'warning',
-      message: $localize`:@@productLabelPayments.confirm.error.message:Are you sure you want to confirm this payment?`,
-      options: { centered: true }
-    });
-    if (result !== 'ok') {
+  async confirmPayment(payment: ApiPayment) {
+    if (this.confirmingPaymentIds.has(payment.id)) {
       return;
     }
+    this.confirmingPaymentIds.add(payment.id);
+    try {
+      const result = await this.globalEventManager.openMessageModal({
+        type: 'warning',
+        message: $localize`:@@productLabelPayments.confirm.error.message:Are you sure you want to confirm this payment?`,
+        options: { centered: true }
+      });
+      if (result !== 'ok') {
+        return;
+      }
 
-    delete payment['selected'];
-    payment.paymentStatus = ApiPayment.PaymentStatusEnum.CONFIRMED;
+      // A copy: the row keeps showing UNCONFIRMED until the backend accepted the change.
+      const payload: ApiPayment = { ...payment, paymentStatus: PaymentStatusEnum.CONFIRMED };
+      delete (payload as any).selected;
 
-    const res = await this.paymentControllerService.createOrUpdatePayment(payment)
-        .pipe(take(1))
-        .toPromise();
+      const res = await this.paymentControllerService.createOrUpdatePayment(payload)
+          .pipe(take(1))
+          .toPromise();
 
-    if (res && res.status === 'OK') {
-      this.reloadPage();
+      if (res && res.status === 'OK') {
+        this.reloadPage();
+      } else {
+        this.confirmPaymentFailed();
+      }
+    } catch (e) {
+      this.confirmPaymentFailed();
+    } finally {
+      this.confirmingPaymentIds.delete(payment.id);
     }
+  }
+
+  private confirmPaymentFailed() {
+    this.globalEventManager.push({
+      action: 'error',
+      notificationType: 'error',
+      title: $localize`:@@frontPage.feedback.error.title:Something went wrong`,
+      message: $localize`:@@productLabelPayments.confirm.error.toast:The payment could not be confirmed. Please try again.`
+    });
   }
 
   changeSort(event) {

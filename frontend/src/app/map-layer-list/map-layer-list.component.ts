@@ -14,6 +14,7 @@ import { MapLayerDetailModalComponent } from './map-layer-detail-modal/map-layer
  */
 @Component({
   selector: 'app-map-layer-list',
+  standalone: false,
   templateUrl: './map-layer-list.component.html',
   styleUrls: ['./map-layer-list.component.scss']
 })

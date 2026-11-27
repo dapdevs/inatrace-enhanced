@@ -6,6 +6,7 @@ import { ApiCertificationType, CertificationTypeService } from '../../shared-ser
 
 @Component({
   selector: 'app-certification-type-detail-modal',
+  standalone: false,
   templateUrl: './certification-type-detail-modal.component.html',
   styleUrls: ['./certification-type-detail-modal.component.scss']
 })

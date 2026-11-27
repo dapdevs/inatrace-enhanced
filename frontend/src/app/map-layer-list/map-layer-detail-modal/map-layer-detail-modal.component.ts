@@ -6,6 +6,7 @@ import { ApiMapLayer, MapLayerService } from '../../shared-services/map-layer.se
 
 @Component({
   selector: 'app-map-layer-detail-modal',
+  standalone: false,
   templateUrl: './map-layer-detail-modal.component.html',
   styleUrls: ['./map-layer-detail-modal.component.scss']
 })

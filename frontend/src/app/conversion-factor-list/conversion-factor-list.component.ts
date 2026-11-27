@@ -14,6 +14,7 @@ import { ConversionFactorDetailModalComponent } from './conversion-factor-detail
  */
 @Component({
   selector: 'app-conversion-factor-list',
+  standalone: false,
   templateUrl: './conversion-factor-list.component.html',
   styleUrls: ['./conversion-factor-list.component.scss']
 })

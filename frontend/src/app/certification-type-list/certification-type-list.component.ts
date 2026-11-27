@@ -14,6 +14,7 @@ import { CertificationTypeDetailModalComponent } from './certification-type-deta
  */
 @Component({
   selector: 'app-certification-type-list',
+  standalone: false,
   templateUrl: './certification-type-list.component.html',
   styleUrls: ['./certification-type-list.component.scss']
 })

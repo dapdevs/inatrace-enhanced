@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map, switchMap, tap } from 'rxjs/operators';
 import { GlobalEventManagerService } from '../../../../core/global-event-manager.service';
@@ -11,9 +11,11 @@ import { ApiProcessingAction } from '../../../../../api/model/apiProcessingActio
 import { ApiPaginatedResponseApiProcessingAction } from '../../../../../api/model/apiPaginatedResponseApiProcessingAction';
 
 @Component({
-  selector: 'app-stock-processing-facility-list',
-  templateUrl: './stock-processing-facility-list.component.html',
-  styleUrls: ['./stock-processing-facility-list.component.scss']
+    selector: 'app-stock-processing-facility-list',
+    templateUrl: './stock-processing-facility-list.component.html',
+    styleUrls: ['./stock-processing-facility-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class StockProcessingFacilityListComponent implements OnInit {
 
@@ -39,6 +41,7 @@ export class StockProcessingFacilityListComponent implements OnInit {
   categoryThree = [];
   categoryFour = [];
   categoryFive = [];
+  categoryOther = [];
 
   processingActions: ApiProcessingAction[] = [];
 
@@ -88,8 +91,15 @@ export class StockProcessingFacilityListComponent implements OnInit {
 
   arrangeFacilities(facilities: ApiFacility[]) {
 
+    this.categoryOne = [];
+    this.categoryTwo = [];
+    this.categoryThree = [];
+    this.categoryFour = [];
+    this.categoryFive = [];
+    this.categoryOther = [];
+
     for (const facility of facilities) {
-      switch (facility.facilityType.code) {
+      switch (facility.facilityType?.code) {
         case 'WASHING_STATION':
         case 'DRYING_BED':
         case 'BENEFICIO_HUMEDO':
@@ -113,6 +123,10 @@ export class StockProcessingFacilityListComponent implements OnInit {
           break;
         case 'ROASTED_COFFEE_STORAGE':
           this.categoryFive.push(facility);
+          break;
+        default:
+          // Custom facility types (for example cocoa) must remain reachable.
+          this.categoryOther.push(facility);
           break;
       }
     }

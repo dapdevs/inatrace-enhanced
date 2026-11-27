@@ -15,6 +15,7 @@ import { GisService } from '../../../shared-services/gis.service';
  */
 @Component({
   selector: 'app-gis-import-modal',
+  standalone: false,
   templateUrl: './gis-import-modal.component.html',
   styleUrls: ['./gis-import-modal.component.scss']
 })

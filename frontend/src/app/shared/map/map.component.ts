@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import * as mapboxgl from 'mapbox-gl';
 import { Observable, Subscription } from 'rxjs';
@@ -9,13 +9,15 @@ import { ApiPlot } from '../../../api/model/apiPlot';
 import { GlobalEventManagerService } from '../../core/global-event-manager.service';
 import { Subject } from 'rxjs/internal/Subject';
 import { CompanyControllerService } from '../../../api/api/companyController.service';
-import { FormControl } from '@angular/forms';
+import { UntypedFormControl } from '@angular/forms';
 import { ApiMapLayer, MapLayerService } from '../../shared-services/map-layer.service';
 
 @Component({
-  selector: 'app-map',
-  templateUrl: './map.component.html',
-  styleUrls: ['./map.component.css']
+    selector: 'app-map',
+    templateUrl: './map.component.html',
+    styleUrls: ['./map.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
 
@@ -40,10 +42,10 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   editMode = false;
 
   @Input()
-  plotCoordinates: Array<ApiPlotCoordinate>;  // used for adding/editing single plot
+  plotCoordinates: ApiPlotCoordinate[];  // used for adding/editing single plot
 
   @Input()
-  plots: Array<ApiPlot>;  // used for viewing multiple plots
+  plots: ApiPlot[];  // used for viewing multiple plots
 
   @Input()
   pin: ApiPlotCoordinate;
@@ -58,7 +60,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   initialLng: number;
 
   @Output()
-  plotCoordinatesChange = new EventEmitter<Array<ApiPlotCoordinate>>();
+  plotCoordinatesChange = new EventEmitter<ApiPlotCoordinate[]>();
 
   @Output()
   plotGeoIdChange = new EventEmitter<ApiPlot>();
@@ -73,13 +75,21 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   editable: boolean;
   
   subscriptions: Subscription = new Subscription();
-  markers: Array<mapboxgl.Marker> = [];
+  markers: mapboxgl.Marker[] = [];
 
-  mapStyle: FormControl = new FormControl('satellite-streets-v12');
+  mapStyle: UntypedFormControl = new UntypedFormControl('satellite-streets-v12');
+
+  // True when Mapbox cannot run - no access token, the SDK threw while starting up, or it reported an
+  // authentication or style-load failure. The template then shows a short explanation instead of an
+  // empty map frame.
+  mapUnavailable = false;
+
+  // Set once the style has loaded. Before that, an error means the map could not start at all.
+  private styleLoaded = false;
 
   /**
-   * Layers coming from the configurable catalog. Empty when the catalog is unreachable,
-   * which leaves the map working exactly as before.
+   * Layers coming from the configurable catalog (adaptación GIZ). Empty when the catalog is
+   * unreachable, which leaves the map working exactly as before.
    */
   catalogLayers: Array<ApiMapLayer> = [];
 
@@ -90,14 +100,6 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private readonly CATALOG_SOURCE_PREFIX = 'ina_cat_src_';
   private readonly CATALOG_LAYER_PREFIX = 'ina_cat_';
-
-  // True when Mapbox cannot run - no access token, the SDK threw while starting up, or it reported an
-  // authentication or style-load failure. The template then shows a short explanation instead of an
-  // empty map frame.
-  mapUnavailable = false;
-
-  // Set once the style has loaded. Before that, an error means the map could not start at all.
-  private styleLoaded = false;
 
   constructor(private globalEventsManager: GlobalEventManagerService,
               private companyControllerService: CompanyControllerService,
@@ -140,7 +142,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  getInitialMapExtremes(coordinates: Array<ApiPlotCoordinate>): [[number, number], [number, number]] {
+  getInitialMapExtremes(coordinates: ApiPlotCoordinate[]): [[number, number], [number, number]] {
 
     let latMin = coordinates[0].latitude;
     let latMax = coordinates[0].latitude;
@@ -157,14 +159,14 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
     return [[lngMin - offset, latMin - offset], [lngMax + offset, latMax + offset]];
   }
 
-  setExistingPlots(plots: Array<ApiPlot>) {
+  setExistingPlots(plots: ApiPlot[]) {
 
     this.markers.forEach(marker => marker.remove());
     this.markers = [];
     this.plotCoordinates = [];
 
     // Find the plots that shall be removed
-    const plotsToRemove: Array<ApiPlot> = [];
+    const plotsToRemove: ApiPlot[] = [];
     this.plots.forEach(plot => {
       const existingPlot = plots.find(p => plot.plotName === p.plotName);
       if (existingPlot == null) {
@@ -203,7 +205,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  setExistingPlotCoordinates(coordinates: Array<ApiPlotCoordinate>) {
+  setExistingPlotCoordinates(coordinates: ApiPlotCoordinate[]) {
     if (this.markers.length > 0) {
       this.deletePlot();
     }
@@ -214,10 +216,16 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
 
   undoLastPlotCoordinate() {
 
+    if (!this.plotCoordinates || this.plotCoordinates.length === 0) {
+      return;
+    }
+
     this.showPlotSubject.next(false);
 
     const lastMarker = this.markers.pop();
-    lastMarker.remove();
+    if (lastMarker) {
+      lastMarker.remove();
+    }
     this.plotCoordinates.pop();
     this.plotCoordinatesChange.emit(this.plotCoordinates);
 
@@ -318,7 +326,6 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.map.on('click', e => this.mapClicked(e));
     this.map.on('load', () => this.mapLoaded());
-
     this.map.on('style.load', () => {
       this.styleLoaded = true;
       // Changing the base style discards every source and layer added by hand, so the
@@ -915,7 +922,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   togglePlot(show: boolean) {
-    if (show) {
+    if (show && this.plotCoordinates && this.plotCoordinates.length >= 3) {
       this.showPlot('polygonPreview', this.getCoordinatesArray(this.plotCoordinates));
     } else {
       this.hidePlot();

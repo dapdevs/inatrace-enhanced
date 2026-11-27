@@ -2,7 +2,7 @@
 services:
   frontend:
     ports:
-      - "${PUBLIC_PORT:-8080}:80"
+      - "${PUBLIC_PORT:-8080}:8080"
     volumes:
       # Línea gráfica de AGEXPORT (logo, colores). Ver branding/README.md
       - ./branding:/app/branding:ro

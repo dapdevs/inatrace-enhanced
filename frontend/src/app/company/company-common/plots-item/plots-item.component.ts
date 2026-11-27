@@ -1,8 +1,8 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import * as turf from '@turf/turf';
 import { generateFormFromMetadata } from 'src/shared/utils';
-import { FormArray, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GenericEditableItemComponent } from 'src/app/shared/generic-editable-item/generic-editable-item.component';
 import { GlobalEventManagerService } from 'src/app/core/global-event-manager.service';
 import { Subject } from 'rxjs/internal/Subject';
@@ -16,9 +16,11 @@ import { ApiPlotValidationScheme } from '../plots-form/validation';
 import { faCopy } from '@fortawesome/free-solid-svg-icons';
 
 @Component({
-  selector: 'app-plots-item',
-  templateUrl: './plots-item.component.html',
-  styleUrls: ['./plots-item.component.scss']
+    selector: 'app-plots-item',
+    templateUrl: './plots-item.component.html',
+    styleUrls: ['./plots-item.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class PlotsItemComponent extends GenericEditableItemComponent<ApiPlot> implements OnInit {
 
@@ -43,7 +45,7 @@ export class PlotsItemComponent extends GenericEditableItemComponent<ApiPlot> im
 
   readonly = false;
 
-  plotCoordinates: Array<ApiPlotCoordinate> = [];
+  plotCoordinates: ApiPlotCoordinate[] = [];
 
   plotShown = true;
   showPlotSubject = new Subject<boolean>();
@@ -110,7 +112,7 @@ export class PlotsItemComponent extends GenericEditableItemComponent<ApiPlot> im
     }
   }
 
-  public generateForm(value: any): FormGroup {
+  public generateForm(value: any): UntypedFormGroup {
     return generateFormFromMetadata(ApiPlot.formMetadata(), value, ApiPlotValidationScheme);
   }
 
@@ -129,23 +131,22 @@ export class PlotsItemComponent extends GenericEditableItemComponent<ApiPlot> im
   }
 
   undoLastPoint() {
-    if (this.plotCoordinates.length > 1) {
+    if (this.plotCoordinates && this.plotCoordinates.length > 0) {
       this.plotCoordinatesManager.registerEvent(PlotCoordinateAction.DELETE_LAST_COORDINATE);
     }
   }
 
-  updateFormCoordinates(coordinates: Array<ApiPlotCoordinate>) {
+  updateFormCoordinates(coordinates: ApiPlotCoordinate[]) {
+    const coordinatesFormArray = this.form.get('coordinates') as UntypedFormArray;
+    coordinatesFormArray.clear();
+
     if (coordinates) {
-
-      const coordinatesFormArray = this.form.get('coordinates') as FormArray;
-      coordinatesFormArray.clear();
-
       coordinates.forEach(c => {
         const nextPlotCoordinate = generateFormFromMetadata(ApiPlotCoordinate.formMetadata(), c, null);
         coordinatesFormArray.push(nextPlotCoordinate);
       });
 
-      if (this.mapEditable) {
+      if (this.mapEditable && coordinates.length >= 3) {
         const coordinates2Darray = this.getCoordinatesArray(coordinates);
         const geoJsonA: Feature<Polygon> = {
           type: 'Feature',
@@ -158,13 +159,15 @@ export class PlotsItemComponent extends GenericEditableItemComponent<ApiPlot> im
           properties: null,
         };
 
-        const calculatedArea = (turf.area(geoJsonA) / 1000).toFixed(2);
+        const calculatedArea = (turf.area(geoJsonA) / 10000).toFixed(2);
         this.form.get('size').setValue(calculatedArea);
         this.form.get('unit').setValue('ha');
       }
 
-    } else {
-      this.form.get('coordinates').setValue(null);
+    }
+    if (this.mapEditable && (!coordinates || coordinates.length < 3)) {
+      this.form.get('size').setValue(null);
+      this.form.get('unit').setValue(null);
     }
     this.form.get('coordinates').markAsDirty();
   }

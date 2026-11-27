@@ -56,8 +56,25 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
-  # El frontend sí lleva un sabor por institución: en Angular 10 los colores del tema se
-  # compilan (no hay CSS custom properties), así que la marca se aplica en build.
+  # Pruebas unitarias del frontend (Karma con el Chrome del runner), como en el proyecto original.
+  test-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Dependencias
+        working-directory: ./frontend
+        run: npm ci --no-audit --no-fund
+      - name: Pruebas
+        working-directory: ./frontend
+        run: npm run test:ci
+
+  # El frontend lleva un sabor por institución: los colores del tema son variables SCSS que se
+  # compilan, así que la marca se aplica en build (--build-arg FLAVOR).
   frontend:
     runs-on: ubuntu-latest
     permissions: { contents: read, packages: write }

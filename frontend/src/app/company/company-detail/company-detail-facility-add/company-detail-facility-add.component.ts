@@ -1,20 +1,19 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
-import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { defaultEmptyObject, generateFormFromMetadata } from '../../../../shared/utils';
 import { ApiFacility } from '../../../../api/model/apiFacility';
 import { ApiFacilityLocation } from '../../../../api/model/apiFacilityLocation';
 import { ApiFacilityValidationScheme } from './validation';
 import { FacilityControllerService } from '../../../../api/api/facilityController.service';
-import { first, take, takeUntil } from 'rxjs/operators';
+import { first, take } from 'rxjs/operators';
 import { ActiveFacilityTypeService } from '../../../shared-services/active-facility-types.service';
 import { ApiAddress } from '../../../../api/model/apiAddress';
 import { ApiCompanyBase } from '../../../../api/model/apiCompanyBase';
 import { EnumSifrant } from '../../../shared-services/enum-sifrant';
 import { ApiSemiProduct } from '../../../../api/model/apiSemiProduct';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
-import { Subject } from 'rxjs/internal/Subject';
 import { ApiFacilityTranslation } from '../../../../api/model/apiFacilityTranslation';
 import { FinalProductsForCompanyService } from '../../../shared-services/final-products-for-company.service';
 import { FinalProductControllerService } from '../../../../api/api/finalProductController.service';
@@ -31,34 +30,34 @@ import { CompanyControllerService } from '../../../../api/api/companyController.
 import LanguageEnum = ApiFacilityTranslation.LanguageEnum;
 
 @Component({
-  selector: 'app-company-detail-facility-add',
-  templateUrl: './company-detail-facility-add.component.html',
-  styleUrls: ['./company-detail-facility-add.component.scss']
+    selector: 'app-company-detail-facility-add',
+    templateUrl: './company-detail-facility-add.component.html',
+    styleUrls: ['./company-detail-facility-add.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CompanyDetailFacilityAddComponent implements OnInit, OnDestroy {
 
-  private destroy$ = new Subject<boolean>();
-
   public edit: boolean;
   public title: string;
-  public form: FormGroup;
+  public form: UntypedFormGroup;
   public submitted = false;
   public companyId: string;
 
   semiProductsForValueChainsService: SemiProductsForValueChainsService;
 
   companyValueChainsCodebook: CompanyValueChainsService;
-  valueChainsForm = new FormControl(null);
-  valueChains: Array<ApiValueChain> = [];
-  selectedCompanyValueChainsControl = new FormControl(null, [ListNotEmptyValidator()]);
+  valueChainsForm = new UntypedFormControl(null);
+  valueChains: ApiValueChain[] = [];
+  selectedCompanyValueChainsControl = new UntypedFormControl(null, [ListNotEmptyValidator()]);
 
   codebookStatus = EnumSifrant.fromObject(this.publiclyVisible);
-  semiProductsForm = new FormControl(null);
-  semiProducts: Array<ApiSemiProduct> = [];
+  semiProductsForm = new UntypedFormControl(null);
+  semiProducts: ApiSemiProduct[] = [];
 
   finalProductsForCompanyCodebook: FinalProductsForCompanyService;
-  finalProductForm = new FormControl(null);
-  finalProducts: Array<ApiFinalProduct> = [];
+  finalProductForm = new UntypedFormControl(null);
+  finalProducts: ApiFinalProduct[] = [];
 
   faTimes = faTimes;
 
@@ -125,28 +124,11 @@ export class CompanyDetailFacilityAddComponent implements OnInit, OnDestroy {
     });
   }
 
-  registerValidatorsOnUpdate() {
-    this.fLoc.controls.publiclyVisible.valueChanges
-        .pipe(takeUntil(this.destroy$))
-        .subscribe((val: string) => {
-          if (val === 'true') {
-            this.fLoc.controls.latitude.setValidators([Validators.required]);
-            this.fLoc.controls.longitude.setValidators([Validators.required]);
-          } else {
-            this.fLoc.controls.latitude.clearValidators();
-            this.fLoc.controls.longitude.clearValidators();
-          }
-          this.fLoc.controls.latitude.updateValueAndValidity();
-          this.fLoc.controls.longitude.updateValueAndValidity();
-        });
-  }
-
   initializeNew() {
     this.title = $localize `:@@productLabelStockFacilityModal.newFacility.newTitle:New facility`;
     this.form = generateFormFromMetadata(ApiFacility.formMetadata(), this.emptyObject(), ApiFacilityValidationScheme);
-    (this.form as FormGroup).setControl('valueChains', this.selectedCompanyValueChainsControl);
+    (this.form as UntypedFormGroup).setControl('valueChains', this.selectedCompanyValueChainsControl);
     this.finalizeForm();
-    this.registerValidatorsOnUpdate();
     this.registerValueChainSubs();
   }
 
@@ -157,7 +139,7 @@ export class CompanyDetailFacilityAddComponent implements OnInit, OnDestroy {
     this.facilityControllerService.getFacilityDetail(facilityId).pipe(first()).subscribe(res => {
 
       this.form = generateFormFromMetadata(ApiFacility.formMetadata(), res.data, ApiFacilityValidationScheme);
-      (this.form as FormGroup).setControl('valueChains', this.selectedCompanyValueChainsControl);
+      (this.form as UntypedFormGroup).setControl('valueChains', this.selectedCompanyValueChainsControl);
 
       this.valueChains = res.data.facilityValueChains ? res.data.facilityValueChains : [];
       this.semiProducts = res.data.facilitySemiProductList;
@@ -173,7 +155,6 @@ export class CompanyDetailFacilityAddComponent implements OnInit, OnDestroy {
       if (tmpCollection != null) { this.form.get('isCollectionFacility').setValue(tmpCollection.toString()); }
 
       this.finalizeForm();
-      this.registerValidatorsOnUpdate();
       this.registerValueChainSubs();
     });
   }
@@ -321,12 +302,11 @@ export class CompanyDetailFacilityAddComponent implements OnInit, OnDestroy {
     return result === 'ok';
   }
 
-  get fLoc(): FormGroup {
-    return this.form.controls.facilityLocation as FormGroup;
+  get fLoc(): UntypedFormGroup {
+    return this.form.controls.facilityLocation as UntypedFormGroup;
   }
 
   ngOnDestroy() {
-    this.destroy$.next(true);
     if (this.valueChainSubs) {
       this.valueChainSubs.unsubscribe();
     }
@@ -338,18 +318,18 @@ export class CompanyDetailFacilityAddComponent implements OnInit, OnDestroy {
 
   finalizeForm() {
     if (!this.form.contains('translations')) {
-      this.form.addControl('translations', new FormArray([]));
+      this.form.addControl('translations', new UntypedFormArray([]));
     }
 
     const translations = this.form.get('translations').value;
     this.form.removeControl('translations');
-    this.form.addControl('translations', new FormArray([]));
+    this.form.addControl('translations', new UntypedFormArray([]));
 
     for (const lang of this.languages) {
       const translation = translations.find(t => t.language === lang);
-      (this.form.get('translations') as FormArray).push(new FormGroup({
-        name: new FormControl(translation ? translation.name : ''),
-        language: new FormControl(lang)
+      (this.form.get('translations') as UntypedFormArray).push(new UntypedFormGroup({
+        name: new UntypedFormControl(translation ? translation.name : ''),
+        language: new UntypedFormControl(lang)
       }));
     }
   }
