@@ -25,7 +25,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 
 import javax.sql.DataSource;
 import java.io.BufferedReader;
@@ -49,16 +49,24 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import com.abelium.inatrace.support.TestVendor;
 
 /** Exercises the supported Hibernate-then-Flyway bootstrap on a dedicated empty MySQL. */
 class FreshInstallMigrationTest {
 
     private static final Logger log = LoggerFactory.getLogger(FreshInstallMigrationTest.class);
     private static final String JAVA_PACKAGE = "com.abelium.inatrace.db.migrations.";
-    private static final String LOCATIONS = "classpath:com/abelium/inatrace/db/migrations,classpath:/db/migrations";
+    private static final String LOCATIONS = "classpath:com/abelium/inatrace/db/migrations,classpath:/db/migrations/mysql,classpath:/db/migrations/common";
 
     @TempDir
     Path temporaryDirectory;
+
+    @BeforeAll
+    static void requireMySqlForMigrationTests() {
+        Assumptions.assumeTrue(TestVendor.isMySql(), "This migration test is MySQL-only");
+    }
 
     @Test
     void inventoryDetectsUnreviewedAndMissingMigrationResources() throws Exception {
@@ -78,13 +86,12 @@ class FreshInstallMigrationTest {
         List<Migration> inventory = migrationInventory();
         assertInventoryMatchesResources(inventory);
 
-        Path importDirectory = Path.of("import").toAbsolutePath().normalize();
-        Path countries = importDirectory.resolve("countries.csv");
-        assertTrue(Files.isRegularFile(countries), "The real countries.csv is required for bootstrap");
+        Resource countries = new ClassPathResource("db/seed/countries.csv");
+        assertTrue(countries.exists(), "The packaged countries.csv is required for bootstrap");
         Map<String, String> expectedCountries = countriesFromCsv(countries);
         assertFalse(expectedCountries.isEmpty());
 
-        try (MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.4.11")
+        try (MySQLContainer mysql = new MySQLContainer("mysql:8.4.11")
                 .withUrlParam("allowPublicKeyRetrieval", "true")
                 .withUrlParam("useSSL", "false")
                 .withTmpFs(Map.of("/var/lib/mysql", "rw"))) {
@@ -98,19 +105,41 @@ class FreshInstallMigrationTest {
             List<History> history;
             List<String> schema;
             Fixture fixture;
-            try (ConfigurableApplicationContext context = start(mysql, importDirectory, "update")) {
+            try (ConfigurableApplicationContext context = start(mysql, "update")) {
                 assertDdlMode(context, "update");
                 DataSource dataSource = context.getBean(DataSource.class);
                 assertHistory(dataSource, inventory);
                 assertNoPendingMigrations(context);
                 assertReferenceData(dataSource, expectedCountries);
                 assertSelectedStructure(dataSource);
+                byte[] metadata = SchemaSnapshot.capture(dataSource);
+                assertArrayEquals(metadata, SchemaSnapshot.capture(dataSource), "Schema metadata must be deterministic");
+                SchemaSnapshot.write(Path.of("target", "db", "fresh-schema.json"), metadata);
+                Path baseline = Path.of("docs", "db", "schema-snapshot.json");
+                if (Boolean.getBoolean("schema.snapshot.update")) {
+                    SchemaSnapshot.write(baseline, metadata);
+                } else {
+                    assertTrue(Files.isRegularFile(baseline), "Missing reviewed schema snapshot: " + baseline);
+                    List<String> differences = SchemaSnapshot.differences(Files.readAllBytes(baseline), metadata);
+                    assertTrue(differences.isEmpty(), () -> "Schema changed (first 20 differences):\n"
+                            + String.join("\n", differences) + "\nReview target/db/fresh-schema.json before updating the baseline");
+                }
+                try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+                    statement.execute("CREATE TABLE schema_snapshot_negative_control (id BIGINT PRIMARY KEY)");
+                    try {
+                        assertFalse(SchemaSnapshot.differences(metadata, SchemaSnapshot.capture(dataSource)).isEmpty(),
+                                "A schema change must be detectable");
+                    } finally {
+                        statement.execute("DROP TABLE schema_snapshot_negative_control");
+                    }
+                }
+                assertArrayEquals(metadata, SchemaSnapshot.capture(dataSource), "Negative control must leave schema unchanged");
                 fixture = createFixture(context.getBean(EntityManagerFactory.class));
                 history = history(dataSource);
                 schema = schemaSnapshot(dataSource);
             }
 
-            try (ConfigurableApplicationContext context = start(mysql, importDirectory, "validate")) {
+            try (ConfigurableApplicationContext context = start(mysql, "validate")) {
                 assertDdlMode(context, "validate");
                 DataSource dataSource = context.getBean(DataSource.class);
                 assertEquals(history, history(dataSource), "Validation must not run additional migrations");
@@ -120,7 +149,30 @@ class FreshInstallMigrationTest {
                 verifyAndUpdateFixture(context.getBean(EntityManagerFactory.class), fixture);
             }
 
-            try (ConfigurableApplicationContext context = start(mysql, importDirectory, "update")) {
+            StrictSchemaValidation.createReadOnlyUser(mysql);
+            try (ConfigurableApplicationContext context = StrictSchemaValidation.start(mysql, temporaryDirectory)) {
+                assertDdlMode(context, "validate");
+                assertFalse(context.containsBean("delayedFlywayInitializer"), "Custom migration runner must be absent");
+                assertFalse(context.containsBean("org.springframework.context.annotation.internalScheduledAnnotationProcessor"),
+                        "Scheduled background writers must be disabled");
+                assertEquals(schema, schemaSnapshot(context.getBean(DataSource.class)), "Strict validation must not change schema");
+                assertEquals(history, history(context.getBean(DataSource.class)), "Strict validation must not write migration history");
+                try (Connection readOnly = context.getBean(DataSource.class).getConnection(); Statement statement = readOnly.createStatement()) {
+                    assertThrows(java.sql.SQLException.class, () -> statement.execute("CREATE TABLE validation_must_not_write (id INT)"));
+                }
+            }
+
+            // Exercise the exact dump-import/validation path with a synthetic, disposable database.
+            var dumpResult = mysql.execInContainer("sh", "-c", "mysqldump -uroot -p\"$MYSQL_ROOT_PASSWORD\" "
+                    + "--single-transaction --skip-comments --no-tablespaces \"$MYSQL_DATABASE\" > /tmp/controlled-validation.sql");
+            assertEquals(0, dumpResult.getExitCode(), dumpResult.getStderr());
+            Path dump = temporaryDirectory.resolve("controlled-validation.sql");
+            mysql.copyFileFromContainer("/tmp/controlled-validation.sql", dump.toString());
+            ProductionDumpValidateTest validation = new ProductionDumpValidateTest();
+            validation.temporaryDirectory = temporaryDirectory;
+            validation.validateDump(dump, "mysql:8.4.11", true);
+
+            try (ConfigurableApplicationContext context = start(mysql, "update")) {
                 assertDdlMode(context, "update");
                 DataSource dataSource = context.getBean(DataSource.class);
                 assertEquals(history, history(dataSource), "Restart must not repeat migrations");
@@ -136,7 +188,7 @@ class FreshInstallMigrationTest {
         }
     }
 
-    private ConfigurableApplicationContext start(MySQLContainer<?> mysql, Path importDirectory, String ddlMode) {
+    private ConfigurableApplicationContext start(MySQLContainer mysql, String ddlMode) {
         return new SpringApplicationBuilder(INATraceBackendApplication.class).run(
                 "--spring.config.location=classpath:/application-test.properties",
                 "--spring.profiles.active=test",
@@ -150,7 +202,6 @@ class FreshInstallMigrationTest {
                 "--spring.flyway.locations=" + LOCATIONS,
                 "--spring.flyway.fail-on-missing-locations=true",
                 "--spring.flyway.out-of-order=true",
-                "--INATrace.import.path=" + importDirectory + java.io.File.separator,
                 "--INATrace.fileStorage.root=" + temporaryDirectory.resolve("storage"),
                 "--INATrace.documents.root=" + temporaryDirectory.resolve("documents"));
     }
@@ -192,7 +243,7 @@ class FreshInstallMigrationTest {
                 }
             }
         }
-        for (Resource resource : resolver.getResources("classpath*:db/migrations/*.sql")) {
+        for (Resource resource : resolver.getResources("classpath*:db/migrations/*/*.sql")) {
             resources.add(new Migration("SQL", resource.getFilename()));
         }
         assertEquals(Set.copyOf(expected), resources, "Update the reviewed inventory when migrations change");
@@ -235,10 +286,10 @@ class FreshInstallMigrationTest {
         return rows;
     }
 
-    private Map<String, String> countriesFromCsv(Path csv) throws Exception {
+    private Map<String, String> countriesFromCsv(Resource csv) throws Exception {
         Map<String, String> countries = new LinkedHashMap<>();
         try (CSVParser parser = CSVFormat.DEFAULT.withDelimiter(',').withIgnoreSurroundingSpaces(true)
-                .withFirstRecordAsHeader().parse(Files.newBufferedReader(csv, StandardCharsets.UTF_8))) {
+                .withFirstRecordAsHeader().parse(new InputStreamReader(csv.getInputStream(), StandardCharsets.UTF_8))) {
             for (CSVRecord row : parser) {
                 assertNull(countries.put(row.get("Code"), row.get("Name")), "Duplicate country code in CSV");
             }

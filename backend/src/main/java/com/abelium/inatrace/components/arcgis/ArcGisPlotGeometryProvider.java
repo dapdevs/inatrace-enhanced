@@ -3,7 +3,7 @@ package com.abelium.inatrace.components.arcgis;
 import com.abelium.inatrace.components.integrations.ApiExternalPlot;
 import com.abelium.inatrace.components.integrations.ApiExternalPlotCoordinate;
 import com.abelium.inatrace.components.integrations.PlotGeometryProvider;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -128,7 +128,7 @@ public class ArcGisPlotGeometryProvider implements PlotGeometryProvider {
 
 	private List<ApiExternalPlot> consultar(String where) {
 
-		String uri = UriComponentsBuilder.fromHttpUrl(baseURL.replaceAll("/+$", ""))
+		String uri = UriComponentsBuilder.fromUriString(baseURL.replaceAll("/+$", ""))
 				.pathSegment(layerId, "query")
 				.queryParam("where", where)
 				.queryParam("outFields", "*")
@@ -169,8 +169,8 @@ public class ArcGisPlotGeometryProvider implements PlotGeometryProvider {
 		if (error != null) {
 			logger.error("ArcGIS devolvió un error para la consulta [{}]: código {} — {}",
 					where,
-					error.path("code").asText("?"),
-					error.path("message").asText("sin mensaje"));
+					error.path("code").asString("?"),
+					error.path("message").asString("sin mensaje"));
 			return Collections.emptyList();
 		}
 
@@ -237,7 +237,7 @@ public class ArcGisPlotGeometryProvider implements PlotGeometryProvider {
 			return null;
 		}
 		JsonNode valor = atributos.path(campo);
-		return valor.isMissingNode() || valor.isNull() ? null : valor.asText();
+		return valor.isMissingNode() || valor.isNull() ? null : valor.asString();
 	}
 
 	@Override

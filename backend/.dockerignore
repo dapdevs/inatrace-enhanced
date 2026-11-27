@@ -3,6 +3,5 @@
 !pom.xml
 !src
 !fonts
-!import
 # Adaptación GIZ: application.properties sí va en la imagen. No tiene secretos (la clave JWT, la base y
 # las integraciones se leen de variables de entorno) y cada institución configura por entorno.

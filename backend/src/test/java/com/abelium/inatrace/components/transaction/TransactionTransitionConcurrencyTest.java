@@ -35,6 +35,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 import jakarta.servlet.http.HttpServletRequest;
+import net.jqwik.api.Arbitraries;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.event.service.spi.EventListenerRegistry;
 import org.hibernate.event.spi.EventType;
@@ -53,8 +54,9 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -72,6 +74,7 @@ import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.ConcurrentHashMap;
@@ -99,6 +102,7 @@ import static org.mockito.Mockito.doAnswer;
 @ActiveProfiles("test")
 @Timeout(value = 90, unit = TimeUnit.SECONDS)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@AutoConfigureTestRestTemplate
 class TransactionTransitionConcurrencyTest extends AbstractMySqlIntegrationTest {
 
     private static final BigDecimal TEN = new BigDecimal("10.00");
@@ -112,7 +116,7 @@ class TransactionTransitionConcurrencyTest extends AbstractMySqlIntegrationTest 
     @Autowired private EntityManagerFactory entityManagerFactory;
     @PersistenceContext private EntityManager em;
 
-    @SpyBean private DefaultControllerExceptionHandler exceptionHandler;
+    @MockitoSpyBean private DefaultControllerExceptionHandler exceptionHandler;
 
     @Value("${INATrace.auth.accessTokenCookieName}")
     private String accessCookieName;
@@ -318,6 +322,50 @@ class TransactionTransitionConcurrencyTest extends AbstractMySqlIntegrationTest 
         assertFalse(deletedPendingState.targetPresent());
 
         assertBadRequest(approve(approved), "Only PENDING transactions can be approved.");
+    }
+
+    @Test
+    @DisplayName("generated approval and rejection sequences preserve quantities and transitions")
+    void generatedTransitionsPreserveReservationsAndRestoreThemOnce() {
+        Random random = new Random(982027L);
+        var quantities = Arbitraries.integers().between(1, 900).generator(100);
+        var approvalChoice = Arbitraries.of(true, false).generator(100);
+        int approvedCount = 0;
+        int rejectedCount = 0;
+        for (int sample = 0; sample < 10; sample++) {
+            BigDecimal quantity = BigDecimal.valueOf(quantities.next(random).value(), 2);
+            Fixture fixture = seedFixture(quantity, quantity);
+            assertDecimal(TEN.subtract(quantity), state(fixture).sourceAvailable());
+            if (approvalChoice.next(random).value()) {
+                approvedCount++;
+                assertSuccess(approve(fixture));
+                State approved = state(fixture);
+                assertEquals(TransactionStatus.EXECUTED, approved.status());
+                assertDecimal(TEN.subtract(quantity), approved.sourceAvailable());
+                assertDecimal(quantity, approved.targetAvailable());
+                assertBadRequest(approve(fixture), "Only PENDING transactions can be approved.");
+                State afterRefusal = state(fixture);
+                assertDecimal(approved.sourceAvailable(), afterRefusal.sourceAvailable());
+                assertDecimal(approved.targetAvailable(), afterRefusal.targetAvailable());
+                continue;
+            }
+            rejectedCount++;
+            assertSuccess(reject(fixture, "generated rejection"));
+            State rejected = state(fixture);
+            assertEquals(TransactionStatus.CANCELED, rejected.status());
+            assertDecimal(TEN, rejected.sourceAvailable());
+            assertDecimal(BigDecimal.ZERO, rejected.targetAvailable());
+            assertBadRequest(reject(fixture, "repeat"), "Only PENDING transactions can be rejected.");
+            assertDecimal(TEN, state(fixture).sourceAvailable());
+            assertSuccess(delete(fixture));
+            State deleted = state(fixture);
+            assertDecimal(TEN, deleted.sourceAvailable());
+            assertFalse(deleted.processingOrderPresent());
+            assertFalse(deleted.transactionPresent());
+            assertFalse(deleted.targetPresent());
+        }
+        assertTrue(approvedCount > 0, "the replayable sample must cover approvals");
+        assertTrue(rejectedCount > 0, "the replayable sample must cover rejections");
     }
 
     @Test
@@ -828,7 +876,7 @@ class TransactionTransitionConcurrencyTest extends AbstractMySqlIntegrationTest 
 
         void afterTransactionLoad(Transaction transaction, boolean transactionActive) {
             if (transactionId == null || !transactionId.equals(transaction.getId())) return;
-            LoadObservation observation = new LoadObservation(Thread.currentThread().getId(), transaction.getStatus(),
+            LoadObservation observation = new LoadObservation(Thread.currentThread().threadId(), transaction.getStatus(),
                     readVersion(transaction), transactionActive);
             if (observations.putIfAbsent(observation.threadId(), observation) != null) return;
             arrivals.countDown();
@@ -873,38 +921,6 @@ class TransactionTransitionConcurrencyTest extends AbstractMySqlIntegrationTest 
 
         private record LoadObservation(Long threadId, TransactionStatus status, Long entityVersion,
                                        boolean transactionActive) { }
-    }
-
-    private static final class KnownFailureRecorder {
-        private final List<Throwable> failures = new CopyOnWriteArrayList<>();
-
-        void record(Throwable failure) {
-            failures.add(failure);
-        }
-
-        void clear() {
-            failures.clear();
-        }
-
-        boolean containsOnlyOptimisticOrDeadlockFailures() {
-            return !failures.isEmpty() && failures.stream().allMatch(this::isOptimisticOrDeadlockFailure);
-        }
-
-        boolean coversOnlyOptimisticOrDeadlockFailures(long expectedFailures) {
-            return expectedFailures == 0 || (failures.size() >= expectedFailures && containsOnlyOptimisticOrDeadlockFailures());
-        }
-
-        private boolean isOptimisticOrDeadlockFailure(Throwable failure) {
-            for (Throwable candidate = failure; candidate != null && candidate != candidate.getCause();
-                 candidate = candidate.getCause()) {
-                String name = candidate.getClass().getName();
-                if (name.contains("OptimisticLock") || name.contains("StaleObject")
-                        || name.contains("Deadlock") || name.contains("CannotAcquireLock")) {
-                    return true;
-                }
-            }
-            return false;
-        }
     }
 
     private static final class TransactionEffectRecorder {

@@ -2,6 +2,13 @@ package com.abelium.inatrace.components.company;
 
 import com.abelium.inatrace.support.AbstractMySqlIntegrationTest;
 import com.abelium.inatrace.components.common.TokenService;
+import com.abelium.inatrace.components.agstack.AgStackClientService;
+import com.abelium.inatrace.components.agstack.AgStackClientTokenManager;
+import com.sun.net.httpserver.HttpServer;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.slf4j.LoggerFactory;
 import com.abelium.inatrace.db.entities.codebook.ProductType;
 import com.abelium.inatrace.db.entities.common.Address;
 import com.abelium.inatrace.db.entities.common.BankInformation;
@@ -15,9 +22,11 @@ import com.abelium.inatrace.db.entities.common.UserCustomerLocation;
 import com.abelium.inatrace.db.entities.common.UserCustomerProductType;
 import com.abelium.inatrace.db.entities.company.Company;
 import com.abelium.inatrace.db.entities.company.CompanyUser;
+import com.abelium.inatrace.tools.TranslateTools;
 import com.abelium.inatrace.types.CompanyStatus;
 import com.abelium.inatrace.types.CompanyUserRole;
 import com.abelium.inatrace.types.Gender;
+import com.abelium.inatrace.types.Language;
 import com.abelium.inatrace.types.UserCustomerType;
 import com.abelium.inatrace.types.UserRole;
 import com.abelium.inatrace.types.UserStatus;
@@ -28,25 +37,34 @@ import com.mapbox.geojson.FeatureCollection;
 import com.mapbox.turf.TurfMeasurement;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.MessageSource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -107,6 +125,9 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 	@Autowired private MockMvc mockMvc;
 	@Autowired private EntityManager em;
 	@Autowired private TokenService tokenService;
+	@Autowired private MessageSource messageSource;
+	@MockitoBean private AgStackClientService agStackClientService;
+	@Autowired private CompanyService companyService;
 
 	@Value("${INATrace.auth.accessTokenCookieName}")
 	private String accessCookieName;
@@ -123,6 +144,16 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 
 	private Cookie aliceSession;
 	private Cookie bobSession;
+
+	@Test
+	void emptyFarmerPageRetainsPaginationEnvelope() throws Exception {
+		MvcResult result = mockMvc.perform(get("/api/company/userCustomers/" + acmeId + "/FARMER")
+				.queryParam("limit", "1").queryParam("offset", "100").cookie(aliceSession)).andReturn();
+		assertEquals(200, result.getResponse().getStatus(), body(result));
+		String expected = new String(getClass().getResourceAsStream("/contract/farmers-empty-page.json").readAllBytes(),
+				StandardCharsets.UTF_8);
+		org.skyscreamer.jsonassert.JSONAssert.assertEquals(expected, body(result), true);
+	}
 
 	@BeforeEach
 	void seedTwoTenants() {
@@ -341,6 +372,93 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 	}
 
 	@Test
+	void geoIdRefreshRecoversAfterProviderFailureAndRejectsForeignTenant() throws Exception {
+		AtomicInteger calls = new AtomicInteger();
+		AtomicInteger loginCalls = new AtomicInteger();
+		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/login", exchange -> {
+			loginCalls.incrementAndGet();
+			byte[] body = ("{\"access_token\":\"test-token-" + loginCalls.get() + "\"}")
+					.getBytes(StandardCharsets.UTF_8);
+			exchange.getResponseHeaders().set("Content-Type", "application/json");
+			exchange.sendResponseHeaders(200, body.length);
+			try (var output = exchange.getResponseBody()) { output.write(body); }
+		});
+		server.createContext("/register-field-boundary", exchange -> {
+			boolean fail = calls.incrementAndGet() == 1;
+			byte[] body = (fail ? "{\"error\":\"synthetic-error\"}" : "{\"Geo Id\":\"recovered-geo\"}")
+					.getBytes(StandardCharsets.UTF_8);
+			exchange.getResponseHeaders().set("Content-Type", "application/json");
+			exchange.sendResponseHeaders(fail ? 401 : 200, body.length);
+			try (var output = exchange.getResponseBody()) { output.write(body); }
+		});
+		server.start();
+		String url = "http://127.0.0.1:" + server.getAddress().getPort();
+		AgStackClientTokenManager tokens = new AgStackClientTokenManager();
+		ReflectionTestUtils.setField(tokens, "baseURL", url);
+		ReflectionTestUtils.setField(tokens, "email", "synthetic@example.test");
+		ReflectionTestUtils.setField(tokens, "password", "synthetic-password");
+		AgStackClientService client = new AgStackClientService(tokens);
+		ReflectionTestUtils.setField(client, "baseURL", url);
+		Object previousClient = ReflectionTestUtils.getField(companyService, "agStackClientService");
+		Logger logger = (Logger) LoggerFactory.getLogger(CompanyService.class);
+		ListAppender<ILoggingEvent> logs = new ListAppender<>();
+		logs.start();
+		logger.addAppender(logs);
+		try {
+			ReflectionTestUtils.setField(companyService, "agStackClientService", client);
+			Plot plot = em.find(Plot.class, acmePlotId);
+			plot.setGeoId(null);
+			em.flush();
+			em.clear();
+			String path = "/api/company/userCustomers/" + acmeFarmerId + "/plots/" + acmePlotId + "/updateGeoID";
+			assertRefused(mockMvc.perform(post(path).cookie(bobSession)).andReturn(), "foreign plot");
+			assertEquals(0, calls.get());
+			assertEquals(0, loginCalls.get());
+			MvcResult failedRefresh = mockMvc.perform(post(path).cookie(aliceSession)).andReturn();
+			assertEquals(200, failedRefresh.getResponse().getStatus());
+			assertFalse(body(failedRefresh).contains("synthetic-error"));
+			for (String marker : List.of("synthetic-error", "synthetic@example.test", "synthetic-password", "test-token-1")) {
+				assertFalse(body(failedRefresh).contains(marker));
+				assertTrue(logs.list.stream().noneMatch(event -> event.getFormattedMessage().contains(marker)));
+			}
+			em.flush();
+			em.clear();
+			assertNull(em.find(Plot.class, acmePlotId).getGeoId());
+			assertEquals(200, mockMvc.perform(post(path).cookie(aliceSession)).andReturn().getResponse().getStatus());
+			em.flush();
+			em.clear();
+			assertEquals("recovered-geo", em.find(Plot.class, acmePlotId).getGeoId());
+			assertEquals(2, calls.get());
+			assertEquals(2, loginCalls.get(), "401 must cause a new login on the next request");
+
+			calls.set(0);
+			long before = plotCount(acmeFarmerId);
+			String createPath = "/api/company/userCustomers/" + acmeFarmerId + "/plots/add";
+			MvcResult failedCreate = mockMvc.perform(post(createPath).cookie(aliceSession)
+					.contentType(MediaType.APPLICATION_JSON).content(newPolygonPlotJson("Failed boundary"))).andReturn();
+			assertEquals(200, failedCreate.getResponse().getStatus());
+			em.flush();
+			em.clear();
+			assertEquals(before + 1, plotCount(acmeFarmerId));
+			assertNull(importedPlot("Failed boundary").getGeoId());
+			MvcResult successfulCreate = mockMvc.perform(post(createPath).cookie(aliceSession)
+					.contentType(MediaType.APPLICATION_JSON).content(newPolygonPlotJson("Successful boundary"))).andReturn();
+			assertEquals(200, successfulCreate.getResponse().getStatus());
+			em.flush();
+			em.clear();
+			assertEquals(before + 2, plotCount(acmeFarmerId));
+			assertEquals("recovered-geo", importedPlot("Successful boundary").getGeoId());
+			assertEquals(2, calls.get());
+		} finally {
+			logger.detachAppender(logs);
+			logs.stop();
+			ReflectionTestUtils.setField(companyService, "agStackClientService", previousClient);
+			server.stop(0);
+		}
+	}
+
+	@Test
 	@DisplayName("A plot id is resolved against the farmer in the path, not looked up globally")
 	void geoIdRefreshRejectsAPlotOfADifferentFarmer() throws Exception {
 
@@ -413,6 +531,7 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 		assertRefused(result, "uploading a boundary onto another tenant's farmer");
 		assertEquals(before, plotCount(acmeFarmerId),
 				"a refused upload must not have created a plot");
+		org.mockito.Mockito.verifyNoInteractions(agStackClientService);
 	}
 
 	@Test
@@ -458,6 +577,129 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 		assertEquals(-1.9420, pointPlot.getCoordinates().get(0).getLatitude(), 0.000001);
 		assertNull(pointPlot.getSize(), "point uploads must not receive a polygon area");
 		assertNull(pointPlot.getUnit(), "point uploads must not be labelled as hectares");
+	}
+
+	@Test
+	@DisplayName("independent rectangle areas match imported plots and exported geometry")
+	void rectangleAreasAndCoordinatesSurviveImportAndExport() throws Exception {
+		org.mockito.Mockito.when(agStackClientService.registerFieldBoundaryResponse(org.mockito.ArgumentMatchers.anyList()))
+				.thenReturn(new com.abelium.inatrace.components.agstack.api.ApiRegisterFieldBoundaryResponse());
+		StringBuilder features = new StringBuilder();
+		int count = 8;
+		for (int i = 0; i < count; i++) {
+			double west = 30.0 + i * 0.01;
+			double south = -1.94;
+			double east = west + (i + 1) * 0.0002;
+			double north = south + 0.001;
+			if (i > 0) features.append(',');
+			features.append(Feature.fromGeometry(com.mapbox.geojson.Polygon.fromLngLats(List.of(
+					PlotGeometryPropertiesTest.rectangle(west, south, east, north)))).toJson());
+		}
+		String geoJson = "{\"type\":\"FeatureCollection\",\"features\":[" + features + "]}";
+		long before = plotCount(acmeFarmerId);
+		MockMultipartFile upload = new MockMultipartFile("file", "rectangles.geojson", "application/geo+json",
+				geoJson.getBytes(StandardCharsets.UTF_8));
+		MvcResult result = mockMvc.perform(multipart("/api/company/userCustomers/" + acmeFarmerId + "/uploadGeoData")
+				.file(upload).cookie(aliceSession)).andReturn();
+		assertEquals(200, result.getResponse().getStatus(), body(result));
+		assertEquals(before + count, plotCount(acmeFarmerId));
+		org.mockito.Mockito.verify(agStackClientService, org.mockito.Mockito.times(count))
+				.registerFieldBoundaryResponse(org.mockito.ArgumentMatchers.anyList());
+		em.flush();
+		em.clear();
+		for (int i = 0; i < count; i++) {
+			double west = 30.0 + i * 0.01;
+			double expected = Math.floor(PlotGeometryPropertiesTest.rectangleArea(west, -1.94,
+					west + (i + 1) * 0.0002, -1.939) / 100) / 100;
+			Plot plot = importedPlot("Plot " + (i + 1));
+			assertEquals(expected, plot.getSize(), 0.000001);
+			if (i == 0) {
+				double wrongDivisor = Math.floor(PlotGeometryPropertiesTest.rectangleArea(west, -1.94,
+						west + 0.0002, -1.939) / 10) / 100;
+				assertTrue(Math.abs(plot.getSize() - wrongDivisor) > 0.000001,
+						"persisted area must distinguish the historical tenfold divisor");
+			}
+			assertEquals("ha", plot.getUnit());
+			assertEquals(coffeeProductTypeId, plot.getCrop().getId());
+			assertEquals(5, plot.getCoordinates().size());
+			assertTrue(plot.getCoordinates().stream().anyMatch(p -> Math.abs(p.getLongitude() - west) < 0.000001
+					&& Math.abs(p.getLatitude() + 1.94) < 0.000001));
+		}
+		MvcResult exported = mockMvc.perform(get("/api/company/userCustomers/" + acmeFarmerId + "/exportGeoData")
+				.cookie(aliceSession)).andReturn();
+		assertEquals(200, exported.getResponse().getStatus());
+		var json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(exported.getResponse().getContentAsByteArray());
+		assertEquals(before + count, json.path("features").size());
+		assertEquals("FeatureCollection", json.path("type").asText());
+		for (int i = 0; i < count; i++) {
+			double west = 30.0 + i * 0.01;
+			double east = west + (i + 1) * 0.0002;
+			boolean found = false;
+			for (var feature : json.path("features")) {
+				if (!"Polygon".equals(feature.path("geometry").path("type").asText())) continue;
+				var ring = feature.path("geometry").path("coordinates").path(0);
+				if (ring.size() < 5) continue;
+				java.util.Set<String> actualVertices = new java.util.HashSet<>();
+				java.util.List<String> actualRing = new java.util.ArrayList<>();
+				for (var point : ring) {
+					String coordinate = String.format(java.util.Locale.ROOT, "%.6f,%.6f",
+							point.path(0).asDouble(), point.path(1).asDouble());
+					actualVertices.add(coordinate);
+					actualRing.add(coordinate);
+				}
+				java.util.Set<String> expectedVertices = new java.util.HashSet<>();
+				for (var point : PlotGeometryPropertiesTest.rectangle(west, -1.94, east, -1.939)) {
+					expectedVertices.add(String.format(java.util.Locale.ROOT, "%.6f,%.6f", point.longitude(), point.latitude()));
+				}
+				if (expectedVertices.equals(actualVertices) && ring.get(0).equals(ring.get(ring.size() - 1))) {
+					while (actualRing.size() > 1 && actualRing.get(actualRing.size() - 1).equals(actualRing.get(0))) {
+						actualRing.remove(actualRing.size() - 1);
+					}
+					List<String> expectedRing = new ArrayList<>();
+					for (var point : PlotGeometryPropertiesTest.rectangle(west, -1.94, east, -1.939).subList(0, 4)) {
+						expectedRing.add(String.format(java.util.Locale.ROOT, "%.6f,%.6f", point.longitude(), point.latitude()));
+					}
+					boolean sameRing = false;
+					for (int direction : new int[]{1, -1}) {
+						for (int start = 0; start < 4; start++) {
+							List<String> candidate = new ArrayList<>();
+							for (int vertex = 0; vertex < 4; vertex++) {
+								candidate.add(expectedRing.get(Math.floorMod(start + direction * vertex, 4)));
+							}
+							sameRing |= candidate.equals(actualRing);
+						}
+					}
+					assertTrue(sameRing, "exported vertices must form the original boundary");
+					assertTrue(feature.path("properties").has("geoID"));
+					found = true;
+					break;
+				}
+			}
+			assertTrue(found, "missing exported rectangle " + i);
+		}
+	}
+
+	@Test
+	@DisplayName("small polygons truncate on either side of one hundred square metres")
+	void smallPolygonAreasRespectHectareThreshold() throws Exception {
+		org.mockito.Mockito.when(agStackClientService.registerFieldBoundaryResponse(org.mockito.ArgumentMatchers.anyList()))
+				.thenReturn(new com.abelium.inatrace.components.agstack.api.ApiRegisterFieldBoundaryResponse());
+		List<Feature> features = new ArrayList<>();
+		for (double north : new double[]{0.0008, 0.0010}) {
+			features.add(Feature.fromGeometry(com.mapbox.geojson.Polygon.fromLngLats(List.of(
+					PlotGeometryPropertiesTest.rectangle(30.0, 0.0, 30.00001, north)))));
+		}
+		String json = FeatureCollection.fromFeatures(features).toJson();
+		MvcResult result = mockMvc.perform(multipart("/api/company/userCustomers/" + acmeFarmerId + "/uploadGeoData")
+				.file(new MockMultipartFile("file", "small.geojson", "application/geo+json", json.getBytes(StandardCharsets.UTF_8)))
+				.cookie(aliceSession)).andReturn();
+		assertEquals(200, result.getResponse().getStatus(), body(result));
+		em.flush();
+		em.clear();
+		assertEquals(0.00, importedPlot("Plot 1").getSize(), 0.000001);
+		assertEquals(0.01, importedPlot("Plot 2").getSize(), 0.000001);
+		assertTrue(PlotGeometryPropertiesTest.rectangleArea(30.0, 0, 30.00001, 0.0008) < 100);
+		assertTrue(PlotGeometryPropertiesTest.rectangleArea(30.0, 0, 30.00001, 0.0010) > 100);
 	}
 
 	@Test
@@ -545,9 +787,32 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 		assertEquals(200, result.getResponse().getStatus(), body(result));
 
 		byte[] zip = result.getResponse().getContentAsByteArray();
+		assertEquals(MediaType.APPLICATION_OCTET_STREAM_VALUE, result.getResponse().getContentType());
 		assertTrue(zip.length > 0, "the export should not be empty");
 		assertEquals('P', (char) zip[0], "the export should be a zip archive");
 		assertEquals('K', (char) zip[1], "the export should be a zip archive");
+	}
+
+
+	@Test
+	@DisplayName("Alice can export farmer data in every supported language")
+	void farmerExportIsDownloadableInEverySupportedLanguage() throws Exception {
+
+		for (Language language : Language.values()) {
+
+			MvcResult result = mockMvc.perform(get("/api/company/userCustomers/" + acmeId + "/exportFarmerData")
+							.header("language", language.name())
+							.cookie(aliceSession))
+					.andReturn();
+
+			assertEquals(200, result.getResponse().getStatus(),
+					"the farmer export failed for " + language + ": " + body(result));
+
+			assertEquals(List.of(translated("export.farmers.sheet.name", language),
+							translated("export.plots.sheet.name", language)),
+					farmerExportSheetNames(result.getResponse().getContentAsByteArray()),
+					"the farmer export did not name its sheets from the " + language + " bundle");
+		}
 	}
 
 	@Test
@@ -780,6 +1045,27 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 		return result.getResponse().getContentAsString();
 	}
 
+	private String translated(String key, Language language) {
+		return TranslateTools.getTranslatedValue(messageSource, key, language);
+	}
+
+	private List<String> farmerExportSheetNames(byte[] zip) throws Exception {
+		try (ZipInputStream entries = new ZipInputStream(new ByteArrayInputStream(zip))) {
+			for (ZipEntry entry = entries.getNextEntry(); entry != null; entry = entries.getNextEntry()) {
+				if ("farmers.xlsx".equals(entry.getName())) {
+					try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(entries.readAllBytes()))) {
+						List<String> names = new ArrayList<>();
+						for (int i = 0; i < workbook.getNumberOfSheets(); i++) {
+							names.add(workbook.getSheetName(i));
+						}
+						return names;
+					}
+				}
+			}
+		}
+		throw new AssertionError("farmers.xlsx is missing from the export");
+	}
+
 	/**
 	 * Counts a farmer's plots with a query rather than through {@code UserCustomer.getPlots()}.
 	 * {@code CompanyService.createUserCustomerPlot} persists the plot with its farmer set but never
@@ -958,6 +1244,13 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 				+ "{\"latitude\":-1.9500000,\"longitude\":30.0700000},"
 				+ "{\"latitude\":-1.9510000,\"longitude\":30.0710000}"
 				+ "]}";
+	}
+
+	private String newPolygonPlotJson(String plotName) {
+		return newPlotJson(plotName).replace(
+				"{\"latitude\":-1.9510000,\"longitude\":30.0710000}]}",
+				"{\"latitude\":-1.9510000,\"longitude\":30.0710000},"
+						+ "{\"latitude\":-1.9520000,\"longitude\":30.0720000}]}");
 	}
 
 	/** A real access cookie, issued the way the login endpoint issues it. */
