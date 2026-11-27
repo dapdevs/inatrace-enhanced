@@ -12,7 +12,7 @@
 | # | Hallazgo | Componente | Severidad | Estado |
 |---|----------|-----------|-----------|--------|
 | H1 | Falta el bean `JavaMailSender` en arranque | Backend | 🟠 | Mitigado (config) |
-| H2 | Migraciones SQL 2023 rompen instalación limpia (`DROP` de columnas inexistentes) | Backend / Flyway | 🔴 | Corregido |
+| H2 | Migraciones SQL 2023 rompen instalación limpia (`DROP` de columnas inexistentes) | Backend / Flyway | 🔴 | Resuelto en el original; desde el 27.11.2026 se usan sus migraciones |
 | H3 | `JpaMigrationResolver` no resuelve las migraciones Java → no se siembran datos base | Backend / Flyway | 🔴 | Corregido (parche 1 línea) |
 | H4 | NPE al crear parcela si `crop` es null (sin validación) | Backend | 🟠 | Reportado |
 | H5 | Varios endpoints "create" lanzan NPE con payload mínimo (producto, cadena de valor) | Backend / API | 🟠 | Reportado |
@@ -20,16 +20,28 @@
 | H7 | Sin registro por lote de GeoID en import masivo de farmers | Backend / AgStack | 🔴 | Reportado (Hito 6) |
 | H8 | Repo de blockchain incompleto (falta el compose de la red principal) | Blockchain | 🟠 | Reportado |
 | H9 | Lista de farmers en el frontend muestra filas en blanco (data/API correctos) | Frontend | 🟡 | **Corregido** |
-| H10 | Frontend en Angular 10 / Node 14 (EOL, sin parches de seguridad) | Frontend | 🟠 | Reportado |
+| H10 | Frontend en Angular 10 / Node 14 (EOL, sin parches de seguridad) | Frontend | 🟠 | **Resuelto** (Angular 22 / Node 26, 27.11.2026) |
 | H11 | Discrepancia de versión de MySQL (README 8.4.6 vs ci 8.0.26) | Infra | 🟡 | Reportado |
-| H17 | Inyección JPQL por `sortBy` en el listado agrupado de stock | Backend / Seguridad | 🟠 | Reportado; parche enviado |
-| H18 | La clave de firma JWT no se valida (y la documentación sugería `sign`) | Backend / Seguridad | 🟠 | Parche enviado |
-| H19 | Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada | Backend / Stock | 🟠 | Portado (rama `sync-upstream`) |
-| H20 | Faltan controles entre empresas en la cadena de suministro (Beyco y otros endpoints) | Backend / Seguridad | 🔴 | Portado (rama `sync-upstream`) |
-| H21 | Consulta al GIS y factores de conversión sin control de empresa (código propio) | Backend / Seguridad | 🟠 | Corregido (rama `sync-upstream`) |
-| H22 | Dos regresiones del original: ver un lote con comprobante y borrar una entrega dan 500 | Backend / Stock | 🟠 | Corregido; PR #112 y #113 al original |
-| H23 | Una etiqueta nueva pierde las políticas laborales y los lugares de origen del producto, y sus lugares no se pueden editar | Backend / Productos | 🟠 | Corregido; PR #116 al original |
-| H24 | La lista pública de opiniones entrega el correo, la edad y el género de los consumidores a quien tenga el código de un QR | Backend / Seguridad | 🟠 | Corregido; consulta con parche por correo privado al original |
+| H17 | Inyección JPQL por `sortBy` en el listado agrupado de stock | Backend / Seguridad | 🟠 | Integrado al original (`0364678`, 26.10.2026) |
+| H18 | La clave de firma JWT no se valida (y la documentación sugería `sign`) | Backend / Seguridad | 🟠 | Integrado al original (`e53b488`, 26.10.2026) |
+| H19 | Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada | Backend / Stock | 🟠 | Incorporado con la sincronización (31.10.2026) |
+| H20 | Faltan controles entre empresas en la cadena de suministro (Beyco y otros endpoints) | Backend / Seguridad | 🔴 | Incorporado con la sincronización (31.10.2026) |
+| H21 | Consulta al GIS y factores de conversión sin control de empresa (código propio) | Backend / Seguridad | 🟠 | Corregido (código propio del contrato) |
+| H22 | Dos regresiones del original: ver un lote con comprobante y borrar una entrega dan 500 | Backend / Stock | 🟠 | Integrado al original (#112, #113) |
+| H23 | Una etiqueta nueva pierde las políticas laborales y los lugares de origen del producto, y sus lugares no se pueden editar | Backend / Productos | 🟠 | Integrado al original (#116) |
+| H24 | La lista pública de opiniones entrega el correo, la edad y el género de los consumidores a quien tenga el código de un QR | Backend / Seguridad | 🟠 | Integrado al original (#119, frontend #33) |
+| H25 | Un producto con base de conocimiento no se puede borrar | Backend / Productos | 🟡 | Integrado al original (#117) |
+| H26 | La «gerencia» de la empresa nunca se guarda | Backend / Empresa | 🟡 | Integrado al original (#118) |
+| H27 | Borrar una acción de procesamiento con procesos responde 500 | Backend / Procesamiento | 🟡 | Integrado al original (#122) |
+| H28 | Borrar un cliente con pedidos, o inexistente, responde 500 | Backend / Clientes | 🟡 | Integrado al original (#123) |
+| H29 | La administración regional puede dar el rol de administración del sistema | Backend / Seguridad | 🔴 | Integrado al original (#129) |
+| H30 | Borrar una cadena de valor en uso responde 500 | Backend / Catálogos | 🟡 | Integrado al original (#132) |
+| H31 | Borrar un elemento de catálogo en uso responde 500 | Backend / Catálogos | 🟡 | Integrado al original (#137, 11.11.2026) |
+| H32 | Borrar un tipo de producto lee el id de la consulta | Backend / Catálogos | 🟡 | Conocido en el original; no se reporta |
+| H33 | Activar una moneda puede colgar el pedido | Backend / Monedas | 🟠 | Corregido (traído del original, #101) |
+| H34 | La regional edita capas de mapa, certificaciones y factores de cualquier empresa | Backend / Seguridad | 🟡 | Corregido (código propio del contrato) |
+| H35 | Un productor con la dirección incompleta rompe la lista y la exportación de productores | Backend / Productores | 🟡 | Integrado al original (#143, 11.11.2026) |
+| H36 | La administración de una empresa puede entrar a cualquier otra fusionándolas | Backend / Seguridad | 🔴 | Integrado al original (`11a12506`, 19.11.2026; reporte privado) |
 
 ---
 
@@ -48,6 +60,12 @@ nutritionalValue, howToUse, keyMarketsShare…) que **las entidades actuales ya 
 migración fallida **bloquea todo arranque posterior**.
 **Solución aplicada:** neutralizados los 20 SQL (contenido → `SELECT 1;`), conservando la versión.
 **Upstream:** eliminar/rehacer esos parches para instalación limpia, o guardas condicionales.
+
+**Actualización (27.11.2026).** El original resolvió la instalación limpia por su lado y conservó el
+contenido de esas migraciones (ahora en `db/migrations/common`). Al sincronizar con la `v3.0.0-rc.2`
+se volvió a su contenido: con el neutralizado, una base que viene del original fallaba la validación de
+Flyway por checksum. Las instancias del contrato siguen arrancando (`validate-on-migrate = false`) y la
+prueba de instalación limpia del original pasa.
 
 ### H3 — JpaMigrationResolver no encuentra las migraciones Java 🔴 *(corregido)*
 En `components/flyway/JpaMigrationResolver.java`, el `Scanner` se construye con
@@ -285,7 +303,7 @@ respuesta `OK`.
 **Upstream:** afecta a cualquier instalación que use la API directamente. Candidato a PR propio
 (es independiente de los de dirección faltante).
 
-### H17 — Inyección JPQL por `sortBy` en el listado agrupado de stock 🟠
+### H17 — Inyección JPQL por `sortBy` en el listado agrupado de stock 🟠 *(integrado al original: `0364678`, 26.10.2026)*
 
 Encontrado al construir la vista de stock de la nueva interfaz. En
 `GroupStockOrderService.getGroupedStockOrderList`, el parámetro de orden se **concatena directo**
@@ -320,7 +338,7 @@ ser JPQL, ejecución de SQL arbitrario, pero sí inferencia de datos y posible d
 **La v2 no lo dispara:** el cliente nuevo solo manda valores de una lista fija; el hallazgo es del
 backend y afecta a cualquier cliente de la API.
 
-### H18 — La clave de firma JWT no se valida 🟠
+### H18 — La clave de firma JWT no se valida 🟠 *(integrado al original: `e53b488`, 26.10.2026)*
 
 El backend firma los tokens con HMAC-SHA256 y `INATrace.auth.jwtSigningKey`, pero no comprueba ese
 valor: arranca con la clave vacía (y como `TokenService` es perezoso, falla recién en el primer
@@ -333,7 +351,7 @@ compose; conviene que sea aleatoria y de 32 bytes o más (`openssl rand -base64 
 **Para el original:** parche en `upstream/seguridad/` que valida la clave al arrancar (mínimo 32
 bytes) y corrige la documentación. Enviado por el canal privado junto con el de H17.
 
-### H19 — Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada 🟠
+### H19 — Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada 🟠 *(incorporado con la sincronización del 31.10.2026)*
 
 Encontrado al probar el procesamiento de la nueva interfaz contra la copia aislada:
 `ProcessingOrderService.deleteProcessingOrder` borra las transacciones de entrada con `em.remove`
@@ -353,7 +371,7 @@ y no lo incluye.
 borren procesamientos en producción. Mientras tanto, los lotes afectados se pueden corregir a mano
 devolviendo la cantidad de cada transacción borrada.
 
-### H20 — Faltan controles entre empresas en la cadena de suministro 🔴
+### H20 — Faltan controles entre empresas en la cadena de suministro 🔴 *(incorporado con la sincronización del 31.10.2026)*
 
 Encontrado al revisar Beyco para la nueva interfaz (29.10.2026). Los cuatro endpoints de
 `/api/chain/beyco-order/company/{companyId}/…` (`BeycoOrderController` / `BeycoOrderService`) no
@@ -562,7 +580,7 @@ Propuesto al original como [#123](https://github.com/agstack/inatrace-backend/pu
 375 pruebas en verde); parche en
 `upstream/correcciones/0008-fix-answer-clear-errors-when-deleting-a-company-customer.patch`.
 
-### H29 — La administración regional puede dar el rol de administración del sistema 🔴 *(corregido; PR enviado)*
+### H29 — La administración regional puede dar el rol de administración del sistema 🔴 *(corregido; PR #129 integrado al original)*
 
 Apareció al migrar la administración de usuarios a la nueva interfaz. También está en el original
 (`main` 825f249). `POST /api/user/admin/execute/{action}` admite a la administración regional y
@@ -593,7 +611,7 @@ firmado DCO; 393 pruebas en verde). Parche en
 **En la v2:** la administración de usuarios nunca ofrece a la regional cambios de rol ni desactivar,
 aunque el backend todavía se los acepte.
 
-### H30 — Borrar una cadena de valor en uso responde 500 🟡 *(corregido; PR enviado)*
+### H30 — Borrar una cadena de valor en uso responde 500 🟡 *(corregido; PR #132 integrado al original)*
 
 Apareció al migrar la administración de cadenas de valor a la nueva interfaz. También está en el original
 (`main` 825f249). `DELETE /api/chain/value-chain/{id}` hace `em.remove` sin revisar quién usa la
@@ -611,7 +629,7 @@ falla sin el arreglo). Propuesto al original como
 `upstream/correcciones/0012-fix-refuse-to-delete-a-value-chain-that-is-in-use.patch`. **En el contrato:**
 aplicado, 398 pruebas en verde (2 omitidas); copia aislada con `dev-h30`.
 
-### H31 — Borrar un elemento de catálogo en uso responde 500 🟡 *(corregido; PR enviado)*
+### H31 — Borrar un elemento de catálogo en uso responde 500 🟡 *(corregido; PR #137 integrado al original el 11.11.2026)*
 
 Apareció al migrar los catálogos (settings/types) a la nueva interfaz. También está en el original
 (`main` 4091886). Las rutas de borrado de semiproductos, tipos de producto, tipos de instalación,
@@ -690,10 +708,13 @@ casos; los dos de rechazo fallan sin el arreglo) y `MapLayerValidationTest` adap
 frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto, CI verde, sin revisión;
 #132 (H30) abierto el mismo día.
 
-### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠
+### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠 *(resuelto el 27.11.2026)*
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
 como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
 `RESUMEN-FASE1-comprension.md`.)*
+
+**Resuelto (27.11.2026).** El original llevó su frontend a Angular 22 y Node 26 en la `v3.0.0-rc.2`; el
+del contrato se sincronizó con esa versión conservando lo propio (ver «Sincronización con la 3.0.0-rc.2»).
 
 ### H11 — Discrepancia de versión de MySQL 🟡
 README del backend pide MySQL **8.4.6**; `backend/ci/docker-compose.yml` usa **8.0.26**. Alinear al valor del
@@ -701,7 +722,7 @@ seteo definitivo por institución (relevante para el Hito 2).
 
 ---
 
-### H35 — Un productor con la dirección incompleta rompe la lista y la exportación de productores 🟡 *(corregido; PR enviado)*
+### H35 — Un productor con la dirección incompleta rompe la lista y la exportación de productores 🟡 *(corregido; PR #143 integrado al original el 11.11.2026)*
 
 Apareció al cargar datos sintéticos en la copia aislada (07.11.2026). También está en el original
 (`main` 99a1ba6), con el mismo código. Son tres fallas del mismo origen; en todas el usuario solo ve un
@@ -735,7 +756,7 @@ Quedan anotados, sin tocar: la exportación GeoJSON de productores falla con una
 coordenadas, la escritura de instalaciones lee el país sin revisar y la oferta a Beyco lee el país del
 productor sin revisar (`BeycoOrderService`).
 
-### H36 — La administración de una empresa puede entrar a cualquier otra fusionándolas 🔴 *(corregido en el contrato; reporte privado al original)*
+### H36 — La administración de una empresa puede entrar a cualquier otra fusionándolas 🔴 *(corregido; integrado al original como `11a12506` el 19.11.2026)*
 
 Apareció al revisar el código para el borrador de política de roles que pidió el issue #168 del
 original. También está en el original (`main` b6073264); el código es de 2021 (`mergeToCompany`) y
@@ -754,6 +775,10 @@ original por correo privado, como pide su `SECURITY.md` (gus@manaiba.tech), con 
 `upstream/seguridad/0005-fix-require-admin-rights-on-both-companies-to-merge-them.patch` (488 pruebas en
 verde) y la nota `upstream/seguridad/SECURITY-NOTES-merge.md`. El borrador de política de roles deja
 fuera esta fila hasta que el original publique el arreglo.
+
+**Integrado (19.11.2026).** El original lo integró tal cual en `main` como `11a12506` (autor Rolando QR,
+fecha del commit 14.11.2026) y salió en la `v3.0.0-rc.2`, cuyas notas lo listan en «Security and access
+control». La fila de fusión se sumó al borrador de política de roles (PR #169, actualizado al 20.11.2026).
 
 ## Traído del original después de la sincronización (07.11.2026)
 
@@ -775,6 +800,24 @@ del frontend del original (`npm run test:ci`), y el aviso del mapa y el control 
 al español. Pruebas: 463 del backend (2 omitidas) y 17 nuevas del frontend, en verde; la compilación de
 producción del frontend pasa.
 
+## Sincronización con la 3.0.0-rc.2 (27.11.2026)
+
+El contrato se puso al día con la `v3.0.0-rc.2` del original (19.11.2026), en `main` desde el 27.11.2026:
+
+- **Backend** (111 commits del original desde `19d0ea3`): Spring Boot 4.1, Java 25, PostgreSQL opcional
+  (`DB_VENDOR`), importación de parcelas con geodatos y decisión de duplicados, y los arreglos que el
+  contrato no tenía (#165 QR y stock consistentes, #167 exportación sin coordenadas, #145 exportación en
+  alemán). Se conservó lo propio: capas, sellos, factores, GIS/ArcGIS, Coffee Search, integraciones y H16.
+  793 pruebas en verde.
+- **Frontend** (78 commits desde `d3bd3153`): Angular 22 y Node 26 (cierra H10), con lo propio reaplicado
+  sobre la sintaxis nueva de plantillas. 183 pruebas unitarias en verde.
+- **Imágenes sin privilegios:** el backend corre como `inatrace` y el frontend como `nginx` en el puerto
+  8080. El despliegue entrega solo los volúmenes existentes al usuario nuevo (servicio `permisos`).
+- **Ajustes encontrados al sincronizar:** H2 vuelve al contenido del original (ver H2); la colección de
+  parcelas de origen del lote lleva `@BatchSize` (una consulta por página en las listas); los componentes
+  propios del frontend necesitaban `standalone: false` y detección de cambios explícita para Angular 22;
+  la actualización automática de tipos de cambio queda apagada por defecto (`CURRENCY_AUTOUPDATE_ENABLED`).
+
 ## Cómo se usan estos hallazgos en el contrato
 
 - **Hito 4 (soporte correctivo):** H1–H5 son incidencias con diagnóstico y corrección documentados.
@@ -782,4 +825,4 @@ producción del frontend pasa.
 - **Hito 6 (integraciones/mejoras):** H6–H7 acotadas dentro del tope de 25 días.
 - **Hito 2/3 (documentación y seteo):** H1–H3, H10–H11 alimentan la guía de instalación por escenario.
 - **Contribución upstream:** H2, H3 (y H4–H6) son fixes limpios candidatos a PR al proyecto AgStack/INATrace.
-- **Seguridad:** H17 (inyección JPQL) conviene reportarlo por el canal privado, como el resto de hallazgos de seguridad.
+- **Seguridad:** H17, H18 y H36 se reportaron por el canal privado del original, como pide su `SECURITY.md`; H24 se consultó en privado y el original pidió enviarlo como PR (#119 y frontend #33). Los cuatro están integrados.
