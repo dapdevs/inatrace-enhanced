@@ -5,6 +5,10 @@
 *.pem
 *.key
 password.md
+# Archivos de cookies de curl (sesiones de prueba)
+ck.txt
+cookies*.txt
+*.cookies
 
 # Datos y volúmenes de ejecución (solo en la raíz del repo, NO paquetes Java con esos nombres)
 /data/
