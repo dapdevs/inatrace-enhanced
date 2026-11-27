@@ -12,8 +12,22 @@
 name: inatrace
 
 services:
+  # Desde la 3.0 el backend corre sin privilegios (usuario inatrace). Los volúmenes creados por
+  # imágenes anteriores son de root: este paso, que se ejecuta y termina antes del backend, se los
+  # entrega a ese usuario. En una instalación nueva no cambia nada. Sin pasos manuales al actualizar.
+  permisos:
+    image: ${BACKEND_IMAGE:-ghcr.io/dapdevs/inatrace-backend:latest}
+    user: "0"
+    entrypoint: ["sh", "-c", "chown -R inatrace:inatrace /app/file_storage /app/documents"]
+    volumes:
+      - files:/app/file_storage
+      - documents:/app/documents
+    restart: "no"
+
   backend:
     image: ${BACKEND_IMAGE:-ghcr.io/dapdevs/inatrace-backend:latest}
+    depends_on:
+      permisos: { condition: service_completed_successfully }
     environment:
       # DB_HOST por defecto "db": el nombre del servicio del overlay local-db.
       # Con base gestionada, definir DB_HOST con el host que entregue el proveedor.
