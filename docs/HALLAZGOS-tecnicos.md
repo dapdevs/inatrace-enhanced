@@ -42,6 +42,8 @@
 | H34 | La regional edita capas de mapa, certificaciones y factores de cualquier empresa | Backend / Seguridad | 🟡 | Corregido (código propio del contrato) |
 | H35 | Un productor con la dirección incompleta rompe la lista y la exportación de productores | Backend / Productores | 🟡 | Integrado al original (#143, 11.11.2026) |
 | H36 | La administración de una empresa puede entrar a cualquier otra fusionándolas | Backend / Seguridad | 🔴 | Integrado al original (`11a12506`, 19.11.2026; reporte privado) |
+| H37 | Buscar productores sin `searchBy` responde 500 | Backend / Productores | 🟡 | Corregido; PR #198 al original |
+| H38 | Guardar una instalación sin país o sin tipo responde 500 | Backend / Instalaciones | 🟡 | Corregido; PR #199 al original (issue #197) |
 
 ---
 
@@ -779,6 +781,23 @@ fuera esta fila hasta que el original publique el arreglo.
 **Integrado (19.11.2026).** El original lo integró tal cual en `main` como `11a12506` (autor Rolando QR,
 fecha del commit 14.11.2026) y salió en la `v3.0.0-rc.2`, cuyas notas lo listan en «Security and access
 control». La fila de fusión se sumó al borrador de política de roles (PR #169, actualizado al 20.11.2026).
+
+### H37 — Buscar productores sin `searchBy` responde 500 🟡 *(corregido; PR #198 al original)*
+
+`GET /api/company/userCustomers/{companyId}/{type}` hace un `switch` sobre `searchBy` cuando llega una
+búsqueda. Sin `searchBy` el `switch` recibe `null` y la lista responde 500; un valor desconocido ignoraba
+la búsqueda sin avisar. También en el original (`main` 2e9a567e). Comprobado en la demo: 500 sin
+`searchBy`, 200 con `BY_NAME`. **Corrección:** ambos casos buscan por nombre o apellido, como
+`BY_NAME_AND_SURNAME`. Prueba en `FarmerAndPlotApiTest`; falla sin el arreglo.
+
+### H38 — Guardar una instalación sin país o sin tipo responde 500 🟡 *(corregido; PR #199 al original)*
+
+`FacilityService` lee la ubicación, la dirección, el país y el tipo de la petición sin comprobarlos, así
+que guardar una instalación sin ellos respondía 500 (comprobado en la demo). También en el original.
+**Corrección:** responde 400 (`Facility country is required` / `Facility type is required`) después del
+control de permisos y antes de escribir nada. Prueba en `FacilityApiAuthTest`. En el original además los
+campos de Beyco fallaban con instalaciones sin país (el contrato ya lo había corregido en H15); el PR #199
+lo resuelve allá, con su prueba, y la misma prueba queda en el contrato.
 
 ## Traído del original después de la sincronización (07.11.2026)
 
