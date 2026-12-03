@@ -45,6 +45,8 @@ services:
       INATRACE_AGSTACK_LOGINBASEURL: ${AGSTACK_URL:-}
       INATRACE_AGSTACK_EMAIL: ${AGSTACK_USER:-}
       INATRACE_AGSTACK_PASSWORD: ${AGSTACK_PASSWORD:-}
+      # El mismo valor que reciben las interfaces: sin él, el backend rechaza el registro de visitas a los QR.
+      REQUEST_LOG_TOKEN: ${PUBLIC_LOG_TOKEN:-token}
       # Integraciones por institución. Llegan APAGADAS: la instancia que las necesita
       # las enciende en su .env. Si se encienden a medias, el backend no arranca.
       # Tipos de cambio automáticos: apagados salvo que la institución tenga clave del proveedor.
