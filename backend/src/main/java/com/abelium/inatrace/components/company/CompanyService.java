@@ -1213,6 +1213,7 @@ public class CompanyService extends BaseService {
 				plot.setUnit(apiPlot.getUnit());
 				plot.setSize(apiPlot.getSize());
 				plot.setOrganicStartOfTransition(apiPlot.getOrganicStartOfTransition());
+				plot.setExternalId(apiPlot.getExternalId());
 				plot.setFarmer(userCustomer);
 				plot.setLastUpdated(new Date());
 
@@ -1749,6 +1750,7 @@ public class CompanyService extends BaseService {
 		plot.setUnit(request.getUnit());
 		plot.setSize(request.getSize());
 		plot.setOrganicStartOfTransition(request.getOrganicStartOfTransition());
+		plot.setExternalId(request.getExternalId());
 		plot.setFarmer(userCustomer);
 		plot.setLastUpdated(new Date());
 

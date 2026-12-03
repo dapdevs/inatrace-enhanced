@@ -847,6 +847,49 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 				"a zip of another tenant's farmer register was downloaded");
 	}
 
+	// ------------------------------------------------------------------ plots from the institution's GIS
+
+	@Test
+	@DisplayName("A plot from the institution's GIS keeps its external code in a new farmer, a new plot and an edit (H39)")
+	void plotExternalIdIsStoredOnEveryPath() throws Exception {
+
+		String plot = newPlotJson("GIS plot").replaceFirst("\\{", "{\"externalId\":\"UP-0001\",");
+		MvcResult added = mockMvc.perform(post("/api/company/userCustomers/add/" + acmeId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"type\":\"FARMER\",\"name\":\"From\",\"surname\":\"Gis\",\"plots\":[" + plot + "]}")
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, added.getResponse().getStatus(), body(added));
+		Long farmerId = new ObjectMapper().readTree(body(added)).get("data").get("id").asLong();
+		assertEquals(List.of("UP-0001"), externalIds(farmerId), "adding a farmer with its plots");
+
+		MvcResult addedPlot = mockMvc.perform(post("/api/company/userCustomers/" + farmerId + "/plots/add")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(plot.replace("UP-0001", "UP-0002"))
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, addedPlot.getResponse().getStatus(), body(addedPlot));
+		assertEquals(List.of("UP-0001", "UP-0002"), externalIds(farmerId), "adding one plot");
+
+		MvcResult one = mockMvc.perform(get("/api/company/userCustomers/" + farmerId).cookie(aliceSession)).andReturn();
+		ObjectNode asReturned = (ObjectNode) new ObjectMapper().readTree(body(one)).get("data");
+		MvcResult edited = mockMvc.perform(put("/api/company/userCustomers/edit")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(asReturned.toString())
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, edited.getResponse().getStatus(), body(edited));
+		assertEquals(List.of("UP-0001", "UP-0002"), externalIds(farmerId), "editing the farmer");
+	}
+
+	private List<String> externalIds(Long farmerId) {
+		em.flush();
+		em.clear();
+		return em.createQuery("SELECT p.externalId FROM Plot p WHERE p.farmer.id = :id ORDER BY p.externalId", String.class)
+				.setParameter("id", farmerId)
+				.getResultList();
+	}
+
 	// ------------------------------------------------------------------ incomplete records
 
 	@Test
