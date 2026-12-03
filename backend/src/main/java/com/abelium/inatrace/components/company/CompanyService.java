@@ -19,6 +19,7 @@ import com.abelium.inatrace.components.product.api.ApiFarmPlantInformation;
 import com.abelium.inatrace.components.product.api.ApiListCustomersRequest;
 import com.abelium.inatrace.components.product.api.ApiProductType;
 import com.abelium.inatrace.components.user.UserQueries;
+import com.abelium.inatrace.components.user.api.ApiUserBase;
 import com.abelium.inatrace.components.value_chain.ValueChainMapper;
 import com.abelium.inatrace.components.value_chain.api.ApiValueChain;
 import com.abelium.inatrace.db.entities.codebook.ProductType;
@@ -269,6 +270,30 @@ public class CompanyService extends BaseService {
 		PermissionsUtil.checkUserIfCompanyEnrolledOrSystemAdmin(company.getUsers().stream().toList(), user);
 
 		return companyQueries.fetchUsersForCompany(id);
+	}
+
+	/** Look up one active account by its complete email for company membership administration. */
+	public List<ApiUserBase> findCompanyUserCandidate(Long companyId, String email, CustomUserDetails user) throws ApiException {
+		Company company = companyQueries.fetchCompany(companyId);
+		if (user.getUserRole() == UserRole.REGIONAL_ADMIN) {
+			PermissionsUtil.checkUserIfCompanyEnrolled(company.getUsers().stream().toList(), user);
+		} else if (user.getUserRole() != UserRole.SYSTEM_ADMIN && !isCompanyAdmin(user, companyId)) {
+			throw new ApiException(ApiStatus.UNAUTHORIZED, "User doesn't have required permission!");
+		}
+		String normalized = email == null ? "" : email.trim();
+		if (normalized.length() > 254 || !normalized.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST, "A complete email address is required");
+		}
+		List<User> users = em.createQuery("SELECT u FROM User u WHERE LOWER(u.email) = LOWER(:email) AND u.status = :status", User.class)
+				.setParameter("email", normalized).setParameter("status", UserStatus.ACTIVE).setMaxResults(2).getResultList();
+		if (users.size() != 1) return List.of();
+		User found = users.get(0);
+		ApiUserBase candidate = new ApiUserBase();
+		candidate.setId(found.getId());
+		candidate.setEmail(found.getEmail());
+		candidate.setName(found.getName());
+		candidate.setSurname(found.getSurname());
+		return List.of(candidate);
 	}
 
 	@Transactional
@@ -1084,6 +1109,7 @@ public class CompanyService extends BaseService {
 		Company company = companyQueries.fetchCompany(companyId);
 		PermissionsUtil.checkUserIfCompanyEnrolled(company.getUsers().stream().toList(), user);
 		requireCountryInAddress(apiUserCustomer, null);
+		validatePlotCoordinates(apiUserCustomer.getPlots());
 
 		UserCustomer userCustomer = new UserCustomer();
 		userCustomer.setCompany(company);
@@ -1250,6 +1276,7 @@ public class CompanyService extends BaseService {
 		requireCountryInAddress(apiUserCustomer, userCustomer.getUserCustomerLocation() != null && userCustomer.getUserCustomerLocation().getAddress() != null
 				? userCustomer.getUserCustomerLocation().getAddress().getCountry()
 				: null);
+		validatePlotCoordinates(apiUserCustomer.getPlots());
 
 		userCustomer.setName(apiUserCustomer.getName());
 		userCustomer.setSurname(apiUserCustomer.getSurname());
@@ -1661,9 +1688,16 @@ public class CompanyService extends BaseService {
 			throw new ApiException(ApiStatus.INVALID_REQUEST, "Invalid GeoJSON file");
 		}
 		if (!CollectionUtils.isEmpty(featureCollection.features())) {
+			List<Feature> features = featureCollection.features();
+			boolean hasPlottableGeometry = features.stream()
+					.anyMatch(feature -> feature != null
+							&& (feature.geometry() instanceof Polygon || feature.geometry() instanceof Point));
+			ProductType productType = hasPlottableGeometry ? requireProductType(userCustomer) : null;
+
+			List<ApiPlot> plots = new ArrayList<>();
 			int plotIndex = 1;
 			int pointIndex = 1;
-			for (Feature feature : featureCollection.features()) {
+			for (Feature feature : features) {
 				if (feature == null) {
 					throw new ApiException(ApiStatus.INVALID_REQUEST, "Invalid GeoJSON feature");
 				}
@@ -1681,14 +1715,17 @@ public class CompanyService extends BaseService {
 						throw new ApiException(ApiStatus.INVALID_REQUEST, "Invalid GeoJSON polygon ring");
 					}
 
+					List<Point> polygonCoordinates = polygon.coordinates().get(0);
+					for (Point coordinate : polygonCoordinates) {
+						validateGeoJsonCoordinate(coordinate.latitude(), coordinate.longitude());
+					}
+
 					ApiPlot apiPlot = new ApiPlot();
 					apiPlot.setPlotName("Plot " + plotIndex++);
 
 					double polygonSizeInHa = TurfMeasurement.area(feature) / SQUARE_METRES_PER_HECTARE;
 					apiPlot.setSize(Math.floor(polygonSizeInHa * 100) / 100);
 					apiPlot.setUnit("ha");
-
-					List<Point> polygonCoordinates = polygon.coordinates().get(0);
 
 					apiPlot.setCoordinates(polygonCoordinates.stream().map(lngLat -> {
 						ApiPlotCoordinate coordinate = new ApiPlotCoordinate();
@@ -1697,15 +1734,13 @@ public class CompanyService extends BaseService {
 						return coordinate;
 					}).collect(Collectors.toList()));
 
-					ApiProductType apiProductType = new ApiProductType();
-					apiProductType.setId(userCustomer.getProductTypes().stream().toList().get(0).getProductType().getId());
-					apiPlot.setCrop(apiProductType);
-
-					createUserCustomerPlot(id, authUser, Language.EN, apiPlot);
+					apiPlot.setCrop(apiProductType(productType));
+					plots.add(apiPlot);
 
 				} else if (feature.geometry() instanceof Point) {
 
 					Point point = (Point) feature.geometry();
+					validateGeoJsonCoordinate(point.latitude(), point.longitude());
 
 					ApiPlot apiPlot = new ApiPlot();
 					apiPlot.setPlotName("Point " + pointIndex++);
@@ -1715,15 +1750,67 @@ public class CompanyService extends BaseService {
 					coordinate.setLatitude(point.latitude());
 					apiPlot.setCoordinates(List.of(coordinate));
 
-					ApiProductType apiProductType = new ApiProductType();
-					apiProductType.setId(userCustomer.getProductTypes().stream().toList().get(0).getProductType().getId());
-					apiPlot.setCrop(apiProductType);
-
-					createUserCustomerPlot(id, authUser, Language.EN, apiPlot);
-					}
+					apiPlot.setCrop(apiProductType(productType));
+					plots.add(apiPlot);
 				}
 			}
-    }
+
+			for (ApiPlot apiPlot : plots) {
+				createUserCustomerPlot(id, authUser, Language.EN, apiPlot);
+			}
+		}
+	}
+
+	private void validateGeoJsonCoordinate(double latitude, double longitude) throws ApiException {
+		try {
+			GeoCoordinateValidator.validate(latitude, longitude);
+		} catch (IllegalArgumentException e) {
+			throw new ApiException(ApiStatus.INVALID_REQUEST, "Invalid GeoJSON coordinates: " + e.getMessage());
+		}
+	}
+
+	/**
+	 * Rejects out-of-range plot coordinates before the caller mutates the farmer or calls an
+	 * external service. Empty coordinate lists stay allowed: an incomplete plot is a valid
+	 * registration and existing records may not have a boundary yet.
+	 */
+	private void validatePlotCoordinates(List<ApiPlot> plots) throws ApiException {
+		if (plots == null) {
+			return;
+		}
+		for (ApiPlot plot : plots) {
+			if (plot == null || plot.getCoordinates() == null) {
+				continue;
+			}
+			for (ApiPlotCoordinate coordinate : plot.getCoordinates()) {
+				if (coordinate == null || coordinate.getLatitude() == null || coordinate.getLongitude() == null) {
+					throw new ApiException(ApiStatus.INVALID_REQUEST,
+							"Plot coordinates must contain latitude and longitude");
+				}
+				try {
+					GeoCoordinateValidator.validate(coordinate.getLatitude(), coordinate.getLongitude());
+				} catch (IllegalArgumentException e) {
+					throw new ApiException(ApiStatus.INVALID_REQUEST,
+							"Invalid plot coordinates: " + e.getMessage());
+				}
+			}
+		}
+	}
+
+	private ApiProductType apiProductType(ProductType productType) {
+		ApiProductType apiProductType = new ApiProductType();
+		apiProductType.setId(productType.getId());
+		return apiProductType;
+	}
+
+	private ProductType requireProductType(UserCustomer userCustomer) throws ApiException {
+		return userCustomer.getProductTypes().stream()
+				.map(UserCustomerProductType::getProductType)
+				.filter(Objects::nonNull)
+				.findFirst()
+				.orElseThrow(() -> new ApiException(ApiStatus.INVALID_REQUEST,
+						"The farmer has no product type. Add one before uploading geo-data."));
+	}
 
 	@Transactional
 	public void deleteUserCustomer(Long id, CustomUserDetails user) throws ApiException {
@@ -1742,6 +1829,7 @@ public class CompanyService extends BaseService {
 
 		UserCustomer userCustomer = fetchUserCustomer(userCustomerId);
 		PermissionsUtil.checkUserIfCompanyEnrolled(userCustomer.getCompany().getUsers().stream().toList(), user);
+		validatePlotCoordinates(List.of(request));
 
 		Plot plot = new Plot();
 		plot.setPlotName(request.getPlotName());

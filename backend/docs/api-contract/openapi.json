@@ -1624,7 +1624,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -1703,6 +1703,33 @@
           }
         },
         "required" : [ "email" ],
+        "type" : "object"
+      },
+      "ApiError" : {
+        "properties" : {
+          "data" : {
+            "description" : "Response body for successful responses.",
+            "type" : "object"
+          },
+          "errorDetails" : {
+            "description" : "Optional details for unexpected error responses.",
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "description" : "Simple message to explain client developers the reason for error.",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "Response status. OK for successful reponses.",
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "example" : "OK",
+            "type" : "string"
+          },
+          "validationErrorDetails" : {
+            "$ref" : "#/components/schemas/ApiValidationErrorDetails"
+          }
+        },
+        "required" : [ "status" ],
         "type" : "object"
       },
       "ApiFacility" : {
@@ -3193,7 +3220,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3219,7 +3246,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3245,7 +3272,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3271,7 +3298,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3297,7 +3324,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3323,7 +3350,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3349,7 +3376,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3375,7 +3402,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3401,7 +3428,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3427,7 +3454,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3453,7 +3480,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3479,7 +3506,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3505,7 +3532,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3531,7 +3558,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3557,7 +3584,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3583,7 +3610,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3609,7 +3636,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3635,7 +3662,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3661,7 +3688,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3687,7 +3714,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3713,7 +3740,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3739,7 +3766,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3765,7 +3792,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3791,7 +3818,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3817,7 +3844,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -3843,7 +3870,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5660,7 +5687,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5687,7 +5714,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5714,7 +5741,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5741,7 +5768,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5768,7 +5795,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5795,7 +5822,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5822,7 +5849,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5849,7 +5876,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5876,7 +5903,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5903,7 +5930,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5930,7 +5957,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5957,7 +5984,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -5984,7 +6011,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6011,7 +6038,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6038,7 +6065,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6065,7 +6092,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6092,7 +6119,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6119,7 +6146,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6146,7 +6173,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6173,7 +6200,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6200,7 +6227,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6227,7 +6254,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6254,7 +6281,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6281,7 +6308,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6308,7 +6335,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6335,7 +6362,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6362,7 +6389,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6389,7 +6416,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6416,7 +6443,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6443,7 +6470,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6470,7 +6497,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6497,7 +6524,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6524,7 +6551,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6551,7 +6578,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6578,7 +6605,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6605,7 +6632,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6632,7 +6659,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6659,7 +6686,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6686,7 +6713,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6713,7 +6740,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6740,7 +6767,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6767,7 +6794,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6794,7 +6821,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6822,7 +6849,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6853,7 +6880,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6884,7 +6911,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6915,7 +6942,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6946,7 +6973,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -6977,7 +7004,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -7008,7 +7035,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -7039,7 +7066,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -7070,7 +7097,38 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "example" : "OK",
+            "type" : "string"
+          },
+          "validationErrorDetails" : {
+            "$ref" : "#/components/schemas/ApiValidationErrorDetails"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
+      "ApiResponseListApiUserBase" : {
+        "description" : "Generic API response. See documentation for data type for specific type details.",
+        "properties" : {
+          "data" : {
+            "description" : "Response body for successful responses.",
+            "items" : {
+              "$ref" : "#/components/schemas/ApiUserBase"
+            },
+            "type" : "array"
+          },
+          "errorDetails" : {
+            "description" : "Optional details for unexpected error responses.",
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "description" : "Simple message to explain client developers the reason for error.",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "Response status. OK for successful reponses.",
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -7098,7 +7156,7 @@
           },
           "status" : {
             "description" : "Response status. OK for successful reponses.",
-            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
             "example" : "OK",
             "type" : "string"
           },
@@ -10493,6 +10551,15 @@
             "type" : "string"
           }
         }, {
+          "description" : "Recorded payment type",
+          "in" : "query",
+          "name" : "paymentType",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "CASH", "CASH_VIA_COLLECTOR", "BANK_TRANSFER", "CHEQUE", "OFFSETTING" ],
+            "type" : "string"
+          }
+        }, {
           "description" : "Payment status",
           "in" : "query",
           "name" : "paymentStatus",
@@ -10627,6 +10694,15 @@
           "required" : false,
           "schema" : {
             "enum" : [ "CASH", "CASH_VIA_COLLECTOR", "BANK_TRANSFER", "CHEQUE", "OFFSETTING", "UNKNOWN" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Recorded payment type",
+          "in" : "query",
+          "name" : "paymentType",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "CASH", "CASH_VIA_COLLECTOR", "BANK_TRANSFER", "CHEQUE", "OFFSETTING" ],
             "type" : "string"
           }
         }, {
@@ -11515,6 +11591,26 @@
               }
             },
             "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The input company has no product association. In that case status is PRODUCT_ASSOCIATION_REQUIRED and errorDetails contains the company ID as a string. Other invalid requests return status VALIDATION_ERROR or INVALID_REQUEST."
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The user is not authorized for the processing action or the input stock order."
           }
         },
         "summary" : "Create or update processing order. If the ID is provided, then the entity with the provided ID is updated.",
@@ -14285,6 +14381,41 @@
           }
         },
         "summary" : "Get the company onboarding state",
+        "tags" : [ "company-controller" ]
+      }
+    },
+    "/api/company/profile/{id}/user-candidate" : {
+      "get" : {
+        "operationId" : "findCompanyUserCandidate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "email",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListApiUserBase"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Find an active user by exact email for company membership administration",
         "tags" : [ "company-controller" ]
       }
     },

@@ -850,6 +850,25 @@ El contrato se puso al día con la `v3.0.0-rc.2` del original (19.11.2026), en `
   propios del frontend necesitaban `standalone: false` y detección de cambios explícita para Angular 22;
   la actualización automática de tipos de cambio queda apagada por defecto (`CURRENCY_AUTOUPDATE_ENABLED`).
 
+## Traído del original después de la 3.0.0-rc.2 (03.12.2026)
+
+El original no publicó otra versión, pero sumó 21 cambios en su rama principal hasta `5b819e61` (02.12.2026). Se
+trajeron todos; H37 y H38 ya estaban. Lo que cambia para quien usa la aplicación:
+
+| Original | Qué aporta |
+|---|---|
+| #48 | El GeoJSON de un lote trae una figura por parcela, con productor, parcela, país, lugar y área (antes, una sola figura sin datos) |
+| #202 | La administración de una empresa busca una cuenta activa por su correo exacto para sumarla |
+| #185, #188 | Se rechazan coordenadas fuera de rango al subir geodatos y al crear o editar productores y parcelas |
+| #193 | El servidor exige las evidencias obligatorias de cada procesamiento, no solo la pantalla |
+| #203, #177, #179 | Pagos sin orden y geodatos sin cultivo responden 400; el total pagado vuelve en la respuesta |
+| frontend #75 | Las listas de pagos se filtran por el tipo registrado (`paymentType`) |
+| #194, #92 | Estados propios: `PRODUCT_ASSOCIATION_REQUIRED` (400) y `CONFLICT` (409) para cambios simultáneos |
+| #175 | Coordenadas de 170 países para centrar los mapas (migración que corre sola) |
+
+Conflictos: `BeycoOrderService` (queda la versión del original, equivalente a la nuestra) y `CompanyService` (se
+conserva H16 junto con la validación nueva de coordenadas). Batería completa: 901 pruebas en verde.
+
 ## Cómo se usan estos hallazgos en el contrato
 
 - **Hito 4 (soporte correctivo):** H1–H5 son incidencias con diagnóstico y corrección documentados.

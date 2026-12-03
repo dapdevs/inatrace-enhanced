@@ -245,6 +245,9 @@ public class PaymentService extends BaseService {
 		if(queryRequest.preferredWayOfPayment != null) {
 			condition = condition.and(paymentProxy.getPreferredWayOfPayment()).eq(queryRequest.preferredWayOfPayment);
 		}
+		if(queryRequest.paymentType != null) {
+			condition = condition.and(paymentProxy.getPaymentType()).eq(queryRequest.paymentType);
+		}
 		if(queryRequest.productionDateStart != null) {
 			condition = condition.and(paymentProxy.getProductionDate()).gte(queryRequest.productionDateStart);
 		}
@@ -404,6 +407,10 @@ public class PaymentService extends BaseService {
 
 			if (apiPayment.getRecipientType() == null) {
 				throw new ApiException(ApiStatus.VALIDATION_ERROR, "Recipient type is required");
+			}
+
+			if (apiPayment.getStockOrder() == null || apiPayment.getStockOrder().getId() == null) {
+				throw new ApiException(ApiStatus.VALIDATION_ERROR, "Stock order is required");
 			}
 
 			StockOrder stockOrder = fetchEntity(apiPayment.getStockOrder().getId(), StockOrder.class);

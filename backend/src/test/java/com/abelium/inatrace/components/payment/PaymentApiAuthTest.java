@@ -8,6 +8,7 @@ import com.abelium.inatrace.db.entities.payment.BulkPayment;
 import com.abelium.inatrace.db.entities.payment.Payment;
 import com.abelium.inatrace.db.entities.payment.PaymentPurposeType;
 import com.abelium.inatrace.db.entities.payment.PaymentStatus;
+import com.abelium.inatrace.db.entities.payment.PaymentType;
 import com.abelium.inatrace.db.entities.payment.RecipientType;
 import com.abelium.inatrace.db.entities.stockorder.StockOrder;
 import com.abelium.inatrace.db.entities.stockorder.enums.OrderType;
@@ -21,6 +22,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,6 +33,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
@@ -60,6 +64,7 @@ class PaymentApiAuthTest extends AbstractMySqlIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private EntityManager em;
     @Autowired private TokenService tokenService;
+    @Autowired private ObjectMapper objectMapper;
 
     @Value("${INATrace.auth.accessTokenCookieName}")
     private String accessCookieName;
@@ -124,6 +129,7 @@ class PaymentApiAuthTest extends AbstractMySqlIntegrationTest {
         payment.setPaymentPurposeType(PaymentPurposeType.INVOICE_PAYMENT);
         payment.setPaymentStatus(PaymentStatus.UNCONFIRMED);
         payment.setAmount(new BigDecimal("731.25"));
+        payment.setTotalPaid(new BigDecimal("700.00"));
         payment.setPurchased(new BigDecimal("321.50"));
         payment.setCurrency("USD");
         payment.setProductionDate(LocalDate.of(2025, 8, 18));
@@ -159,6 +165,95 @@ class PaymentApiAuthTest extends AbstractMySqlIntegrationTest {
             assertAllowedJson(path, RECEIPT);
             assertRefusedJson(path, RECEIPT);
         }
+    }
+
+    @Test
+    void paymentTypeFiltersRecordedTypeIndependentlyOfDeliveryPreference() throws Exception {
+        Payment offset = em.find(Payment.class, paymentId);
+        offset.setPaymentType(PaymentType.OFFSETTING);
+        offset.setPreferredWayOfPayment(PreferredWayOfPayment.CASH);
+        Payment cash = new Payment();
+        cash.setCreatedBy(offset.getCreatedBy());
+        cash.setPurchased(BigDecimal.ONE);
+        cash.setStockOrder(offset.getStockOrder());
+        cash.setPayingCompany(offset.getPayingCompany());
+        cash.setPaymentType(PaymentType.CASH);
+        cash.setPreferredWayOfPayment(PreferredWayOfPayment.CASH);
+        cash.setReceiptNumber("CASH-ONLY");
+        em.persist(cash);
+        Payment transfer = new Payment();
+        transfer.setCreatedBy(offset.getCreatedBy());
+        transfer.setPurchased(BigDecimal.ONE);
+        transfer.setStockOrder(offset.getStockOrder());
+        transfer.setPayingCompany(offset.getPayingCompany());
+        transfer.setPaymentType(PaymentType.BANK_TRANSFER);
+        transfer.setPreferredWayOfPayment(PreferredWayOfPayment.BANK_TRANSFER);
+        transfer.setReceiptNumber("TRANSFER-ONLY");
+        em.persist(transfer);
+        Payment noType = new Payment();
+        noType.setCreatedBy(offset.getCreatedBy());
+        noType.setPurchased(BigDecimal.ONE);
+        noType.setStockOrder(offset.getStockOrder());
+        noType.setPayingCompany(offset.getPayingCompany());
+        noType.setPreferredWayOfPayment(PreferredWayOfPayment.CASH);
+        noType.setReceiptNumber("NULL-TYPE");
+        em.persist(noType);
+        em.flush();
+
+        for (String path : List.of("/api/chain/payment/list/company/" + companyId,
+                "/api/chain/payment/list/purchase/" + purchaseId)) {
+            assertFilteredReceipts(path, "paymentType=OFFSETTING", List.of(RECEIPT));
+            assertFilteredReceipts(path, "paymentType=CASH", List.of("CASH-ONLY"));
+            assertFilteredReceipts(path, "paymentType=BANK_TRANSFER", List.of("TRANSFER-ONLY"));
+            assertFilteredReceipts(path, "preferredWayOfPayment=CASH", List.of(RECEIPT, "CASH-ONLY", "NULL-TYPE"));
+            assertFilteredReceipts(path, "paymentType=OFFSETTING&preferredWayOfPayment=CASH", List.of(RECEIPT));
+            assertFilteredReceipts(path, "paymentType=OFFSETTING&preferredWayOfPayment=BANK_TRANSFER", List.of());
+            MvcResult refused = mockMvc.perform(get(path).param("paymentType", "OFFSETTING").cookie(strangerSession)).andReturn();
+            assertEquals(403, refused.getResponse().getStatus());
+        }
+    }
+
+    private void assertFilteredReceipts(String path, String query, List<String> expected) throws Exception {
+        MvcResult result = mockMvc.perform(get(path + "?" + query).cookie(ownerSession)).andReturn();
+        assertEquals(200, result.getResponse().getStatus(), result.getResponse().getContentAsString());
+        JsonNode items = objectMapper.readTree(result.getResponse().getContentAsString()).path("data").path("items");
+        List<String> actual = new java.util.ArrayList<>();
+        items.forEach(item -> actual.add(item.path("receiptNumber").asText()));
+        assertEquals(expected.size(), actual.size(), path + "?" + query + ": " + actual);
+        assertTrue(actual.containsAll(expected), actual.toString());
+    }
+
+    @Test
+    @DisplayName("payment detail and purchase list return the stored totalPaid")
+    void paymentResponsesExposeStoredTotalPaid() throws Exception {
+        MvcResult detail = mockMvc.perform(get("/api/chain/payment/" + paymentId).cookie(ownerSession)).andReturn();
+        assertEquals(200, detail.getResponse().getStatus(), detail.getResponse().getContentAsString());
+
+        JsonNode detailData = objectMapper.readTree(detail.getResponse().getContentAsString()).path("data");
+        assertTrue(detailData.has("totalPaid"), detailData.toString());
+        assertEquals(0, new BigDecimal("700.00").compareTo(detailData.path("totalPaid").decimalValue()),
+                detailData.toString());
+        assertEquals(0, new BigDecimal("731.25").compareTo(detailData.path("amount").decimalValue()),
+                detailData.toString());
+
+        MvcResult list = mockMvc.perform(get("/api/chain/payment/list/purchase/" + purchaseId)
+                .cookie(ownerSession)).andReturn();
+        assertEquals(200, list.getResponse().getStatus(), list.getResponse().getContentAsString());
+
+        JsonNode items = objectMapper.readTree(list.getResponse().getContentAsString()).path("data").path("items");
+        JsonNode paymentItem = null;
+        for (JsonNode item : items) {
+            if (RECEIPT.equals(item.path("receiptNumber").asText())) {
+                paymentItem = item;
+                break;
+            }
+        }
+        assertNotNull(paymentItem, "the seeded payment must be in the purchase list: " + items);
+        assertTrue(paymentItem.has("totalPaid"), paymentItem.toString());
+        assertEquals(0, new BigDecimal("700.00").compareTo(paymentItem.path("totalPaid").decimalValue()),
+                paymentItem.toString());
+        assertEquals(0, new BigDecimal("731.25").compareTo(paymentItem.path("amount").decimalValue()),
+                paymentItem.toString());
     }
 
     @Test
@@ -218,6 +313,30 @@ class PaymentApiAuthTest extends AbstractMySqlIntegrationTest {
         em.flush();
         em.clear();
         assertEquals(PaymentStatus.CONFIRMED, em.find(Payment.class, paymentId).getPaymentStatus());
+    }
+
+    @Test
+    void paymentCreationRejectsMissingStockOrderWithoutChangingData() throws Exception {
+        long before = paymentCount();
+        StockOrder purchase = em.find(StockOrder.class, purchaseId);
+        BigDecimal balanceBefore = purchase.getBalance();
+        BigDecimal paidBefore = purchase.getPaid();
+
+        for (String stockOrder : List.of("", "\"stockOrder\":null,", "\"stockOrder\":{},", "\"stockOrder\":{\"id\":null},")) {
+            String body = "{" + stockOrder + "\"recipientType\":\"COMPANY\",\"recipientCompany\":{\"id\":"
+                    + companyId + "},\"amount\":25,\"paymentPurposeType\":\"ADVANCE_PAYMENT\"}";
+            MvcResult result = mockMvc.perform(put("/api/chain/payment").cookie(ownerSession)
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn();
+            assertEquals(400, result.getResponse().getStatus(), result.getResponse().getContentAsString());
+            JsonNode error = objectMapper.readTree(result.getResponse().getContentAsString());
+            assertEquals("VALIDATION_ERROR", error.path("status").asText());
+            assertEquals("Stock order is required", error.path("errorMessage").asText());
+            assertEquals(before, paymentCount());
+            em.clear();
+            StockOrder unchanged = em.find(StockOrder.class, purchaseId);
+            assertEquals(balanceBefore, unchanged.getBalance());
+            assertEquals(paidBefore, unchanged.getPaid());
+        }
     }
 
     @Test

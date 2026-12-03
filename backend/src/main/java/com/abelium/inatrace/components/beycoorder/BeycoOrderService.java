@@ -5,6 +5,8 @@ import com.abelium.inatrace.api.errors.ApiException;
 import com.abelium.inatrace.components.beycoorder.api.*;
 import com.abelium.inatrace.components.common.BaseService;
 import com.abelium.inatrace.components.company.CompanyQueries;
+import com.abelium.inatrace.db.entities.facility.FacilityLocation;
+import com.abelium.inatrace.db.entities.common.Address;
 import com.abelium.inatrace.components.stockorder.StockOrderService;
 import com.abelium.inatrace.db.entities.common.Address;
 import com.abelium.inatrace.db.entities.facility.FacilityLocation;
@@ -172,40 +174,25 @@ public class BeycoOrderService extends BaseService {
         beycoOrderFields.setPortOfExport(new ApiBeycoPortOfExport());
         beycoOrderFields.setOfferCoffees(new ArrayList<>());
 
-        // Se resuelve la ubicación una sola vez y comprobando cada eslabón. Antes se filtraban
-        // los textos nulos pero no se comprobaba que la dirección existiera: la protección
-        // estaba en la hoja y no en la rama, así que una instalación sin dirección completa
-        // hacía fallar la exportación con NullPointerException.
-        FacilityLocation facilityLocation = stockOrder.getFacility() != null
-                ? stockOrder.getFacility().getFacilityLocation()
-                : null;
-        Address facilityAddress = facilityLocation != null ? facilityLocation.getAddress() : null;
-
-        if (facilityAddress != null) {
-
-            String cityAddress = Stream.of(
-                    facilityAddress.getAddress(),
-                    facilityAddress.getCity(),
-                    facilityAddress.getZip()
-            ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
-
-            String villageAddress = Stream.of(
-                    facilityAddress.getCell(),
-                    facilityAddress.getSector(),
-                    facilityAddress.getVillage()
-            ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
-
-            beycoOrderFields.getPortOfExport().setAddress(!cityAddress.isEmpty() ? cityAddress : villageAddress);
-
-            if (facilityAddress.getCountry() != null) {
-                beycoOrderFields.getPortOfExport().setCountry(facilityAddress.getCountry().getName());
-            }
-        }
-
-        if (facilityLocation != null) {
-            beycoOrderFields.getPortOfExport().setLatitude(facilityLocation.getLatitude());
-            beycoOrderFields.getPortOfExport().setLongitude(facilityLocation.getLongitude());
-        }
+        // Facilities saved before the country was required can lack a location, an address or a country:
+        // the port of export is filled with what there is instead of answering 500.
+        FacilityLocation exportLocation = stockOrder.getFacility() != null ? stockOrder.getFacility().getFacilityLocation() : null;
+        Address exportAddress = exportLocation != null ? exportLocation.getAddress() : null;
+        String cityAddress = exportAddress == null ? "" : Stream.of(
+                exportAddress.getAddress(),
+                exportAddress.getCity(),
+                exportAddress.getZip()
+        ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
+        String villageAddress = exportAddress == null ? "" : Stream.of(
+                exportAddress.getCell(),
+                exportAddress.getSector(),
+                exportAddress.getVillage()
+        ).filter(s -> s != null && !s.isEmpty()).collect(Collectors.joining(", "));
+        beycoOrderFields.getPortOfExport().setAddress(!cityAddress.isEmpty() ? cityAddress : villageAddress);
+        beycoOrderFields.getPortOfExport().setCountry(exportAddress != null && exportAddress.getCountry() != null
+                ? exportAddress.getCountry().getName() : null);
+        beycoOrderFields.getPortOfExport().setLatitude(exportLocation != null ? exportLocation.getLatitude() : null);
+        beycoOrderFields.getPortOfExport().setLongitude(exportLocation != null ? exportLocation.getLongitude() : null);
 
         for(StockOrder selectedStockOrder : stockOrders) {
             stockOrder = selectedStockOrder;

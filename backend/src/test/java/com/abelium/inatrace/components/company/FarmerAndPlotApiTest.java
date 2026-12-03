@@ -358,6 +358,112 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 				"the plot should have been recorded against the farmer");
 	}
 
+	// ------------------------------------------------- coordinate validation
+
+	@Test
+	@DisplayName("A plot with an out-of-range latitude is rejected without creating anything")
+	void createPlotRejectsOutOfRangeCoordinates() throws Exception {
+
+		long before = plotCount(acmeFarmerId);
+		String payload = newPlotJson("Out of range")
+				.replace("\"latitude\":-1.9500000", "\"latitude\":200.0");
+
+		MvcResult result = mockMvc.perform(post("/api/company/userCustomers/" + acmeFarmerId + "/plots/add")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(payload)
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(400, result.getResponse().getStatus(), body(result));
+		assertEquals(before, plotCount(acmeFarmerId), "a rejected plot must not be stored");
+	}
+
+	@Test
+	@DisplayName("A new farmer with an out-of-range plot coordinate is rejected without creating the farmer")
+	void createFarmerRejectsOutOfRangePlotCoordinates() throws Exception {
+
+		long before = farmersWithSurname("Badplot");
+		String payload = "{\"type\":\"FARMER\",\"name\":\"Bad\",\"surname\":\"Badplot\","
+				+ "\"plots\":[{\"plotName\":\"Bad boundary\",\"crop\":{\"id\":" + coffeeProductTypeId + "},"
+				+ "\"coordinates\":[{\"latitude\":200.0,\"longitude\":30.07}]}]}";
+
+		MvcResult result = mockMvc.perform(post("/api/company/userCustomers/add/" + acmeId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(payload)
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(400, result.getResponse().getStatus(), body(result));
+		assertEquals(before, farmersWithSurname("Badplot"), "a rejected farmer must not be stored");
+	}
+
+	@Test
+	@DisplayName("An edit with an out-of-range plot coordinate is rejected and leaves the farmer unchanged")
+	void updateFarmerRejectsOutOfRangePlotCoordinates() throws Exception {
+
+		MvcResult current = mockMvc.perform(get("/api/company/userCustomers/" + acmeFarmerId)
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, current.getResponse().getStatus(), body(current));
+		ObjectNode farmer = (ObjectNode) new ObjectMapper().readTree(body(current)).get("data");
+		farmer.put("name", "Renamed by invalid edit");
+		ObjectNode coordinate = (ObjectNode) farmer.get("plots").get(0).get("coordinates").get(0);
+		coordinate.put("latitude", 200.0);
+
+		MvcResult result = mockMvc.perform(put("/api/company/userCustomers/edit")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(farmer.toString())
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(400, result.getResponse().getStatus(), body(result));
+		em.flush();
+		em.clear();
+		UserCustomer stored = em.find(UserCustomer.class, acmeFarmerId);
+		assertEquals(FARMER_NAME, stored.getName(), "a rejected edit must not rename the farmer");
+		assertTrue(stored.getPlots().stream().flatMap(plot -> plot.getCoordinates().stream())
+						.noneMatch(c -> c.getLatitude() != null && c.getLatitude() > 90),
+				"a rejected edit must not store an out-of-range latitude");
+	}
+
+	@Test
+	@DisplayName("A plot coordinate without latitude is rejected")
+	void createPlotRejectsMissingCoordinate() throws Exception {
+
+		long before = plotCount(acmeFarmerId);
+		String payload = newPlotJson("Missing latitude")
+				.replace("\"latitude\":-1.9500000", "\"latitude\":null");
+
+		MvcResult result = mockMvc.perform(post("/api/company/userCustomers/" + acmeFarmerId + "/plots/add")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(payload)
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(400, result.getResponse().getStatus(), body(result));
+		assertEquals(before, plotCount(acmeFarmerId), "a rejected plot must not be stored");
+	}
+
+	@Test
+	@DisplayName("Zero and the valid coordinate limits are accepted")
+	void createPlotAcceptsZeroAndCoordinateLimits() throws Exception {
+
+		long before = plotCount(acmeFarmerId);
+		String payload = "{\"plotName\":\"Coordinate limits\",\"crop\":{\"id\":" + coffeeProductTypeId + "},"
+				+ "\"coordinates\":[{\"latitude\":0.0,\"longitude\":0.0},"
+				+ "{\"latitude\":90.0,\"longitude\":180.0}]}";
+
+		MvcResult result = mockMvc.perform(post("/api/company/userCustomers/" + acmeFarmerId + "/plots/add")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(payload)
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(200, result.getResponse().getStatus(), body(result));
+		assertEquals(before + 1, plotCount(acmeFarmerId),
+				"a plot within the coordinate limits must be stored");
+	}
+
 	@Test
 	@DisplayName("Bob cannot add a plot to a farmer of another tenant")
 	void plotCannotBeAddedToForeignFarmer() throws Exception {
@@ -386,6 +492,11 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 
 		assertRefused(result, "refreshing the GeoID of another tenant's plot");
 		assertDoesNotLeak(result, PLOT_NAME, PLOT_GEO_ID);
+
+		em.flush();
+		em.clear();
+		assertEquals(PLOT_GEO_ID, em.find(Plot.class, acmePlotId).getGeoId(),
+				"a refused refresh must not change the stored GeoID");
 	}
 
 	@Test
@@ -549,6 +660,49 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 		assertEquals(before, plotCount(acmeFarmerId),
 				"a refused upload must not have created a plot");
 		org.mockito.Mockito.verifyNoInteractions(agStackClientService);
+	}
+
+	@Test
+	@DisplayName("Geo-data upload for a farmer without a product type is rejected")
+	void geoDataUploadWithoutProductTypeIsRejected() throws Exception {
+
+		Long farmerId = farmerWithoutProductType();
+		long before = plotCount(farmerId);
+		String geoJson = "{\"type\":\"FeatureCollection\",\"features\":["
+				+ "{\"type\":\"Feature\",\"properties\":{},\"geometry\":{\"type\":\"Point\",\"coordinates\":[30.1,-1.9]}},"
+				+ "{\"type\":\"Feature\",\"properties\":{},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":["
+				+ "[[30.0600,-1.9400],[30.0610,-1.9400],[30.0610,-1.9410],[30.0600,-1.9410],[30.0600,-1.9400]]]}}]}";
+
+		MvcResult result = mockMvc.perform(multipart("/api/company/userCustomers/" + farmerId + "/uploadGeoData")
+						.file(new MockMultipartFile("file", "no-product-type.geojson", "application/geo+json",
+								geoJson.getBytes(StandardCharsets.UTF_8)))
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(400, result.getResponse().getStatus(), body(result));
+		assertTrue(body(result).contains("product type"), body(result));
+		assertEquals(before, plotCount(farmerId),
+				"a rejected upload must not create a plot");
+	}
+
+	@Test
+	@DisplayName("Unsupported geo-data without a product type remains a no-op")
+	void unsupportedGeoDataWithoutProductTypeRemainsNoOp() throws Exception {
+
+		Long farmerId = farmerWithoutProductType();
+		long before = plotCount(farmerId);
+		String geoJson = "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{},"
+				+ "\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[30.0600,-1.9400],[30.0610,-1.9410]]}}]}";
+
+		MvcResult result = mockMvc.perform(multipart("/api/company/userCustomers/" + farmerId + "/uploadGeoData")
+						.file(new MockMultipartFile("file", "line.geojson", "application/geo+json",
+								geoJson.getBytes(StandardCharsets.UTF_8)))
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(200, result.getResponse().getStatus(), body(result));
+		assertEquals(before, plotCount(farmerId),
+				"unsupported geometry must remain a no-op");
 	}
 
 	@Test
@@ -1020,6 +1174,8 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 	@DisplayName("Bob cannot add a farmer to a company he does not belong to")
 	void farmerCannotBeAddedToForeignCompany() throws Exception {
 
+		long before = farmersWithSurname("ByBob");
+
 		MvcResult result = mockMvc.perform(post("/api/company/userCustomers/add/" + acmeId)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"type\":\"FARMER\",\"name\":\"Planted\",\"surname\":\"ByBob\"}")
@@ -1027,6 +1183,8 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 				.andReturn();
 
 		assertRefused(result, "planting a farmer in another tenant's register");
+		assertEquals(before, farmersWithSurname("ByBob"),
+				"a refused add must not create a farmer");
 	}
 
 	@Test
@@ -1043,7 +1201,15 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 		assertRefused(result, "editing another tenant's farmer");
 
 		em.flush();
-		assertEquals(FARMER_SURNAME, em.find(UserCustomer.class, acmeFarmerId).getSurname(),
+		em.clear();
+		UserCustomer stored = em.find(UserCustomer.class, acmeFarmerId);
+		assertEquals(FARMER_NAME, stored.getName(),
+				"the farmer's own company owns this record; a stranger's edit must not stick");
+		assertEquals(FARMER_SURNAME, stored.getSurname(),
+				"the farmer's own company owns this record; a stranger's edit must not stick");
+		assertEquals("uwaseacmeonly@farmers.test", stored.getEmail(),
+				"the farmer's own company owns this record; a stranger's edit must not stick");
+		assertEquals(BANK_ACCOUNT, stored.getBank().getAccountNumber(),
 				"the farmer's own company owns this record; a stranger's edit must not stick");
 	}
 
@@ -1058,8 +1224,30 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 		assertRefused(result, "deleting another tenant's farmer");
 
 		em.flush();
+		em.clear();
 		assertNotNull(em.find(UserCustomer.class, acmeFarmerId),
 				"the farmer must survive a refused delete");
+		assertNotNull(em.find(Plot.class, acmePlotId),
+				"the farmer's plot must survive a refused delete");
+	}
+
+	@Test
+	@DisplayName("Alice can delete her own farmer and its plots")
+	void deleteFarmerSuccessRemovesIt() throws Exception {
+
+		MvcResult result = mockMvc.perform(delete("/api/company/userCustomers/" + acmeSecondFarmerId)
+						.cookie(aliceSession))
+				.andReturn();
+
+		assertEquals(200, result.getResponse().getStatus(), body(result));
+		em.flush();
+		em.clear();
+		assertNull(em.find(UserCustomer.class, acmeSecondFarmerId),
+				"the deleted farmer must be gone");
+		assertNull(em.find(Plot.class, acmeSecondFarmerPlotId),
+				"the farmer's plots must be removed with it");
+		assertNotNull(em.find(UserCustomer.class, acmeFarmerId),
+				"deleting one farmer must not remove another");
 	}
 
 	// ------------------------------------------------------------------ no session at all
@@ -1082,6 +1270,68 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 					path + " answered an anonymous caller with " + result.getResponse().getStatus());
 			assertDoesNotLeak(result, FARMER_SURNAME, BANK_ACCOUNT, PLOT_GEO_ID);
 		}
+	}
+
+	@Test
+	@DisplayName("Farmer writes refuse anonymous callers without changing rows")
+	void farmerWritesRefuseAnonymousCallers() throws Exception {
+
+		long plotsBefore = plotCount(acmeFarmerId);
+
+		MockMultipartFile upload = new MockMultipartFile(
+				"file", "boundary.geojson", "application/geo+json",
+				("{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{},"
+						+ "\"geometry\":{\"type\":\"Point\",\"coordinates\":[30.1,-1.9]}}]}")
+						.getBytes(StandardCharsets.UTF_8));
+
+		List<MvcResult> results = List.of(
+				mockMvc.perform(post("/api/company/userCustomers/add/" + acmeId)
+								.contentType(MediaType.APPLICATION_JSON)
+								.content("{\"type\":\"FARMER\",\"name\":\"Anonymous\",\"surname\":\"AnonymousInjected\","
+										+ "\"location\":{\"address\":{\"country\":{\"id\":" + rwandaId + "}}}}"))
+						.andReturn(),
+				mockMvc.perform(put("/api/company/userCustomers/edit")
+								.contentType(MediaType.APPLICATION_JSON)
+								.content("{\"id\":" + acmeFarmerId + ",\"type\":\"FARMER\",\"name\":\"Anonymous\","
+										+ "\"surname\":\"AnonymousInjected\",\"email\":\"anonymous@test.invalid\","
+										+ "\"location\":{\"address\":{\"country\":{\"id\":" + rwandaId + "}}}}"))
+						.andReturn(),
+				mockMvc.perform(delete("/api/company/userCustomers/" + acmeFarmerId))
+						.andReturn(),
+				mockMvc.perform(post("/api/company/userCustomers/" + acmeFarmerId + "/plots/add")
+								.contentType(MediaType.APPLICATION_JSON)
+								.content(newPlotJson("Anonymous Plot")))
+						.andReturn(),
+				mockMvc.perform(post("/api/company/userCustomers/" + acmeFarmerId
+								+ "/plots/" + acmePlotId + "/updateGeoID"))
+						.andReturn(),
+				mockMvc.perform(multipart("/api/company/userCustomers/" + acmeFarmerId + "/uploadGeoData")
+								.file(upload))
+						.andReturn()
+		);
+
+		for (MvcResult result : results) {
+			assertEquals(401, result.getResponse().getStatus(),
+					"an anonymous write answered with " + result.getResponse().getStatus() + ": " + body(result));
+			assertDoesNotLeak(result, FARMER_SURNAME, BANK_ACCOUNT, PLOT_GEO_ID);
+		}
+
+		em.flush();
+		em.clear();
+		assertEquals(0L, farmersWithSurname("AnonymousInjected"),
+				"an anonymous add must not create a farmer");
+		UserCustomer stored = em.find(UserCustomer.class, acmeFarmerId);
+		assertNotNull(stored, "an anonymous delete must not remove the farmer");
+		assertEquals(FARMER_NAME, stored.getName(), "an anonymous edit must not change the farmer");
+		assertEquals(FARMER_SURNAME, stored.getSurname(), "an anonymous edit must not change the farmer");
+		assertEquals("uwaseacmeonly@farmers.test", stored.getEmail(),
+				"an anonymous edit must not change the farmer");
+		assertEquals(BANK_ACCOUNT, stored.getBank().getAccountNumber(),
+				"an anonymous edit must not change the farmer");
+		assertEquals(plotsBefore, plotCount(acmeFarmerId),
+				"anonymous plot writes must not create a plot");
+		assertEquals(PLOT_GEO_ID, em.find(Plot.class, acmePlotId).getGeoId(),
+				"an anonymous refresh must not change the GeoID");
 	}
 
 	// ------------------------------------------------------------------ assertions
@@ -1244,13 +1494,23 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 
 		em.persist(farmer);
 
-		UserCustomerProductType farmerCrop = new UserCustomerProductType();
-		farmerCrop.setUserCustomer(farmer);
-		farmerCrop.setProductType(crop);
-		em.persist(farmerCrop);
-		farmer.getProductTypes().add(farmerCrop);
+		if (crop != null) {
+			UserCustomerProductType farmerCrop = new UserCustomerProductType();
+			farmerCrop.setUserCustomer(farmer);
+			farmerCrop.setProductType(crop);
+			em.persist(farmerCrop);
+			farmer.getProductTypes().add(farmerCrop);
+		}
 
 		return farmer;
+	}
+
+	private Long farmerWithoutProductType() {
+
+		Company acme = em.find(Company.class, acmeId);
+		Country rwanda = em.find(Country.class, rwandaId);
+
+		return farmer(acme, "No", "ProductType", rwanda, null).getId();
 	}
 
 	/** A four-corner boundary, the shape the mobile app records when a farm is walked. */
