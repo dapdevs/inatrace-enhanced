@@ -1,0 +1,129 @@
+# GENERADO con deploy/generar-coolify.sh fedecovera — no editar a mano.
+# Las variables se cargan en el panel de Coolify: ver fedecovera/.env.example.
+services:
+  inatrace-be:
+    depends_on:
+      permisos:
+        condition: service_completed_successfully
+        required: true
+    environment:
+      - ARCGIS_BASE_URL=${ARCGIS_BASE_URL:-}
+      - ARCGIS_ENABLED=${ARCGIS_ENABLED:-false}
+      - ARCGIS_LAYER_ID=${ARCGIS_LAYER_ID:-0}
+      - ARCGIS_PLOT_ID_FIELD=${ARCGIS_PLOT_ID_FIELD:-OBJECTID}
+      - ARCGIS_PLOT_NAME_FIELD=${ARCGIS_PLOT_NAME_FIELD:-}
+      - ARCGIS_PRODUCER_CODE_FIELD=${ARCGIS_PRODUCER_CODE_FIELD:-}
+      - ARCGIS_TOKEN=${ARCGIS_TOKEN:-}
+      - COFFEESEARCH_API_KEY=${COFFEESEARCH_API_KEY:-}
+      - COFFEESEARCH_BASE_URL=${COFFEESEARCH_BASE_URL:-}
+      - COFFEESEARCH_ENABLED=${COFFEESEARCH_ENABLED:-false}
+      - CURRENCY_AUTOUPDATE_ENABLED=${CURRENCY_AUTOUPDATE_ENABLED:-false}
+      - DB_PASSWORD=${DB_PASSWORD:?falta DB_PASSWORD}
+      - DB_URL=jdbc:mysql://${DB_HOST:-db}:${DB_PORT:-3306}/${DB_NAME:-inatrace}${DB_PARAMS:-}
+      - DB_USERNAME=${DB_USERNAME:-inatrace}
+      - EXCHANGERATE_API_KEY=${EXCHANGERATE_API_KEY:-}
+      - INATRACE_AGSTACK_BASEURL=${AGSTACK_URL:-}
+      - INATRACE_AGSTACK_EMAIL=${AGSTACK_USER:-}
+      - INATRACE_AGSTACK_LOGINBASEURL=${AGSTACK_URL:-}
+      - INATRACE_AGSTACK_PASSWORD=${AGSTACK_PASSWORD:-}
+      - INATRACE_EMAILCONFIRMATION_URL=${APP_BASE_URL:-http://localhost:8080}${RUTA_CORREOS:-}/confirm-email/
+      - INATRACE_FE_URL=${APP_BASE_URL:-http://localhost:8080}/
+      - INATRACE_INFO_MAIL=${MAIL_ADMIN:-info@inatrace.local}
+      - INATRACE_LOGINMANAGER_MAIL=${MAIL_ADMIN:-registrations@inatrace.local}
+      - INATRACE_MAIL_SENDINGENABLED=${MAIL_ENABLED:-false}
+      - INATRACE_MAIL_TEMPLATE_FROM=${MAIL_FROM:-info@inatrace.local}
+      - JWT_SIGNING_KEY=${JWT_SIGNING_KEY:?falta JWT_SIGNING_KEY}
+      - PASSWORD_RESET_URL=${APP_BASE_URL:-http://localhost:8080}${RUTA_CORREOS:-}/reset-password/
+      - REQUEST_LOG_TOKEN=${PUBLIC_LOG_TOKEN:-token}
+      - SPRING_MAIL_HOST=${SMTP_HOST:-mail}
+      - SPRING_MAIL_PASSWORD=${SMTP_PASSWORD:-}
+      - SPRING_MAIL_PORT=${SMTP_PORT:-1025}
+      - SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=${SMTP_AUTH:-false}
+      - SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=${SMTP_STARTTLS:-false}
+      - SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED=${SMTP_STARTTLS:-false}
+      - SPRING_MAIL_PROTOCOL=smtp
+      - SPRING_MAIL_USERNAME=${SMTP_USERNAME:-}
+      - INSTITUTION=FEDECOVERA
+    image: ${BACKEND_IMAGE:-ghcr.io/dapdevs/inatrace-backend:latest}
+    restart: unless-stopped
+    volumes:
+      - files:/app/file_storage
+      - documents:/app/documents
+  frontend:
+    depends_on:
+      inatrace-be:
+        condition: service_started
+        required: true
+    environment:
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      BEYCO_AUTH_URL: ${BEYCO_AUTH_URL:-}
+      BEYCO_CLIENT_ID: ${BEYCO_CLIENT_ID:-}
+      ENVIRONMENT_NAME: ${ENVIRONMENT_NAME:-PROD}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      MAPBOX_ACCESS_TOKEN: ${MAPBOX_ACCESS_TOKEN:-}
+      QR_CODE_BASE_PATH: ${QR_CODE_BASE_PATH:-q-cd}
+      RELATIVE_FILE_UPLOAD_URL: /api/common/document
+      RELATIVE_FILE_UPLOAD_URL_MANUAL_TYPE: /api/common/document
+      RELATIVE_IMAGE_UPLOAD_URL: /api/common/image
+      RELATIVE_IMAGE_UPLOAD_URL_ALL_SIZES: /api/common/image
+      TOKEN_FOR_PUBLIC_LOG_ROUTE: ${PUBLIC_LOG_TOKEN:-token}
+    image: ${FRONTEND_IMAGE:?falta FRONTEND_IMAGE}
+    restart: unless-stopped
+  permisos:
+    exclude_from_hc: true
+    entrypoint:
+      - sh
+      - -c
+      - chown -R inatrace:inatrace /app/file_storage /app/documents
+    image: ${BACKEND_IMAGE:-ghcr.io/dapdevs/inatrace-backend:latest}
+    restart: "no"
+    user: "0"
+    volumes:
+      - files:/app/file_storage
+      - documents:/app/documents
+  proxy:
+    depends_on:
+      inatrace-be:
+        condition: service_started
+        required: true
+      frontend:
+        condition: service_started
+        required: true
+      v2:
+        condition: service_started
+        required: true
+    environment:
+      - ANGULAR=${ANGULAR:-si}
+      - ANTERIOR_UPSTREAM=frontend:8080
+      - API_UPSTREAM=inatrace-be:8080
+      - NGINX_ENVSUBST_TEMPLATE_DIR=/opt/convivencia/templates
+      - QR_A_V2=${QR_A_V2:-no}
+      - V2_UPSTREAM=v2:8080
+      - SERVICE_URL_PROXY_8080
+    healthcheck:
+      interval: 30s
+      retries: 3
+      test:
+        - CMD
+        - wget
+        - -qO-
+        - http://127.0.0.1:8080/v2/
+      timeout: 5s
+    image: ${V2_IMAGE:?falta V2_IMAGE}
+    restart: unless-stopped
+  v2:
+    environment:
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      BEYCO_AUTH_URL: ${BEYCO_AUTH_URL:-}
+      BEYCO_CLIENT_ID: ${BEYCO_CLIENT_ID:-}
+      MARCA_LOGO: ${MARCA_LOGO:-}
+      MARCA_LOGO_OSCURO: ${MARCA_LOGO_OSCURO:-}
+      MARCA_NOMBRE: ${MARCA_NOMBRE:-}
+      QR_CODE_BASE_PATH: ${QR_CODE_BASE_PATH:-q-cd}
+      TOKEN_REGISTRO_PUBLICO: ${PUBLIC_LOG_TOKEN:-token}
+      URL_ANTERIOR: ${URL_ANTERIOR-/}
+    image: ${V2_IMAGE:?falta V2_IMAGE}
+    restart: unless-stopped
+volumes:
+  documents: null
+  files: null

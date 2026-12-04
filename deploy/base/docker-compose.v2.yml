@@ -1,0 +1,47 @@
+# Overlay: las dos interfaces en el mismo dominio. La anterior queda en / y la nueva en /v2/.
+# Comparten backend, cuentas y datos. El proxy es la misma imagen de la interfaz nueva, que trae
+# sus reglas: no hay archivos que copiar al servidor.
+#
+#   docker compose -f deploy/base/docker-compose.yml -f deploy/base/docker-compose.v2.yml \
+#                  -f deploy/<institución>/docker-compose.yml --env-file .env up -d
+services:
+  # Deja de publicarse: se entra por el proxy.
+  frontend:
+    ports: !reset []
+
+  v2:
+    image: ${V2_IMAGE:?falta V2_IMAGE}
+    environment:
+      TOKEN_REGISTRO_PUBLICO: ${PUBLIC_LOG_TOKEN:-token}
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      QR_CODE_BASE_PATH: ${QR_CODE_BASE_PATH:-q-cd}
+      BEYCO_AUTH_URL: ${BEYCO_AUTH_URL:-}
+      BEYCO_CLIENT_ID: ${BEYCO_CLIENT_ID:-}
+      # Raíz de la interfaz anterior, para el enlace «Versión actual». Vacía al retirarla.
+      URL_ANTERIOR: ${URL_ANTERIOR-/}
+      # Marca de la institución: nombre y dirección https del logo. Vacío: el de INATrace.
+      MARCA_NOMBRE: ${MARCA_NOMBRE:-}
+      MARCA_LOGO: ${MARCA_LOGO:-}
+      MARCA_LOGO_OSCURO: ${MARCA_LOGO_OSCURO:-}
+    restart: unless-stopped
+
+  proxy:
+    image: ${V2_IMAGE:?falta V2_IMAGE}
+    depends_on: [v2, frontend, backend]
+    environment:
+      NGINX_ENVSUBST_TEMPLATE_DIR: /opt/convivencia/templates
+      V2_UPSTREAM: v2:8080
+      API_UPSTREAM: inatrace-be:8080
+      ANTERIOR_UPSTREAM: frontend:8080
+      # si: los QR impresos abren la interfaz nueva. no: la anterior.
+      QR_A_V2: ${QR_A_V2:-no}
+      # si: las dos interfaces. no: la anterior se retira y sus direcciones llevan a la nueva.
+      ANGULAR: ${ANGULAR:-si}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/v2/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    ports:
+      - "${PUBLIC_PORT:-8080}:8080"
+    restart: unless-stopped

@@ -812,6 +812,18 @@ guarda en las tres vías. Prueba en `FarmerAndPlotApiTest`; falla sin el arreglo
 varias partes se guarda solo con la primera, los puntos se ignoran, y una falla del servicio se ve igual
 que «no hay parcelas».
 
+### H40 — El despliegue no podía enviar correos ni levantar la interfaz anterior 🔴 *(corregido; código propio)*
+
+Encontrado el 04.12.2026 al preparar la instancia de FEDECOVERA. `deploy/base` afectaba a las tres instituciones:
+
+- **Correo:** no pasaba al backend usuario, clave ni cifrado del SMTP, el remitente ni el encendido del envío
+  (apagado por defecto). Nadie recibía la activación de su cuenta ni la clave nueva.
+- **Enlaces:** los de los correos y el del QR de las etiquetas en PDF apuntaban a `localhost:4200`.
+- **Interfaz anterior:** su nginx busca al backend como `inatrace-be`, nombre que `deploy/base` no definía.
+
+Comprobado con una instalación limpia (MySQL vacío, SMTP con usuario, clave y STARTTLS en el 2525): registro,
+aviso a la administración y clave olvidada llegan con enlaces al dominio público.
+
 ## Traído del original después de la sincronización (07.11.2026)
 
 El contrato se sincronizó con el original en `19d0ea3` (29.10.2026). Desde entonces, AgStack sumó arreglos

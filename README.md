@@ -425,6 +425,8 @@ Pasos en Coolify:
    docker compose -f deploy/base/docker-compose.yml \
                   -f deploy/anacafe/docker-compose.yml config
    ```
+   Para entregar las dos interfaces sin dar acceso al repositorio, `deploy/generar-coolify.sh <institución>`
+   arma un único archivo. Ejemplo completo: [`deploy/fedecovera/`](deploy/fedecovera/README.md).
 4. **Cargar las variables** de `deploy/<institución>/.env.example` en el panel de Coolify —
    nunca subir el `.env` al repositorio.
 5. **Fijar versiones inmutables** (`:1.0.0`, no `:latest`) para que un redeploy no cambie el
@@ -459,11 +461,12 @@ El análisis completo está en [`docs/HALLAZGOS-tecnicos.md`](docs/HALLAZGOS-tec
 ```
 backend/           API REST · Java 17 · Spring Boot 3.3.3
 frontend/          SPA · Angular 22 · nginx
-  branding/        personalización por sabor (anacafe · agexport)
+  branding/        personalización por sabor (anacafe · agexport · fedecovera)
 deploy/
   base/            stack de aplicación (sin estado) + overlay opcional de MySQL local
   anacafe/         overlay + .env.example + branding
   agexport/        overlay + .env.example + branding
+  fedecovera/      overlay + .env.example + coolify.yml + guía de instalación
 docs/              hallazgos técnicos, puesta en marcha y notas
 ```
 

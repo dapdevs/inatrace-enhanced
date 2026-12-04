@@ -1,0 +1,6 @@
+# Overlay: FEDECOVERA — solo lo que difiere del stack base. Se entrega con las dos interfaces:
+# se combina con deploy/base/docker-compose.v2.yml. Para Coolify, ver README.md y coolify.yml.
+services:
+  backend:
+    environment:
+      INSTITUTION: "FEDECOVERA"

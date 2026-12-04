@@ -4,7 +4,7 @@
 # (see RELEASE.md). Runtime settings are applied when the container starts, from
 # environment variables (src/assets/env.template.js), so one image serves any environment.
 #
-# Adaptación GIZ — sabores por institución: --build-arg FLAVOR=<anacafe|agexport>. Todo lo que
+# Adaptación GIZ — sabores por institución: --build-arg FLAVOR=<anacafe|agexport|fedecovera>. Todo lo que
 # exista en branding/<FLAVOR>/src/ sobrescribe src/ antes de compilar (colores, logos, assets).
 # Sin FLAVOR, o con uno sin personalización, compila el tema por defecto de INATrace.
 

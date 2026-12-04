@@ -38,6 +38,21 @@ services:
       SPRING_MAIL_HOST: ${SMTP_HOST:-mail}
       SPRING_MAIL_PORT: ${SMTP_PORT:-1025}
       SPRING_MAIL_PROTOCOL: smtp
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SMTP_AUTH:-false}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_STARTTLS:-false}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: ${SMTP_STARTTLS:-false}
+      # Apagado, el backend arma los correos pero no los envía: nadie recibe activaciones ni claves nuevas.
+      INATRACE_MAIL_SENDINGENABLED: ${MAIL_ENABLED:-false}
+      INATRACE_MAIL_TEMPLATE_FROM: ${MAIL_FROM:-info@inatrace.local}
+      # Quién recibe el aviso de cada registro nuevo y los avisos generales.
+      INATRACE_LOGINMANAGER_MAIL: ${MAIL_ADMIN:-registrations@inatrace.local}
+      INATRACE_INFO_MAIL: ${MAIL_ADMIN:-info@inatrace.local}
+      # Enlaces de los correos y del QR de las etiquetas en PDF. Sin ellos apuntan a localhost.
+      INATRACE_EMAILCONFIRMATION_URL: ${APP_BASE_URL:-http://localhost:8080}${RUTA_CORREOS:-}/confirm-email/
+      PASSWORD_RESET_URL: ${APP_BASE_URL:-http://localhost:8080}${RUTA_CORREOS:-}/reset-password/
+      INATRACE_FE_URL: ${APP_BASE_URL:-http://localhost:8080}/
       # Las rutas de Flyway (por motor de base, desde la 3.0) vienen en application.properties: no se fijan aquí.
       # DB_VENDOR=postgresql (con DB_URL y DB_DIALECT de PostgreSQL) elige PostgreSQL en instalaciones nuevas.
       # EUDR / AgStack Asset Registry (opcional)
@@ -65,6 +80,10 @@ services:
     volumes:
       - files:/app/file_storage
       - documents:/app/documents
+    # El nginx de la interfaz anterior llama al backend por este nombre; sin él, no arranca.
+    networks:
+      default:
+        aliases: [inatrace-be]
     # Si la base todavía no acepta conexiones, Flyway falla y el proceso termina:
     # el reinicio automático cubre ese arranque en frío.
     restart: unless-stopped

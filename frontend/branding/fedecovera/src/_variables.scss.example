@@ -1,0 +1,11 @@
+// Sobrescribe src/_variables.scss al compilar este sabor.
+// Copiar a "_variables.scss" (sin .example) y reemplazar por los colores del manual de marca.
+// IMPORTANTE: debe seguir definiendo TODAS las variables del archivo original,
+// porque reemplaza el archivo completo. Partir de una copia de frontend/src/_variables.scss.
+
+// Colores del tema — REEMPLAZAR con los oficiales de la institución
+$theme-primary:   #999933;   // ← color primario institucional
+$theme-secondary: #C87711;   // ← color secundario institucional
+$secondary:       #25265E;   // ← color de acento
+
+// ...continuar con el resto del archivo original.

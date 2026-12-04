@@ -1,0 +1,9 @@
+# Overlay que usa generar-coolify.sh: Coolify publica el proxy por su cuenta (dominio y certificado),
+# así que no se abre ningún puerto del servidor.
+services:
+  backend:
+    networks: !reset null
+  proxy:
+    ports: !reset []
+    environment:
+      SERVICE_URL_PROXY_8080: ""
