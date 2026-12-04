@@ -27,7 +27,12 @@ services:
 
   proxy:
     image: ${V2_IMAGE:?falta V2_IMAGE}
-    depends_on: [v2, frontend, backend]
+    # restart: al actualizar cualquiera de ellos, el proxy reinicia. nginx recuerda la dirección que
+    # tenían al arrancar y, sin esto, respondería 502.
+    depends_on:
+      v2: {condition: service_started, restart: true}
+      frontend: {condition: service_started, restart: true}
+      backend: {condition: service_started, restart: true}
     environment:
       NGINX_ENVSUBST_TEMPLATE_DIR: /opt/convivencia/templates
       V2_UPSTREAM: v2:8080

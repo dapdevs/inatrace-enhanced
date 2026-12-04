@@ -823,6 +823,18 @@ Encontrado el 04.12.2026 al preparar la instancia de FEDECOVERA. `deploy/base` a
 
 Comprobado con una instalación limpia (MySQL vacío, SMTP con usuario, clave y STARTTLS en el 2525): registro,
 aviso a la administración y clave olvidada llegan con enlaces al dominio público.
+- **Actualizaciones:** al recrear solo el backend, los nginx seguían llamando a su dirección anterior y respondían
+  502. Ahora reinician con él (`depends_on … restart: true`).
+
+### H41 — Guardar dos veces un productor repetía sus parcelas y certificaciones 🟠 *(corregido; el original tiene el mismo código)*
+
+Encontrado el 04.12.2026 al probar el alta desde Coffee Search. Al crear o editar un productor, la respuesta traía
+las parcelas y certificaciones nuevas **sin `id`**, porque se armaba antes de escribir en la base. Si la interfaz
+guardaba esa misma respuesta, el backend las tomaba por nuevas: las reemplazaba por otras, con otro registro de GeoID.
+
+**Corrección:** escribir antes de armar la respuesta en `addUserCustomer` y `updateUserCustomer`. Prueba:
+`FarmerAndPlotApiTest.savedFarmerReturnsTheIdsOfWhatItCreated`, que falla sin el cambio. La interfaz nueva vuelve a
+leer la ficha si algo llega sin `id`, así también funciona con un INATrace estándar.
 
 ## Traído del original después de la sincronización (07.11.2026)
 

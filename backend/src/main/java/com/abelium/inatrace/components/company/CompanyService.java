@@ -1282,12 +1282,11 @@ public class CompanyService extends BaseService {
 			}
 		}
 
-		if (idempotencyKey != null) {
-			// Force the unique (company, client request id) check inside the service call, so a
-			// concurrent retry throws here and the controller can read the winning row.
-			em.flush();
-		}
-
+		// Lo recién creado recibe su id al escribirse: sin esto la respuesta lo trae sin id, y guardarla
+		// otra vez lo creaba de nuevo (H41). Con clave de idempotencia (original), además fuerza acá la
+		// restricción única (empresa, client request id): un reintento simultáneo falla dentro del servicio
+		// y el controlador puede leer la fila ganadora.
+		em.flush();
 		return companyApiTools.toApiUserCustomer(userCustomer, user.getUserId(), language);
 	}
 
@@ -1422,6 +1421,9 @@ public class CompanyService extends BaseService {
 			actualizarProductosPropios(apiUserCustomer, userCustomer);
 		}
 
+		// Lo recién creado recibe su id al escribirse: sin esto la respuesta lo trae sin id, y guardarla
+		// otra vez lo creaba de nuevo (H41).
+		em.flush();
 		return companyApiTools.toApiUserCustomer(userCustomer, user.getUserId(), language);
 	}
 

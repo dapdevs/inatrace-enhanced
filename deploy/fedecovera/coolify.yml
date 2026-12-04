@@ -54,6 +54,7 @@ services:
       inatrace-be:
         condition: service_started
         required: true
+        restart: true
     environment:
       APP_BASE_URL: ${APP_BASE_URL:-}
       BEYCO_AUTH_URL: ${BEYCO_AUTH_URL:-}
@@ -86,12 +87,15 @@ services:
       inatrace-be:
         condition: service_started
         required: true
+        restart: true
       frontend:
         condition: service_started
         required: true
+        restart: true
       v2:
         condition: service_started
         required: true
+        restart: true
     environment:
       - ANGULAR=${ANGULAR:-si}
       - ANTERIOR_UPSTREAM=frontend:8080

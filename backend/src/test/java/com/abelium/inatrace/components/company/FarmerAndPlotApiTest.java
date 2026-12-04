@@ -31,7 +31,9 @@ import com.abelium.inatrace.types.Language;
 import com.abelium.inatrace.types.UserCustomerType;
 import com.abelium.inatrace.types.UserRole;
 import com.abelium.inatrace.types.UserStatus;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.mapbox.geojson.Feature;
 import com.mapbox.geojson.FeatureCollection;
@@ -1225,6 +1227,53 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 				.andReturn();
 		assertEquals(200, edited.getResponse().getStatus(), body(edited));
 		assertEquals(List.of("UP-0001", "UP-0002"), externalIds(farmerId), "editing the farmer");
+	}
+
+	@Test
+	@DisplayName("Saving a farmer returns the ids of its new plots and certifications, so saving again does not recreate them (H41)")
+	void savedFarmerReturnsTheIdsOfWhatItCreated() throws Exception {
+
+		ObjectMapper json = new ObjectMapper();
+		MvcResult added = mockMvc.perform(post("/api/company/userCustomers/add/" + acmeId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"type\":\"FARMER\",\"name\":\"Saved\",\"surname\":\"Twice\","
+								+ "\"location\":{\"address\":{\"country\":{\"id\":" + rwandaId + "}}},\"plots\":[" + newPlotJson("First") + "],"
+								+ "\"certifications\":[{\"type\":\"ORGANIC\",\"description\":\"x\"}]}")
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, added.getResponse().getStatus(), body(added));
+		ObjectNode farmer = (ObjectNode) json.readTree(body(added)).get("data");
+		assertTrue(farmer.get("plots").get(0).path("id").isNumber(), "the new plot came back without its id");
+		assertTrue(farmer.get("certifications").get(0).path("id").isNumber(), "the new certification came back without its id");
+		long firstPlot = farmer.get("plots").get(0).get("id").asLong();
+
+		// An edit that adds a second plot, and then the same farmer saved exactly as it was returned.
+		((ArrayNode) farmer.get("plots")).add(json.readTree(newPlotJson("Second")));
+		ObjectNode edited = saveFarmer(farmer);
+		assertEquals(2, edited.get("plots").size());
+		for (JsonNode plot : edited.get("plots")) {
+			assertTrue(plot.path("id").isNumber(), "a plot added by an edit came back without its id");
+		}
+		ObjectNode again = saveFarmer(edited);
+		assertEquals(2, again.get("plots").size(), "saving again recreated the plots");
+
+		em.flush();
+		em.clear();
+		List<Long> stored = em.createQuery("SELECT p.id FROM Plot p WHERE p.farmer.id = :id ORDER BY p.id", Long.class)
+				.setParameter("id", farmer.get("id").asLong())
+				.getResultList();
+		assertEquals(2, stored.size());
+		assertEquals(firstPlot, stored.get(0), "the first plot was replaced by a new one");
+	}
+
+	private ObjectNode saveFarmer(ObjectNode farmer) throws Exception {
+		MvcResult result = mockMvc.perform(put("/api/company/userCustomers/edit")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(farmer.toString())
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, result.getResponse().getStatus(), body(result));
+		return (ObjectNode) new ObjectMapper().readTree(body(result)).get("data");
 	}
 
 	private List<String> externalIds(Long farmerId) {

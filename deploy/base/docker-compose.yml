@@ -90,7 +90,9 @@ services:
 
   frontend:
     image: ${FRONTEND_IMAGE:?falta FRONTEND_IMAGE}
-    depends_on: [backend]
+    # restart: su nginx recuerda la dirección del backend; si el backend se recrea, tiene que reiniciar.
+    depends_on:
+      backend: {condition: service_started, restart: true}
     environment:
       # El contenedor sustituye estas variables en env.js al arrancar (envsubst).
       # Una variable sin definir queda como cadena vacía, así que las rutas de la API
