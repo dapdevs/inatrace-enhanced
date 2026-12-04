@@ -20,10 +20,11 @@ import java.util.Optional;
 public interface ProducerLookup {
 
 	/**
-	 * Busca un productor por su código de afiliado en el sistema externo.
+	 * Busca un productor, con sus parcelas, por su código de afiliado en el sistema externo.
 	 *
 	 * @param affiliateCode código de afiliado de la institución
 	 * @return el productor, o vacío si no existe o si no hay integración activa
+	 * @throws ExternalSourceException si el sistema externo no responde o responde mal
 	 */
 	Optional<ApiExternalProducer> findByAffiliateCode(String affiliateCode);
 

@@ -1,7 +1,7 @@
 # Registered Spring MVC API routes at backend commit 018a7f8.
 # Format: HTTP_METHOD<TAB>/api/path<TAB>Controller#handlerMethod.
 # Regenerate for review with: mvn -q -Dtest=ApiRouteInventoryTest -Dapi.inventory.dump=true test
-# GIZ fork (inatrace-dap): the 15 map-layer, certification-type, conversion and GIS routes are included.
+# GIZ fork (inatrace-dap): the 17 map-layer, certification-type, conversion, GIS and producer-lookup routes are included.
 # This is an inventory, not evidence that authorization has been tested.
 DELETE	/api/chain/certification-type/{id}	CertificationTypeController#delete
 DELETE	/api/chain/conversion/factors/{id}	ConversionController#delete
@@ -47,6 +47,8 @@ GET	/api/chain/facility/{id}	FacilityController#getFacility
 GET	/api/chain/facility/{id}/detail	FacilityController#getFacilityDetail
 GET	/api/chain/gis/plots	GisController#getPlotsByProducer
 GET	/api/chain/gis/status	GisController#getStatus
+GET	/api/chain/producer-lookup	ProducerLookupController#find
+GET	/api/chain/producer-lookup/status	ProducerLookupController#getStatus
 GET	/api/chain/group-stock-order/list/facility/{facilityId}	GroupStockOrderController#getGroupedStockOrderList
 GET	/api/chain/map-layer/active	MapLayerController#getActiveMapLayers
 GET	/api/chain/map-layer/list	MapLayerController#getMapLayerList

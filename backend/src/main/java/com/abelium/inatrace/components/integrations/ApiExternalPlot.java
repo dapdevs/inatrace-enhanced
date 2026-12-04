@@ -1,5 +1,6 @@
 package com.abelium.inatrace.components.integrations;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +14,12 @@ public class ApiExternalPlot {
 	private String name;
 	private String producerCode;
 	private String source;
+
+	/** Superficie en hectáreas, si el sistema externo la informa. */
+	private Double sizeHa;
+	private Integer numberOfPlants;
+	/** Inicio de la transición a orgánico. */
+	private LocalDate organicSince;
 
 	/**
 	 * Contorno exterior de la parcela. Los agujeros interiores, si el servicio los
@@ -34,4 +41,13 @@ public class ApiExternalPlot {
 
 	public List<ApiExternalPlotCoordinate> getCoordinates() { return coordinates; }
 	public void setCoordinates(List<ApiExternalPlotCoordinate> coordinates) { this.coordinates = coordinates; }
+
+	public Double getSizeHa() { return sizeHa; }
+	public void setSizeHa(Double sizeHa) { this.sizeHa = sizeHa; }
+
+	public Integer getNumberOfPlants() { return numberOfPlants; }
+	public void setNumberOfPlants(Integer numberOfPlants) { this.numberOfPlants = numberOfPlants; }
+
+	public LocalDate getOrganicSince() { return organicSince; }
+	public void setOrganicSince(LocalDate organicSince) { this.organicSince = organicSince; }
 }

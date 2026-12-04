@@ -2,6 +2,7 @@ package com.abelium.inatrace.components.arcgis;
 
 import com.abelium.inatrace.components.integrations.ApiExternalPlot;
 import com.abelium.inatrace.components.integrations.ApiExternalPlotCoordinate;
+import com.abelium.inatrace.components.integrations.ExternalSourceException;
 import com.abelium.inatrace.components.integrations.PlotGeometryProvider;
 import tools.jackson.databind.JsonNode;
 import jakarta.annotation.PostConstruct;
@@ -156,11 +157,11 @@ public class ArcGisPlotGeometryProvider implements PlotGeometryProvider {
 					.block(TIMEOUT);
 		} catch (Exception e) {
 			logger.error("No se pudo consultar ArcGIS ({}): {}", baseURL, e.getMessage());
-			return Collections.emptyList();
+			throw new ExternalSourceException(sourceName(), "The GIS is not available", e);
 		}
 
 		if (respuesta == null) {
-			return Collections.emptyList();
+			throw new ExternalSourceException(sourceName(), "The GIS sent an empty response", null);
 		}
 
 		// ArcGIS informa los errores dentro de una respuesta 200. Si no se mira acá, un
@@ -171,7 +172,7 @@ public class ArcGisPlotGeometryProvider implements PlotGeometryProvider {
 					where,
 					error.path("code").asString("?"),
 					error.path("message").asString("sin mensaje"));
-			return Collections.emptyList();
+			throw new ExternalSourceException(sourceName(), "The GIS rejected the query", null);
 		}
 
 		return mapearParcelas(respuesta);

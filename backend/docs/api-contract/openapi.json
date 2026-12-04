@@ -4549,6 +4549,69 @@
         },
         "type" : "object"
       },
+      "ApiProducerCandidate" : {
+        "description" : "Response body for successful responses.",
+        "properties" : {
+          "active" : {
+            "description" : "False when the institution has the producer inactive: do not add",
+            "type" : "boolean"
+          },
+          "address" : {
+            "description" : "Street address or reference",
+            "type" : "string"
+          },
+          "affiliateCode" : {
+            "description" : "Producer code in the institution; becomes the company internal ID",
+            "type" : "string"
+          },
+          "city" : {
+            "description" : "City or town",
+            "type" : "string"
+          },
+          "countryCode" : {
+            "description" : "Country code (ISO 3166-1 alpha-2)",
+            "type" : "string"
+          },
+          "email" : {
+            "description" : "Email",
+            "type" : "string"
+          },
+          "gender" : {
+            "description" : "Gender",
+            "enum" : [ "FEMALE", "MALE", "N_A", "DIVERSE" ],
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "Given names",
+            "type" : "string"
+          },
+          "phone" : {
+            "description" : "Phone number",
+            "type" : "string"
+          },
+          "plots" : {
+            "description" : "Plots of the formalized production units, without ID",
+            "items" : {
+              "$ref" : "#/components/schemas/ApiPlot"
+            },
+            "type" : "array"
+          },
+          "state" : {
+            "description" : "State, province or region",
+            "type" : "string"
+          },
+          "surname" : {
+            "description" : "Surnames or legal name",
+            "type" : "string"
+          },
+          "userCustomerId" : {
+            "description" : "ID of the producer already registered with this code in the company, if any",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ApiProduct" : {
         "properties" : {
           "associatedCompanies" : {
@@ -6351,6 +6414,33 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ApiProcessingPerformanceTotal"
+          },
+          "errorDetails" : {
+            "description" : "Optional details for unexpected error responses.",
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "description" : "Simple message to explain client developers the reason for error.",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "Response status. OK for successful reponses.",
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "example" : "OK",
+            "type" : "string"
+          },
+          "validationErrorDetails" : {
+            "$ref" : "#/components/schemas/ApiValidationErrorDetails"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
+      "ApiResponseApiProducerCandidate" : {
+        "description" : "Generic API response. See documentation for data type for specific type details.",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ApiProducerCandidate"
           },
           "errorDetails" : {
             "description" : "Optional details for unexpected error responses.",
@@ -11680,6 +11770,62 @@
         },
         "summary" : "Get a single processing order with the provided ID.",
         "tags" : [ "processing-order-controller" ]
+      }
+    },
+    "/api/chain/producer-lookup" : {
+      "get" : {
+        "operationId" : "findProducerByAffiliateCode",
+        "parameters" : [ {
+          "description" : "Producer code in the institution",
+          "in" : "query",
+          "name" : "affiliateCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Company the producer would be added to",
+          "in" : "query",
+          "name" : "companyId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseApiProducerCandidate"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A producer of the institution's system by code, ready to review and register.",
+        "tags" : [ "producer-lookup-controller" ]
+      }
+    },
+    "/api/chain/producer-lookup/status" : {
+      "get" : {
+        "operationId" : "getProducerLookupStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseApiGisStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Whether this instance can look up producers in the institution's system.",
+        "tags" : [ "producer-lookup-controller" ]
       }
     },
     "/api/chain/product-order" : {

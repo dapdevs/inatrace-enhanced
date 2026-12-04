@@ -6,6 +6,7 @@ import com.abelium.inatrace.components.company.api.ApiPlot;
 import com.abelium.inatrace.components.company.api.ApiPlotCoordinate;
 import com.abelium.inatrace.components.gis.api.ApiGisStatus;
 import com.abelium.inatrace.components.integrations.ApiExternalPlot;
+import com.abelium.inatrace.components.integrations.ExternalSourceException;
 import com.abelium.inatrace.components.integrations.PlotGeometryProvider;
 import com.abelium.inatrace.db.entities.company.Company;
 import com.abelium.inatrace.security.service.CustomUserDetails;
@@ -56,7 +57,11 @@ public class GisService {
 	public List<ApiPlot> findPlotsByProducer(String producerCode, Long companyId, CustomUserDetails user) throws ApiException {
 
 		autorizar(producerCode, companyId, user);
-		return findPlotsByProducer(producerCode);
+		try {
+			return findPlotsByProducer(producerCode);
+		} catch (ExternalSourceException e) {
+			throw new ApiException(ApiStatus.UPSTREAM_HTTP_ERROR, e.getMessage());
+		}
 	}
 
 	/**
@@ -66,7 +71,7 @@ public class GisService {
 	 * empresa. Un código sin productor registrado se puede consultar: es el caso del alta de
 	 * un productor nuevo.
 	 */
-	void autorizar(String producerCode, Long companyId, CustomUserDetails user) throws ApiException {
+	public void autorizar(String producerCode, Long companyId, CustomUserDetails user) throws ApiException {
 
 		if (companyId == null) {
 			throw new ApiException(ApiStatus.INVALID_REQUEST, "Company ID is required");
@@ -93,13 +98,22 @@ public class GisService {
 				.collect(Collectors.toList());
 	}
 
-	static ApiPlot toApiPlot(ApiExternalPlot externalPlot) {
+	public static ApiPlot toApiPlot(ApiExternalPlot externalPlot) {
 
 		ApiPlot apiPlot = new ApiPlot();
 
 		// Sin id: es una parcela candidata, todavía no existe en INATrace.
 		apiPlot.setExternalId(externalPlot.getExternalId());
 		apiPlot.setPlotName(nombreDe(externalPlot));
+
+		if (externalPlot.getSizeHa() != null) {
+			apiPlot.setSize(externalPlot.getSizeHa());
+			apiPlot.setUnit("ha");
+		}
+		apiPlot.setNumberOfPlants(externalPlot.getNumberOfPlants());
+		if (externalPlot.getOrganicSince() != null) {
+			apiPlot.setOrganicStartOfTransition(java.sql.Date.valueOf(externalPlot.getOrganicSince()));
+		}
 
 		List<ApiPlotCoordinate> coordenadas = new ArrayList<>();
 

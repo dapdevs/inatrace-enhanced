@@ -24,6 +24,7 @@ public interface PlotGeometryProvider {
 	 *
 	 * @param producerCode identificador del productor en ese sistema
 	 * @return las parcelas encontradas, o lista vacía si no hay ninguna o no hay integración activa
+	 * @throws ExternalSourceException si el sistema externo no responde o responde mal
 	 */
 	List<ApiExternalPlot> findPlotsByProducer(String producerCode);
 
