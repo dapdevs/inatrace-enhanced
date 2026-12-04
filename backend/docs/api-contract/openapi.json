@@ -14469,6 +14469,15 @@
             "enum" : [ "EN", "DE", "RW", "ES" ],
             "type" : "string"
           }
+        }, {
+          "description" : "Client-generated idempotency key for an offline record retry",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 64,
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -15022,6 +15031,15 @@
           "schema" : {
             "default" : "EN",
             "enum" : [ "EN", "DE", "RW", "ES" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Client-generated idempotency key for an offline record retry",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 64,
             "type" : "string"
           }
         } ],
