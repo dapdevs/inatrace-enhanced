@@ -105,7 +105,7 @@ validar y devolver errores explícitos.
 ### H6 — AgStack: falla silenciosa + deshabilitada por defecto 🔴 *(Hito 6)*
 `AgStackClientService`/`generatePlotGeoID` capturan cualquier excepción y **devuelven null** (el GeoID no se
 genera y nadie se entera). Además, la config `INATrace.agstack.*` viene **vacía** → integración inactiva en
-la mayoría de despliegues. *(Ver `NOTAS-HITO6-agstack-eudr.md`; el flujo funciona al habilitarlo — probado
+la mayoría de despliegues. *(El flujo funciona al habilitarlo — probado
 con un Asset Registry mock.)*
 **Sugerencia:** feature flag `assetRegistry.enabled`, estado de error visible, reintentos.
 
@@ -116,7 +116,7 @@ farmers importados quedan sin GeoID hasta refrescar uno por uno. Alto impacto pa
 ### H8 — Repo de blockchain incompleto 🟠
 `inatrace-coffee-network` apunta a **Hyperledger Fabric 2.1** (2 orgs), pero **falta el `docker-compose.yaml`
 de la red principal** que menciona el README (solo hay `base.yaml` sin usar y una red dev-mode con imágenes
-sin tag). No es desplegable directamente. *(Ver `NOTAS-FASE5-blockchain.md`.)* Es **opcional** (el backend no
+sin tag). No es desplegable directamente. Es **opcional** (el backend no
 depende del blockchain).
 
 ### H9 — Lista de farmers muestra filas en blanco 🟡 *(corregido)*
@@ -351,8 +351,8 @@ original. Quien conozca o adivine la clave puede firmar sus propios tokens.
 **En nuestras instalaciones:** la clave sale de la variable `JWT_SIGNING_KEY`, obligatoria en el
 compose; conviene que sea aleatoria y de 32 bytes o más (`openssl rand -base64 48`).
 
-**Para el original:** parche en `upstream/seguridad/` que valida la clave al arrancar (mínimo 32
-bytes) y corrige la documentación. Enviado por el canal privado junto con el de H17.
+**Para el original:** parche que valida la clave al arrancar (mínimo 32 bytes) y corrige la
+documentación. Enviado por el canal privado junto con el de H17; ya está en el original (`e53b4886`).
 
 ### H19 — Borrar una orden de procesamiento no devuelve la cantidad a los lotes de entrada 🟠 *(incorporado con la sincronización del 31.10.2026)*
 
@@ -494,9 +494,7 @@ pantalla pública lista opiniones y las notas del #37 no mencionan los campos. P
 consulta y el arreglo respeta su decisión (la ruta sigue pública, con el texto; su prueba sigue pasando).
 Severidad 🟠: expone datos personales de quienes opinaron, no cuentas ni datos de la cadena.
 
-**Original:** se planteó primero por correo privado (gus@manaiba.tech), con parches, notas y texto en
-`upstream/seguridad/` (0003-backend, 0003-frontend, `SECURITY-NOTES-feedback.md`,
-`EMAIL-feedback.md`). AgStack pidió enviarlo por PR: backend
+**Original:** se planteó primero por correo privado (gus@manaiba.tech), con parches y notas. AgStack pidió enviarlo por PR: backend
 [#119](https://github.com/agstack/inatrace-backend/pull/119) y frontend
 [agstack/inatrace-frontend#33](https://github.com/agstack/inatrace-frontend/pull/33) (02.11.2026,
 desde los forks públicos reiterstahl; CI del backend en verde, imagen del frontend compila).
@@ -606,9 +604,7 @@ y pasan con él; 393 pruebas del original en verde con el parche.
 **Original:** a pedido de Rolando, por PR (como AgStack pidió con H24): issue
 [#128](https://github.com/agstack/inatrace-backend/issues/128) y PR
 [#129](https://github.com/agstack/inatrace-backend/pull/129) (03.11.2026, desde el fork reiterstahl,
-firmado DCO; 393 pruebas en verde). Parche en
-`upstream/seguridad/0004-backend-keep-role-changes-away-from-regional-admins.patch`, con las notas
-`SECURITY-NOTES-regional-admin.md` (el borrador de correo `EMAIL-regional-admin.md` no se usó).
+firmado DCO; 393 pruebas en verde).
 **En el contrato:** aplicado, 396 pruebas en verde (2 omitidas); copia aislada con `dev-h29`.
 
 **En la v2:** la administración de usuarios nunca ofrece a la regional cambios de rol ni desactivar,
@@ -713,8 +709,7 @@ frontend #33 aprobado por padovan (CI verde), falta el merge; #129 (H29) abierto
 
 ### H10 — Frontend Angular 10 / Node 14 (EOL) 🟠 *(resuelto el 27.11.2026)*
 Toolchain fuera de soporte → sin parches de seguridad. Funciona, pero conviene **plan de actualización**
-como iniciativa priorizada aparte (no dentro de los 48 días sin acuerdo de GIZ). *(Ver
-`RESUMEN-FASE1-comprension.md`.)*
+como iniciativa priorizada aparte.
 
 **Resuelto (27.11.2026).** El original llevó su frontend a Angular 22 y Node 26 en la `v3.0.0-rc.2`; el
 del contrato se sincronizó con esa versión conservando lo propio (ver «Sincronización con la 3.0.0-rc.2»).
@@ -773,11 +768,9 @@ en la lista de productores. Se le quitó la membresía y se desactivó la cuenta
 
 **Corrección:** salvo la administración del sistema, para fusionar hay que ser admin también de la
 empresa destino (quien administra las dos puede seguir consolidando duplicados). Cuatro casos en
-`CompanyApiTest`; los dos de rechazo fallan sin el arreglo. **Es de seguridad: no se publica.** Va al
-original por correo privado, como pide su `SECURITY.md` (gus@manaiba.tech), con el parche
-`upstream/seguridad/0005-fix-require-admin-rights-on-both-companies-to-merge-them.patch` (488 pruebas en
-verde) y la nota `upstream/seguridad/SECURITY-NOTES-merge.md`. El borrador de política de roles deja
-fuera esta fila hasta que el original publique el arreglo.
+`CompanyApiTest`; los dos de rechazo fallan sin el arreglo. **Es de seguridad:** se
+reportó al original por correo privado, como pide su `SECURITY.md`, con el parche (488 pruebas en
+verde). Ya está en el original (`11a12506`).
 
 **Integrado (19.11.2026).** El original lo integró tal cual en `main` como `11a12506` (autor Rolando QR,
 fecha del commit 14.11.2026) y salió en la `v3.0.0-rc.2`, cuyas notas lo listan en «Security and access

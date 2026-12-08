@@ -157,7 +157,6 @@ docker stats --no-stream inatrace-be inatrace-db inatrace-mail inatrace-fe
 - **APP_BASE_URL** quedó vacío; fijarlo al subdominio de NPM mejora links públicos/QR.
 - **Google Maps / MapBox:** sin API keys (mapas no cargan hasta configurarlas).
 - **Frontend:** actualizado a Angular 22 / Node 26 con la 3.0.0-rc.2 del original (noviembre de 2026).
-  (ver `RESUMEN-FASE1-comprension.md`). No modernizar dentro de los 48 días sin priorización de GIZ.
 - **MySQL:** se usa `8.4` (el README pide 8.4.6; el `ci/docker-compose.yml` del repo usa 8.0.26 — alinear).
 - **Blockchain** (Hyperledger Fabric) y **app móvil** (Expo): no levantados aún (opcionales / fase posterior).
 - **Sin push** a ningún repo: los cambios están en el clon local, a la espera del repo destino que dé GIZ.
