@@ -869,6 +869,48 @@ trajeron todos; H37 y H38 ya estaban. Lo que cambia para quien usa la aplicació
 Conflictos: `BeycoOrderService` (queda la versión del original, equivalente a la nuestra) y `CompanyService` (se
 conserva H16 junto con la validación nueva de coordenadas). Batería completa: 901 pruebas en verde.
 
+## Traído del original hasta su rama principal del 08.12.2026 (incluye la 3.0.0-rc.3)
+
+El contrato quedó al día con la rama principal del original:
+- backend `93a2d50f`, del 08.12.2026: 10 cambios
+- frontend `2334e644`, del 04.12.2026: 15 cambios
+
+Las dos incluyen la `v3.0.0-rc.3`. Cada cambio entra como un commit propio, con su autor y su mensaje originales.
+
+| Original | Qué aporta |
+|---|---|
+| backend #209 | Altas de productores y parcelas idempotentes: si se pierde la respuesta de una sincronización sin conexión, el reintento no duplica |
+| backend #207 | La exportación de productores agrupa sus consultas y ya no crece con cada productor |
+| backend #218 | El límite de cantidad usada también se controla al editar una orden de procesamiento |
+| backend #229 | Los documentos Word con HTML incrustado ya no se cuelgan al generarse |
+| frontend #57 | El mapa de parcelas se centra en el productor, y el pin guarda la longitud correcta (antes guardaba la latitud dos veces) |
+| frontend #68, #70 | Las parcelas válidas se ven aunque otras tengan coordenadas inválidas (con aviso); el GeoID muestra su estado al actualizarse |
+| frontend #13, #59, #18 | Entregas: muestra qué campos impiden guardar y el saldo abierto guardado, y recuerda la planta elegida |
+| frontend #75, #78 | Pagos: listas con el tipo registrado y totales separados por moneda |
+| frontend #14, #72, #194 | Administración: sumar usuarios existentes a una empresa, explicación de la visibilidad de proveedores y error claro al faltar la asociación de producto |
+| frontend #55, #61, #63 | Doble clic en el mapa sin crear puntos, horas en formato de 24 horas y aviso cuando el mapa de origen no está disponible |
+
+Además llegan pruebas y documentación del original: #213, #215, #221, #222, #225 y #226.
+
+**Conflictos, todos resueltos conservando lo de las dos partes:**
+- `Plot`: queda `externalId` (GIS del contrato) junto a `clientRequestId` (idempotencia del original).
+- `CompanyService`: la idempotencia del original va antes de la validación de país del contrato (H16).
+- `plots-form`: se conserva la protección de H13 y se adopta el centrado nuevo.
+- Mapa:
+  - quedan el control de capas del catálogo y el aviso de parcelas ocultas
+  - el aviso se centró arriba para no tapar el control
+  - se mantienen los textos de las dos partes
+- Prueba nueva de `PlotsFormComponent`: se le pasa el `GisService` del contrato.
+- La instantánea del esquema se regeneró; solo se corren las posiciones de las columnas de `Plot`.
+
+**Pruebas:**
+
+| Parte | Resultado |
+|---|---|
+| Backend | 964 pruebas en verde (4 omitidas) |
+| Frontend | 266 pruebas en verde |
+| Build de producción del frontend | correcto |
+
 ## Cómo se usan estos hallazgos en el contrato
 
 - **Hito 4 (soporte correctivo):** H1–H5 son incidencias con diagnóstico y corrección documentados.

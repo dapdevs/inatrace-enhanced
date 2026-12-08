@@ -479,8 +479,8 @@ docs/              hallazgos técnicos, puesta en marcha y notas
 | Geoespacial | AgStack Asset Registry (GeoID) · MapBox |
 | Entrega | Docker · GitHub Actions · GHCR |
 
-> ℹ️ Desde noviembre de 2026 el backend y el frontend están sincronizados con la versión
-> **3.0.0-rc.2** del proyecto original (AgStack): Java 25 / Spring Boot 4.1 y Angular 22 / Node 26.
+> ℹ️ El backend y el frontend están al día con la rama principal del proyecto original (AgStack) al
+> **08.12.2026**, que incluye la versión **3.0.0-rc.3**: Java 25 / Spring Boot 4.1 y Angular 22 / Node 26.
 
 ---
 
