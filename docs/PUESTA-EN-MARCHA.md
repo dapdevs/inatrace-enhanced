@@ -36,7 +36,7 @@
 ```
 inatrace/
 ├── meta/        → repo de documentación (agstack/inatrace)
-├── backend/     → inatrace-backend (Java 17 / Spring Boot 3.3.3)
+├── backend/     → inatrace-backend (Java 25 / Spring Boot 4.1)
 ├── frontend/    → inatrace-frontend (Angular 22 / Node 26)
 ├── mobile/      → inatrace-mobile (Expo / React Native)  [no levantado aún]
 └── _run/        → orquestación (docker-compose.yml)      ← se ejecuta desde aquí
