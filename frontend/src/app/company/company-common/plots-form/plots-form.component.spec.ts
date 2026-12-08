@@ -1,4 +1,5 @@
 import { UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { of } from 'rxjs';
 
 import { PlotsFormComponent } from './plots-form.component';
 
@@ -18,7 +19,9 @@ describe('PlotsFormComponent', () => {
   }
 
   function createComponent(location: any, country: any): PlotsFormComponent {
-    const component = new PlotsFormComponent({} as any);
+    // Adaptación GIZ: el componente también recibe el GisService (importación de parcelas del GIS).
+    const gisService = { getStatus: () => of({ enabled: false }) } as any;
+    const component = new PlotsFormComponent({} as any, gisService);
     component.form = createForm(location, country);
     component.ngOnInit();
     return component;
