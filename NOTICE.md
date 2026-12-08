@@ -13,7 +13,7 @@ Se conservan la licencia y los avisos de copyright originales. Los archivos modi
 permanecen bajo MPL-2.0, conforme al copyleft por archivo de esa licencia.
 
 ## Cambios aplicados por la consultoría
-Realizados en el marco de la consultoría GIZ para el proyecto **daBio TraDe** (G-011317-007).
+Realizados en el marco de la consultoría GIZ para el proyecto **daBio TraDe**.
 
 1. **`JpaMigrationResolver`** (backend) — el `Scanner` se construía con las ubicaciones por
    defecto de Flyway e ignoraba la `location` real del bucle, por lo que las migraciones Java

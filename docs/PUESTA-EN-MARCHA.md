@@ -1,6 +1,6 @@
 # INATrace — Puesta en marcha completa (backend + BD + frontend)
 
-> Consultoría GIZ · daBio TraDe · G-011317-007.
+> Consultoría GIZ · daBio TraDe.
 > Runbook reproducible de cómo se levantó **toda la plataforma** en Docker, con los arreglos
 > necesarios para una **instalación limpia**. Todo corre en un servidor headless; el acceso
 > se publica por **Nginx Proxy Manager (NPM)**.

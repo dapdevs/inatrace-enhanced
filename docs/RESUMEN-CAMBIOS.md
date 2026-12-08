@@ -7,7 +7,7 @@ por qué, y para separar dos cosas que conviene no mezclar: los **defectos del p
 que valen para cualquier instalación y son candidatos a devolver al proyecto original, y las
 **adaptaciones del encargo**, que son específicas de esta consultoría.
 
-Contexto: consultoría GIZ, programa daBio TraDe (G-011317-007), instancias de ANACAFÉ, AGEXPORT
+Contexto: consultoría GIZ, programa daBio TraDe, instancias de ANACAFÉ, AGEXPORT
 y FEDECOVERA en Guatemala. Detalle técnico de cada hallazgo en
 [`HALLAZGOS-tecnicos.md`](HALLAZGOS-tecnicos.md).
 

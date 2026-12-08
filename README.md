@@ -546,4 +546,4 @@ INATrace es software libre bajo **MPL-2.0**. Este repositorio adapta los repos d
 👉 [`NOTICE.md`](NOTICE.md) detalla el origen upstream, **cada cambio aplicado** y las condiciones
 de propiedad intelectual del contrato con la GIZ.
 
-<div align="center"><sub>Proyecto daBio TraDe · G-011317-007 · GIZ</sub></div>
+<div align="center"><sub>Proyecto daBio TraDe · GIZ</sub></div>

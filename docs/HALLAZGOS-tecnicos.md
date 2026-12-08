@@ -1,6 +1,6 @@
 # INATrace — Compendio de hallazgos técnicos
 
-> Consultoría GIZ · daBio TraDe · G-011317-007.
+> Consultoría GIZ · daBio TraDe.
 > Hallazgos detectados al clonar, comprender y **levantar** la plataforma (backend + frontend + móvil)
 > sobre una instalación limpia. Material para la **co-creación (Hito 5)**, el **soporte correctivo (Hito 4)**
 > y candidatos a **contribuir upstream / a la instancia de AGEXPORT**.
