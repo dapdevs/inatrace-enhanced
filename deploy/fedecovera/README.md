@@ -27,6 +27,10 @@ baja imágenes; no necesita acceso a este repositorio.
    ```
 
    Las demás cuentas se administran desde la interfaz.
+6b. **Logo en la interfaz nueva.** Copiar `logo.png` y `logo-oscuro.png` a la carpeta `marca` del
+   recurso en el servidor (`/data/coolify/applications/<uuid>/marca/`) y dejar
+   `MARCA_LOGO=/v2/marca/logo.png` y `MARCA_LOGO_OSCURO=/v2/marca/logo-oscuro.png`. La carpeta no se
+   borra al redesplegar. La interfaz clásica no cambia.
 7. **Respaldos a R2:** el MySQL y los volúmenes `files` y `documents` (fotos y adjuntos). Probar una
    restauración antes de cargar datos reales: Coolify no restaura los volúmenes desde el panel.
 8. **Beszel** desde el catálogo. Al agregar el servidor, el host es `/beszel_socket/beszel.sock`.

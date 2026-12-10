@@ -11,7 +11,7 @@ salida="$inst/coolify.yml"
 tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
 
 docker compose -f base/docker-compose.yml -f base/docker-compose.v2.yml -f "$inst/docker-compose.yml" \
-               -f base/docker-compose.coolify.yml config --no-interpolate --no-normalize > "$tmp"
+               -f base/docker-compose.coolify.yml config --no-interpolate --no-normalize --no-path-resolution > "$tmp"
 {
   echo "# GENERADO con deploy/generar-coolify.sh $inst — no editar a mano."
   echo "# Las variables se cargan en el panel de Coolify: ver $inst/.env.example."

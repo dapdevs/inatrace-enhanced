@@ -4,3 +4,9 @@ services:
   backend:
     environment:
       INSTITUTION: "FEDECOVERA"
+  v2:
+    # Logo de la institución en la interfaz nueva (MARCA_LOGO=/v2/marca/logo.png). En Coolify, la
+    # carpeta relativa queda en el directorio del recurso en el servidor y sobrevive a los
+    # redespliegues: ahí se copian los archivos.
+    volumes:
+      - ./marca:/usr/share/nginx/html/v2/marca:ro
