@@ -936,3 +936,26 @@ Además llegan pruebas y documentación del original: #213, #215, #221, #222, #2
 - **Hito 2/3 (documentación y seteo):** H1–H3, H10–H11 alimentan la guía de instalación por escenario.
 - **Contribución upstream:** H2, H3 (y H4–H6) son fixes limpios candidatos a PR al proyecto AgStack/INATrace.
 - **Seguridad:** H17, H18 y H36 se reportaron por el canal privado del original, como pide su `SECURITY.md`; H24 se consultó en privado y el original pidió enviarlo como PR (#119 y frontend #33). Los cuatro están integrados.
+
+## Traído del original hasta la versión final 3.0.0 (16.12.2026)
+
+El 14.12.2026 el original publicó la **3.0.0**, la primera versión final de la línea 3.0.
+- backend: `81a074d5` (`v3.0.0`), 8 cambios nuevos desde la sincronización del 08.12
+- frontend: `2334e644`, el mismo commit que la `v3.0.0-rc.3`, ya integrado el 08.12; no hay nada nuevo
+
+Cada cambio entra como un commit propio, con su autor y su mensaje originales. No hay migraciones
+nuevas: la única de la 3.0.0 (`Add Client Request Id`, #209) ya estaba. `application.properties` no cambia.
+
+| Original | Qué aporta |
+|---|---|
+| backend #235 | Bloquea la fila de la empresa sin cargar todo su grafo (evita errores 500 en `confirm-plots` y `create-separate` con PostgreSQL) |
+| backend #237 | Detecta productores duplicados igual en MySQL y en PostgreSQL |
+| backend #243 | Los textos de las exportaciones se leen como UTF-8 (las etiquetas en español y alemán ya no salen con caracteres raros) |
+| backend #247, #245, #246 | Documentos Word: sin el texto de relleno cuando el valor está vacío, enlaces que siguen siendo enlaces y valores de varias líneas completos |
+| backend #189 | Spring Boot 4.1.3 |
+| backend #168 | Primera política de acceso escrita (`docs/access-policy.md`), para revisión |
+
+Sin conflictos. Las diferencias del contrato con el original quedaron idénticas antes y después
+(mismos archivos, mismas líneas). Los parches se aplicaron con `git am --keep-cr`: varios archivos del
+original usan CRLF y sin esa opción no entran.
+

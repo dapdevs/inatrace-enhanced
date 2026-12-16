@@ -20,13 +20,13 @@ Café, cacao y las cadenas de valor que hagan falta.
 
 ## 📊 Estado
 
-> Actualizado al **08.12.2026**. Detalle de cada cambio en
+> Actualizado al **16.12.2026**. Detalle de cada cambio en
 > [`docs/RESUMEN-CAMBIOS.md`](docs/RESUMEN-CAMBIOS.md) y en
 > [`docs/HALLAZGOS-tecnicos.md`](docs/HALLAZGOS-tecnicos.md).
 
 | | Estado |
 |---|---|
-| **Proyecto original** | ✅ Al día con la rama principal de AgStack al 08.12.2026, que incluye la **3.0.0-rc.3** |
+| **Proyecto original** | ✅ Al día con la versión final **3.0.0** de AgStack (14.12.2026) |
 | **Geoespacial** | ✅ Catálogo de capas (WMS, ArcGIS REST, GeoJSON, XYZ), mapa multi-fuente, adaptador ArcGIS e importación de parcelas desde el GIS institucional |
 | **Trazabilidad** | ✅ Lotes ↔ parcelas de origen · conversiones y rendimientos · sellos y certificaciones · productos de marca propia |
 | **Productores desde Coffee Search** | ✅ Integración construida y probada contra un simulador: trae un productor con sus parcelas por su código de afiliado. Se enciende cuando ANACAFÉ publique su API |
@@ -533,8 +533,8 @@ upstream/          textos y parches de las correcciones propuestas al original
 | Geoespacial | AgStack Asset Registry (GeoID) · MapBox · MapLibre · ArcGIS REST · WMS · XYZ |
 | Entrega | Docker · GitHub Actions · GHCR |
 
-> ℹ️ El backend y el frontend están al día con la rama principal del proyecto original (AgStack) al
-> **08.12.2026**, que incluye la versión **3.0.0-rc.3**.
+> ℹ️ El backend y el frontend están al día con la versión final **3.0.0** del proyecto original
+> (AgStack), publicada el 14.12.2026.
 
 ---
 
