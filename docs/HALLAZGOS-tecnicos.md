@@ -829,6 +829,15 @@ guardaba esa misma respuesta, el backend las tomaba por nuevas: las reemplazaba 
 `FarmerAndPlotApiTest.savedFarmerReturnsTheIdsOfWhatItCreated`, que falla sin el cambio. La interfaz nueva vuelve a
 leer la ficha si algo llega sin `id`, así también funciona con un INATrace estándar.
 
+### H42 — El cálculo de conversiones ignoraba la unidad de medida 🟠 *(corregido; código propio)*
+
+`ConversionService.estimate` multiplicaba la cantidad por el factor sin mirar en qué unidad se mide
+cada producto. Con las dos en kilos el resultado era correcto; entrando en quintales y saliendo en
+sacos de 69 kg, no. Ahora el factor es por peso y se convierte con el peso de cada unidad. Si a alguna
+le falta el peso, se toman como la misma, igual que antes.
+
+Ninguna pantalla usaba todavía este cálculo, así que no hay datos guardados que revisar.
+
 ## Traído del original después de la sincronización (07.11.2026)
 
 El contrato se sincronizó con el original en `19d0ea3` (29.10.2026). Desde entonces, AgStack sumó arreglos

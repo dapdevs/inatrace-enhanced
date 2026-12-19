@@ -15,8 +15,8 @@ import java.math.BigDecimal;
  * pergamino; de esos, cuántos de oro. Son <b>datos de la institución</b>, no reglas escritas
  * en el código: cada una tiene los suyos y cambian con el tiempo.</p>
  *
- * <p>El factor se aplica sobre cantidades expresadas en la unidad de medida propia de cada
- * producto intermedio. Si una institución necesitara factores distintos por temporada o por
+ * <p>El factor es por peso: si los dos productos se miden en unidades distintas, la cuenta usa
+ * el peso de cada unidad. Si una institución necesitara factores distintos por temporada o por
  * variedad, este es el sitio donde añadir esa dimensión.</p>
  */
 @Entity

@@ -100,6 +100,9 @@ public class ConversionService extends BaseService {
 	 * Calcula cuánto debería salir, y si se informa lo que salió de verdad, el rendimiento
 	 * obtenido y cuánto se aparta de lo esperado.
 	 *
+	 * <p>El factor es por peso. Cada cantidad viene en la unidad de medida de su producto, así que
+	 * si esas unidades pesan distinto (entra en quintales, sale en sacos) se convierte con su peso.</p>
+	 *
 	 * @param actualOutputQuantity cantidad real de salida, o nulo si todavía no se conoce
 	 */
 	public ApiConversionEstimate estimate(Long inputSemiProductId,
@@ -120,14 +123,26 @@ public class ConversionService extends BaseService {
 		estimacion.setInputQuantity(inputQuantity);
 		estimacion.setFactor(factor.getFactor());
 		estimacion.setCompanySpecific(factor.getCompany() != null);
+
+		BigDecimal pesoEntrada = peso(factor.getInputSemiProduct());
+		BigDecimal pesoSalida = peso(factor.getOutputSemiProduct());
+
+		// Si falta el peso de alguna unidad no hay con qué convertir: se toman como la misma.
+		if (pesoEntrada == null || pesoSalida == null) {
+			pesoEntrada = BigDecimal.ONE;
+			pesoSalida = BigDecimal.ONE;
+		}
+
 		estimacion.setExpectedOutputQuantity(
-				inputQuantity.multiply(factor.getFactor()).setScale(ESCALA, RoundingMode.HALF_UP));
+				inputQuantity.multiply(factor.getFactor()).multiply(pesoEntrada)
+						.divide(pesoSalida, ESCALA, RoundingMode.HALF_UP));
 
 		if (actualOutputQuantity != null) {
 
 			estimacion.setActualOutputQuantity(actualOutputQuantity);
 			estimacion.setActualYield(
-					actualOutputQuantity.divide(inputQuantity, ESCALA, RoundingMode.HALF_UP));
+					actualOutputQuantity.multiply(pesoSalida)
+							.divide(inputQuantity.multiply(pesoEntrada), ESCALA, RoundingMode.HALF_UP));
 
 			BigDecimal esperado = estimacion.getExpectedOutputQuantity();
 
@@ -140,6 +155,16 @@ public class ConversionService extends BaseService {
 		}
 
 		return estimacion;
+	}
+
+	/** Peso en kilos de la unidad en que se mide un producto, o nulo si no está definido. */
+	private static BigDecimal peso(SemiProduct producto) {
+
+		if (producto == null || producto.getMeasurementUnitType() == null) {
+			return null;
+		}
+		BigDecimal peso = producto.getMeasurementUnitType().getWeight();
+		return peso != null && peso.signum() > 0 ? peso : null;
 	}
 
 	/**

@@ -3,6 +3,7 @@ package com.abelium.inatrace.components.conversion;
 import com.abelium.inatrace.api.errors.ApiException;
 import com.abelium.inatrace.components.conversion.api.ApiConversionEstimate;
 import com.abelium.inatrace.db.entities.codebook.ConversionFactor;
+import com.abelium.inatrace.db.entities.codebook.MeasureUnitType;
 import com.abelium.inatrace.db.entities.codebook.SemiProduct;
 import com.abelium.inatrace.db.entities.company.Company;
 import jakarta.persistence.EntityManager;
@@ -139,5 +140,36 @@ class ConversionServiceTest {
 				new BigDecimal("100"), new BigDecimal("22"), null);
 
 		assertThat(e.getPerformance()).isEqualByComparingTo("1.10");
+	}
+
+	@Test
+	@DisplayName("El factor es por peso: entra en quintales y sale en sacos de 69 kilos")
+	void convierteEntreUnidadesDeDistintoPeso() throws ApiException {
+
+		ConversionFactor cf = factor("0.20", null);
+		cf.getInputSemiProduct().setMeasurementUnitType(new MeasureUnitType("QQ", "Quintal", new BigDecimal("46")));
+		cf.getOutputSemiProduct().setMeasurementUnitType(new MeasureUnitType("BAG_69", "Saco", new BigDecimal("69")));
+		devolviendo(Collections.singletonList(cf));
+
+		// Entran 4600 kg y se esperan 920: 13,3333 sacos. Salieron 12, que son 828 kg.
+		ApiConversionEstimate e = service.estimate(1L, 2L, new BigDecimal("100"), new BigDecimal("12"), null);
+
+		assertThat(e.getExpectedOutputQuantity()).isEqualByComparingTo("13.3333");
+		assertThat(e.getActualYield()).isEqualByComparingTo("0.18");
+		assertThat(e.getPerformance()).isEqualByComparingTo("0.90");
+	}
+
+	@Test
+	@DisplayName("Si falta el peso de una de las unidades, se calcula como si fueran la misma")
+	void sinPesoNoConvierte() throws ApiException {
+
+		ConversionFactor cf = factor("0.20", null);
+		cf.getInputSemiProduct().setMeasurementUnitType(new MeasureUnitType("QQ", "Quintal", new BigDecimal("46")));
+		cf.getOutputSemiProduct().setMeasurementUnitType(new MeasureUnitType("CAJA", "Caja", null));
+		devolviendo(Collections.singletonList(cf));
+
+		ApiConversionEstimate e = service.estimate(1L, 2L, new BigDecimal("100"), null, null);
+
+		assertThat(e.getExpectedOutputQuantity()).isEqualByComparingTo("20");
 	}
 }
