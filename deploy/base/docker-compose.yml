@@ -77,6 +77,7 @@ services:
       ARCGIS_PRODUCER_CODE_FIELD: ${ARCGIS_PRODUCER_CODE_FIELD:-}
       ARCGIS_PLOT_ID_FIELD: ${ARCGIS_PLOT_ID_FIELD:-OBJECTID}
       ARCGIS_PLOT_NAME_FIELD: ${ARCGIS_PLOT_NAME_FIELD:-}
+      ARCGIS_PLOT_AREA_FIELD: ${ARCGIS_PLOT_AREA_FIELD:-}
     volumes:
       - files:/app/file_storage
       - documents:/app/documents

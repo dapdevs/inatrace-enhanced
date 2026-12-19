@@ -838,6 +838,17 @@ le falta el peso, se toman como la misma, igual que antes.
 
 Ninguna pantalla usaba todavía este cálculo, así que no hay datos guardados que revisar.
 
+### H43 — Del GIS solo llegaba el primer terreno de una parcela, y los puntos no llegaban 🟠 *(corregido; código propio)*
+
+ArcGIS entrega un polígono de varias partes como una lista de anillos donde se mezclan contornos y agujeros. El
+adaptador se quedaba con el primero: los demás terrenos se perdían sin aviso. En el servicio público de Esri, Rhode
+Island tiene tres anillos y solo se leía uno. Además, una capa de puntos llegaba sin ubicación, y si varios registros
+compartían código la interfaz nueva daba todos por traídos al traer uno.
+
+**Corrección:** una parcela por terreno (`ArcGisGeometry`). Los agujeros se reconocen por contención, no por el orden
+ni por el sentido de giro, que no todos los servicios respetan. El primer terreno conserva el código y los demás llevan
+su número (`UP-1#2`). Se leen puntos y, si se configura `ARCGIS_PLOT_AREA_FIELD`, la superficie.
+
 ## Traído del original después de la sincronización (07.11.2026)
 
 El contrato se sincronizó con el original en `19d0ea3` (29.10.2026). Desde entonces, AgStack sumó arreglos

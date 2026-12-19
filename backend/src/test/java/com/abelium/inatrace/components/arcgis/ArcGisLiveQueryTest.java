@@ -1,6 +1,7 @@
 package com.abelium.inatrace.components.arcgis;
 
 import com.abelium.inatrace.components.integrations.ApiExternalPlot;
+import com.abelium.inatrace.components.integrations.ExternalSourceException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -9,6 +10,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Consulta un servicio ArcGIS público de verdad, de punta a punta.
@@ -52,7 +54,9 @@ class ArcGisLiveQueryTest {
 
 		ApiExternalPlot parcela = parcelas.get(0);
 		assertThat(parcela.getSource()).isEqualTo("arcgis");
-		assertThat(parcela.getName()).isEqualTo("Rhode Island");
+		assertThat(parcela.getName()).isEqualTo("Rhode Island 1");
+		// Tres anillos en el servicio: el continente y sus islas, cada uno una parcela.
+		assertThat(parcelas).hasSize(3);
 		assertThat(parcela.getCoordinates()).isNotEmpty();
 
 		// Rhode Island está en el hemisferio norte y al oeste de Greenwich. Si el adaptador
@@ -65,11 +69,8 @@ class ArcGisLiveQueryTest {
 	@DisplayName("Un error de ArcGIS, que llega con HTTP 200, no se confunde con «sin resultados»")
 	void unErrorDeArcGisNoSeConfundeConVacio() {
 
-		// ArcGIS responde 200 con un objeto error cuando el campo no existe. El adaptador
-		// devuelve vacío igual, pero lo registra como error en vez de callar.
-		List<ApiExternalPlot> parcelas =
-				proveedorApuntandoA("CAMPO_QUE_NO_EXISTE").findPlotsByProducer("RI");
-
-		assertThat(parcelas).isEmpty();
+		// ArcGIS responde 200 con un objeto error cuando el campo no existe.
+		assertThatThrownBy(() -> proveedorApuntandoA("CAMPO_QUE_NO_EXISTE").findPlotsByProducer("RI"))
+				.isInstanceOf(ExternalSourceException.class);
 	}
 }

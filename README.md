@@ -361,6 +361,8 @@ avisa en lugar de duplicarlo. Es **solo lectura**: INATrace nunca escribe en Cof
 ARCGIS_ENABLED=true
 ARCGIS_BASE_URL=https://gis.institucion.org/server/rest/services/Parcelas/FeatureServer
 ARCGIS_PRODUCER_CODE_FIELD=CODIGO_PRODUCTOR
+ARCGIS_PLOT_ID_FIELD=CODIGO_PARCELA    # estable entre versiones de la capa; si falta, OBJECTID
+ARCGIS_PLOT_AREA_FIELD=AREA_HA         # opcional, en hectáreas
 ```
 
 > 🪤 **Tres trampas de ArcGIS**, comprobadas contra un servicio real y ya resueltas en el adaptador:
@@ -369,8 +371,10 @@ ARCGIS_PRODUCER_CODE_FIELD=CODIGO_PRODUCTOR
 >    el código de estado convierte un fallo de configuración en «este productor no tiene
 >    parcelas» — la peor forma de fallar.
 > 2. **Los vértices vienen como `[longitud, latitud]`**, en ese orden.
-> 3. **La geometría puede traer varios anillos**: el primero es el contorno y los siguientes
->    son agujeros. Se conserva el primero, porque la parcela de INATrace es un contorno único.
+> 3. **La geometría puede traer varios anillos**, mezclando agujeros y terrenos separados. La
+>    parcela de INATrace es un contorno único, así que sale **una parcela por terreno** (`UP-1`,
+>    `UP-1#2`…) y los agujeros se descartan. Lo mismo si la capa trae varios registros con un
+>    mismo código. También se aceptan puntos.
 
 Hay además una prueba **contra un ArcGIS real**, apagada en CI porque depende de la red.
 Corrala al tocar el adaptador:
