@@ -1,0 +1,13 @@
+{
+  "vitrina": false,
+  "aviso": {
+    "es": "TEXTO POR CONFIRMAR CON GIZ Y ANACAFÉ",
+    "en": "TEXT TO BE CONFIRMED WITH GIZ AND ANACAFÉ"
+  },
+  "logos": [
+    { "nombre": "ANACAFÉ", "imagen": "/v2/marca/anacafe.svg", "enlace": "https://www.anacafe.org/" }
+  ],
+  "enlaces": [
+    { "texto": { "es": "Capacitaciones", "en": "Training" }, "enlace": "https://www.anacafe.org/calendarios-de-capacitacion/" }
+  ]
+}

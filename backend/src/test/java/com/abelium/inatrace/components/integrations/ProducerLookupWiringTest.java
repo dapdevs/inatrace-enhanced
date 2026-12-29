@@ -1,5 +1,7 @@
 package com.abelium.inatrace.components.integrations;
 
+import com.abelium.inatrace.components.coffeesearch.CoffeeSearchClient;
+import com.abelium.inatrace.components.coffeesearch.CoffeeSearchLotLookup;
 import com.abelium.inatrace.components.coffeesearch.CoffeeSearchProducerLookup;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,7 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ProducerLookupWiringTest {
 
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
-			.withUserConfiguration(NoopProducerLookup.class, CoffeeSearchProducerLookup.class);
+			.withUserConfiguration(NoopProducerLookup.class, NoopLotLookup.class, CoffeeSearchClient.class,
+					CoffeeSearchProducerLookup.class, CoffeeSearchLotLookup.class);
 
 	@Test
 	@DisplayName("Sin banderas, el núcleo arranca con la implementación por defecto")
@@ -28,6 +31,8 @@ class ProducerLookupWiringTest {
 			assertThat(context).hasSingleBean(NoopProducerLookup.class);
 			assertThat(context).doesNotHaveBean(CoffeeSearchProducerLookup.class);
 			assertThat(context.getBean(ProducerLookup.class).sourceName()).isEqualTo("none");
+			assertThat(context.getBean(LotLookup.class).sourceName()).isEqualTo("none");
+			assertThat(context).doesNotHaveBean(CoffeeSearchClient.class);
 		});
 	}
 
@@ -43,6 +48,7 @@ class ProducerLookupWiringTest {
 					assertThat(context).hasSingleBean(CoffeeSearchProducerLookup.class);
 					assertThat(context).doesNotHaveBean(NoopProducerLookup.class);
 					assertThat(context.getBean(ProducerLookup.class).sourceName()).isEqualTo("coffee-search");
+					assertThat(context.getBean(LotLookup.class).sourceName()).isEqualTo("coffee-search");
 				});
 	}
 

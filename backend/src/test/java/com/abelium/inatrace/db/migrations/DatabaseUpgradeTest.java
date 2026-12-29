@@ -693,14 +693,16 @@ class DatabaseUpgradeTest {
 
     /** Tablas que agrega la adaptación GIZ (daBio TraDe) y que el proyecto original no tiene. */
     private static final Set<String> TABLAS_DEL_CONTRATO = Set.of(
-            "CertificationType", "ConversionFactor", "MapLayer", "StockOrder_Plot", "UserCustomerProduct");
+            "CertificationType", "ConversionFactor", "ExternalLot", "MapLayer", "StockOrder_Plot", "UserCustomerProduct");
 
     /** Columnas que la adaptación GIZ agrega a tablas del original (Plot.externalId: id de la parcela en el GIS). */
     private static final Set<String> COLUMNAS_DEL_CONTRATO = Set.of("Plot|externalId|");
 
     private static SchemaSnapshot sinTablasDelContrato(SchemaSnapshot s) {
         java.util.function.Predicate<String> propia = fila -> TABLAS_DEL_CONTRATO.contains(fila.split("\\|", 2)[0])
-                || COLUMNAS_DEL_CONTRATO.stream().anyMatch(fila::startsWith);
+                || COLUMNAS_DEL_CONTRATO.stream().anyMatch(fila::startsWith)
+                // El índice y la llave foránea de esa columna llevan el nombre que genera Hibernate.
+                || fila.startsWith("StockOrder|") && fila.contains("externalLot_id");
         java.util.function.Function<Set<String>, Set<String>> filtrar = filas -> {
             Set<String> r = new LinkedHashSet<>(filas);
             r.removeIf(propia);

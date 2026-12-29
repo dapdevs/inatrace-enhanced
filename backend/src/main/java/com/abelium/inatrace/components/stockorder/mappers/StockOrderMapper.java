@@ -125,6 +125,7 @@ public class StockOrderMapper {
         // Parcelas de origen. Va también acá y no solo en la variante base porque este
         // método construye su propia respuesta en vez de reutilizarla.
         apiStockOrder.setPlots(toApiStockOrderPlots(entity));
+        apiStockOrder.setExternalLotCode(entity.getExternalLot() == null ? null : entity.getExternalLot().getCode());
 
         // Map the activity proofs
         if (!entity.getActivityProofs().isEmpty()) {

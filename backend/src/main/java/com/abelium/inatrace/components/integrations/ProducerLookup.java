@@ -20,9 +20,10 @@ import java.util.Optional;
 public interface ProducerLookup {
 
 	/**
-	 * Busca un productor, con sus parcelas, por su código de afiliado en el sistema externo.
+	 * Busca un productor por su código en el sistema externo. Las parcelas no vienen de acá:
+	 * las tiene el GIS ({@link PlotGeometryProvider}), con el mismo código.
 	 *
-	 * @param affiliateCode código de afiliado de la institución
+	 * @param affiliateCode código del productor en la institución
 	 * @return el productor, o vacío si no existe o si no hay integración activa
 	 * @throws ExternalSourceException si el sistema externo no responde o responde mal
 	 */

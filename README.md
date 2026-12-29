@@ -127,6 +127,9 @@ docker compose -f ../base/docker-compose.yml \
                -f docker-compose.yml --env-file .env up -d
 ```
 
+Para entregar **las dos interfaces** en el mismo dominio (la anterior en `/`, la nueva en `/v2/`), sumar
+`-f ../base/docker-compose.v2.yml` antes del archivo de la institución. ANACAFÉ y FEDECOVERA van así.
+
 **B · Desarrollo u on-premise sin gestor** *(levanta también MySQL)*
 
 ```bash
@@ -259,7 +262,7 @@ comentarios, está en el `.env.example` de cada institución
 | `SMTP_HOST` · `SMTP_PORT` · `SMTP_USERNAME` · `SMTP_PASSWORD` · `SMTP_AUTH` · `SMTP_STARTTLS` | recomendada | Correo saliente |
 | `MAPBOX_ACCESS_TOKEN` | recomendada | Sin token, los mapas de la interfaz clásica se ven en blanco |
 | `AGSTACK_URL` · `AGSTACK_USER` · `AGSTACK_PASSWORD` | opcional | Asset Registry: GeoID para EUDR |
-| `COFFEESEARCH_ENABLED` · `COFFEESEARCH_BASE_URL` · `COFFEESEARCH_API_KEY` | opcional | Productores desde Coffee Search |
+| `COFFEESEARCH_ENABLED` · `COFFEESEARCH_BASE_URL` · `COFFEESEARCH_API_KEY` | opcional | Productores y lotes desde Coffee Search |
 | `ARCGIS_ENABLED` · `ARCGIS_BASE_URL` · `ARCGIS_LAYER_ID` · `ARCGIS_*_FIELD` | opcional | Parcelas desde el GIS institucional |
 | `V2_IMAGE` · `ANGULAR` · `QR_A_V2` · `RUTA_CORREOS` | — | Convivencia de las dos interfaces |
 | `PUBLIC_PORT` | — | Puerto publicado (por defecto `8080`) |
@@ -331,13 +334,15 @@ Para AGEXPORT esa clase existe en la imagen, pero **nunca se instancia**. No cue
 
 ```
 components/integrations/     ProducerLookup        (puerto) · NoopProducerLookup        (por defecto)
+                             LotLookup             (puerto) · NoopLotLookup             (por defecto)
                              PlotGeometryProvider  (puerto) · NoopPlotGeometryProvider  (por defecto)
-components/coffeesearch/     CoffeeSearchProducerLookup     (bajo bandera)
+components/coffeesearch/     CoffeeSearchClient · CoffeeSearchProducerLookup · CoffeeSearchLotLookup  (bajo bandera)
 components/arcgis/           ArcGisPlotGeometryProvider     (bajo bandera)
 components/producerlookup/   consulta desde la interfaz: /api/chain/producer-lookup
+components/lotlookup/        lotes disponibles y control de cantidad: /api/chain/lot-lookup
 ```
 
-Dos puertos, mismo molde. Cada uno con su prueba de cableado en CI —`ProducerLookupWiringTest`
+Tres puertos, mismo molde, con su prueba de cableado en CI —`ProducerLookupWiringTest`
 y `PlotGeometryProviderWiringTest`— verificando que:
 
 1. sin banderas, el núcleo arranca con la implementación por defecto;
@@ -347,12 +352,27 @@ y `PlotGeometryProviderWiringTest`— verificando que:
 *Ese tercer caso es deliberado: es el error que documentamos como hallazgo **H6** en la integración
 de AgStack, donde una excepción silenciada hacía que el GeoID no se generara y nadie se enterara.*
 
-#### Productores desde Coffee Search ☕
+#### Coffee Search: productores y lotes ☕
 
-Al dar de alta un productor, la interfaz ofrece **traerlo del sistema de la institución** por su
-código de afiliado: datos personales, dirección y parcelas formalizadas. Las parcelas que llegan
-sin contorno se completan desde el GIS si está encendido. Si el productor ya existe en INATrace, se
-avisa en lugar de duplicarlo. Es **solo lectura**: INATrace nunca escribe en Coffee Search.
+Sigue la **propuesta de APIs v0.2** (19.12.2026), que ANACAFÉ todavía no confirmó. Es **solo lectura**: INATrace
+nunca escribe en Coffee Search. Si su servicio usa otras rutas, nombres o autenticación, el cambio queda dentro
+de `components/coffeesearch/`.
+
+**La llave es el código de la unidad productiva**, el mismo en Coffee Search, en el GIS y en INATrace, donde se
+guarda como «ID en la empresa» del productor. No existe un código de afiliado único.
+
+| En la interfaz | Ruta | Qué hace |
+|---|---|---|
+| Alta de un productor | `GET /api/chain/producer-lookup` | Trae al titular de la unidad, su ubicación, las certificaciones que declara y, del GIS, sus parcelas. Si ya está registrado, avisa en lugar de duplicarlo |
+| Entrega nueva | `GET /api/chain/lot-lookup` | Lista los lotes disponibles del productor con lo que queda de cada uno. Elegir uno completa la entrega |
+
+**Un lote no se puede usar de más.** Varias entregas pueden tomar partes de un mismo lote, de cualquier empresa de la
+instalación. Al guardar, el backend bloquea la fila del lote (`ExternalLot`), suma en kilos lo que ya tomaron las
+demás y rechaza la que se pasa, con un margen de 0,5 % por el redondeo entre unidades. `ExternalLotDeliveryTest` lo
+comprueba con cuatro entregas a la vez. Para poder comparar, la unidad de medida del semiproducto tiene que tener peso.
+
+El lote queda en la entrega como `externalLotCode`. Una interfaz que no conoce el campo no lo borra: solo un texto
+vacío lo quita.
 
 #### Geometrías desde el GIS institucional 🛰️
 
@@ -360,7 +380,7 @@ avisa en lugar de duplicarlo. Es **solo lectura**: INATrace nunca escribe en Cof
 # solo en el .env de la institución que tenga ArcGIS
 ARCGIS_ENABLED=true
 ARCGIS_BASE_URL=https://gis.institucion.org/server/rest/services/Parcelas/FeatureServer
-ARCGIS_PRODUCER_CODE_FIELD=CODIGO_PRODUCTOR
+ARCGIS_PRODUCER_CODE_FIELD=CODIGO_UNIDAD   # con el mismo valor que usa Coffee Search
 ARCGIS_PLOT_ID_FIELD=CODIGO_PARCELA    # estable entre versiones de la capa; si falta, OBJECTID
 ARCGIS_PLOT_AREA_FIELD=AREA_HA         # opcional, en hectáreas
 ```

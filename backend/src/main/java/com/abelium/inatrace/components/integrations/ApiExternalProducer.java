@@ -11,7 +11,10 @@ import java.util.List;
  */
 public class ApiExternalProducer {
 
-	/** Código de afiliado: identifica al productor en los dos sistemas. */
+	/**
+	 * Identifica al productor en los dos sistemas. En ANACAFÉ es el código de su unidad
+	 * productiva, porque no existe un código de afiliado único.
+	 */
 	private String affiliateCode;
 	private String name;
 	/** Apellidos o, si es persona jurídica, la razón social. */
@@ -28,8 +31,10 @@ public class ApiExternalProducer {
 	private String email;
 	/** Falso si la institución lo tiene dado de baja: no se incorpora. */
 	private Boolean active;
-	/** Parcelas de sus unidades productivas formalizadas. */
-	private List<ApiExternalPlot> plots = new ArrayList<>();
+	/** Nombre de la finca o unidad productiva. */
+	private String productionUnitName;
+	/** Certificaciones que declara, con el nombre que usa la institución. */
+	private List<String> certifications = new ArrayList<>();
 	private String source;
 
 	public String getAffiliateCode() { return affiliateCode; }
@@ -65,8 +70,11 @@ public class ApiExternalProducer {
 	public Boolean getActive() { return active; }
 	public void setActive(Boolean active) { this.active = active; }
 
-	public List<ApiExternalPlot> getPlots() { return plots; }
-	public void setPlots(List<ApiExternalPlot> plots) { this.plots = plots; }
+	public String getProductionUnitName() { return productionUnitName; }
+	public void setProductionUnitName(String productionUnitName) { this.productionUnitName = productionUnitName; }
+
+	public List<String> getCertifications() { return certifications; }
+	public void setCertifications(List<String> certifications) { this.certifications = certifications; }
 
 	public String getSource() { return source; }
 	public void setSource(String source) { this.source = source; }

@@ -24,8 +24,7 @@ import java.util.List;
  * Busca un productor en el sistema de la institución para incorporarlo a una empresa sin
  * volver a escribir sus datos. Solo lee, y no guarda nada en INATrace.
  *
- * <p>Las parcelas que llegan sin contorno se completan con el GIS de la institución, si está
- * conectado: el código de parcela es el mismo en los dos sistemas.
+ * <p>Las parcelas salen del GIS de la institución, si está conectado, con el mismo código.
  */
 @Lazy
 @Service
@@ -82,21 +81,25 @@ public class ProducerLookupService {
 		candidato.setPhone(externo.getPhone());
 		candidato.setEmail(externo.getEmail());
 		candidato.setActive(externo.getActive());
-		candidato.setPlots(externo.getPlots().stream().peek(this::completarContorno).map(GisService::toApiPlot).toList());
+		candidato.setProductionUnitName(externo.getProductionUnitName());
+		candidato.setCertifications(externo.getCertifications());
+		traerParcelas(externo, candidato);
 		candidato.setUserCustomerId(yaRegistrado(externo.getAffiliateCode(), companyId));
 		return candidato;
 	}
 
-	private void completarContorno(ApiExternalPlot parcela) {
-		if (!parcela.getCoordinates().isEmpty() || parcela.getExternalId() == null) {
-			return;
-		}
+	private void traerParcelas(ApiExternalProducer externo, ApiProducerCandidate candidato) {
 		try {
-			plotGeometryProvider.findPlotByExternalId(parcela.getExternalId())
-					.ifPresent(enGis -> parcela.setCoordinates(enGis.getCoordinates()));
+			List<ApiExternalPlot> parcelas = plotGeometryProvider.findPlotsByProducer(externo.getAffiliateCode());
+			parcelas.stream()
+					// Sin nombre en el GIS, el de la finca dice más que un código.
+					.filter(p -> p.getName() == null && externo.getProductionUnitName() != null)
+					.forEach(p -> p.setName(externo.getProductionUnitName()));
+			candidato.setPlots(parcelas.stream().map(GisService::toApiPlot).toList());
 		} catch (ExternalSourceException e) {
-			// El productor sirve igual: la parcela queda sin contorno y se puede traer o dibujar después.
-			logger.warn("Parcela {} sin contorno: {}", parcela.getExternalId(), e.getMessage());
+			// El productor sirve igual: las parcelas se pueden traer del GIS o dibujar después.
+			logger.warn("Productor {} sin parcelas: {}", externo.getAffiliateCode(), e.getMessage());
+			candidato.setPlotsUnavailable(true);
 		}
 	}
 

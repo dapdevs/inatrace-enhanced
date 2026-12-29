@@ -58,6 +58,10 @@ public class ApiStockOrder extends ApiBaseEntity {
     private List<ApiStockOrderPlot> plots = new ArrayList<>();
 
     // Relevant only for order type: PURCHASE_ORDER
+    @Schema(description = "Code of the lot in the institution's system the coffee was taken from. When saving, null keeps the current one and an empty text removes it.")
+    private String externalLotCode;
+
+    // Relevant only for order type: PURCHASE_ORDER
     @Schema(description = "Production location")
     private ApiStockOrderLocation productionLocation;
 
@@ -266,6 +270,14 @@ public class ApiStockOrder extends ApiBaseEntity {
             plots = new ArrayList<>();
         }
         return plots;
+    }
+
+    public String getExternalLotCode() {
+        return externalLotCode;
+    }
+
+    public void setExternalLotCode(String externalLotCode) {
+        this.externalLotCode = externalLotCode;
     }
 
     public void setPlots(List<ApiStockOrderPlot> plots) {

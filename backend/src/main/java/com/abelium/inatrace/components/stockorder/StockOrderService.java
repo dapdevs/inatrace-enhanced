@@ -11,6 +11,7 @@ import com.abelium.inatrace.api.ApiPaginatedList;
 import com.abelium.inatrace.api.ApiPaginatedRequest;
 import com.abelium.inatrace.api.ApiStatus;
 import com.abelium.inatrace.api.errors.ApiException;
+import com.abelium.inatrace.components.lotlookup.LotLookupService;
 import com.abelium.inatrace.components.codebook.measure_unit_type.MeasureUnitTypeMapper;
 import com.abelium.inatrace.components.codebook.processing_evidence_type.ProcessingEvidenceTypeService;
 import com.abelium.inatrace.components.codebook.processingevidencefield.ProcessingEvidenceFieldService;
@@ -116,6 +117,8 @@ public class StockOrderService extends BaseService {
 
     private final MessageSource messageSource;
 
+    private final LotLookupService lotLookupService;
+
     @Autowired
     public StockOrderService(FacilityService facilityService,
                              ProcessingEvidenceFieldService procEvidenceFieldService,
@@ -124,7 +127,9 @@ public class StockOrderService extends BaseService {
                              FinalProductService finalProductService,
                              CurrencyService currencyService,
                              CompanyQueries companyQueries,
-                             MessageSource messageSource) {
+                             MessageSource messageSource,
+                             LotLookupService lotLookupService) {
+        this.lotLookupService = lotLookupService;
         this.facilityService = facilityService;
         this.procEvidenceFieldService = procEvidenceFieldService;
         this.procEvidenceTypeService = procEvidenceTypeService;
@@ -1305,6 +1310,7 @@ public class StockOrderService extends BaseService {
                 entity.setPurchaseOrder(true);
 
                 asignarParcelasDeOrigen(entity, apiStockOrder);
+                lotLookupService.assignToDelivery(entity, apiStockOrder.getExternalLotCode());
 
                 // Optional
                 if(apiStockOrder.getRepresentativeOfProducerUserCustomer() != null)

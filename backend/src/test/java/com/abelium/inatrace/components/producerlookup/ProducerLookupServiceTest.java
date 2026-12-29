@@ -70,40 +70,45 @@ class ProducerLookupServiceTest {
 		return p;
 	}
 
-	private void existe(ApiExternalPlot... parcelas) {
+	private void existe() {
 		ApiExternalProducer p = new ApiExternalProducer();
-		p.setAffiliateCode("AF-0001");
+		p.setAffiliateCode("UP-0001");
 		p.setSurname("López");
+		p.setProductionUnitName("El Mirador");
+		p.setCertifications(List.of("Rainforest Alliance"));
 		p.setActive(true);
-		p.setPlots(List.of(parcelas));
-		when(externo.findByAffiliateCode("AF-0001")).thenReturn(Optional.of(p));
+		when(externo.findByAffiliateCode("UP-0001")).thenReturn(Optional.of(p));
 	}
 
 	@Test
-	@DisplayName("Completa con el GIS solo las parcelas que llegan sin contorno")
-	void completaContornos() throws ApiException {
-		existe(parcela("CON", new ApiExternalPlotCoordinate(15.5, -91.8)), parcela("SIN"), parcela("NADA"));
-		when(gis.findPlotByExternalId("SIN")).thenReturn(Optional.of(parcela("SIN", new ApiExternalPlotCoordinate(14.6, -91.2))));
-		when(gis.findPlotByExternalId("NADA")).thenReturn(Optional.empty());
+	@DisplayName("Las parcelas salen del GIS con el código de la unidad; sin nombre propio, llevan el de la finca")
+	void parcelasDelGis() throws ApiException {
+		existe();
+		ApiExternalPlot sinNombre = parcela("P-2", new ApiExternalPlotCoordinate(14.6, -91.2));
+		sinNombre.setName(null);
+		when(gis.findPlotsByProducer("UP-0001")).thenReturn(List.of(parcela("P-1", new ApiExternalPlotCoordinate(15.5, -91.8)), sinNombre));
 
-		ApiProducerCandidate c = servicio.find(" AF-0001 ", 10L, usuario);
+		ApiProducerCandidate c = servicio.find(" UP-0001 ", 10L, usuario);
 
-		assertThat(c.getPlots()).extracting(p -> p.getCoordinates().size()).containsExactly(1, 1, 0);
+		assertThat(c.getPlots()).extracting(p -> p.getPlotName()).containsExactly("P-1", "El Mirador");
+		assertThat(c.getPlots()).extracting(p -> p.getExternalId()).containsExactly("P-1", "P-2");
 		assertThat(c.getPlots().get(1).getCoordinates().get(0).getLatitude()).isEqualTo(14.6);
 		assertThat(c.getPlots().get(0).getSize()).isEqualTo(2.5);
 		assertThat(c.getPlots().get(0).getUnit()).isEqualTo("ha");
 		assertThat(c.getPlots()).allSatisfy(p -> assertThat(p.getId()).isNull());
+		assertThat(c.getPlotsUnavailable()).isFalse();
+		assertThat(c.getCertifications()).containsExactly("Rainforest Alliance");
 		assertThat(c.getUserCustomerId()).isNull();
-		verify(gis, never()).findPlotByExternalId("CON");
 	}
 
 	@Test
-	@DisplayName("Si el GIS falla, el productor llega igual y la parcela queda sin contorno")
+	@DisplayName("Si el GIS falla, el productor llega igual y se avisa que faltan las parcelas")
 	void gisCaido() throws ApiException {
-		existe(parcela("SIN"));
-		when(gis.findPlotByExternalId("SIN")).thenThrow(new ExternalSourceException("arcgis", "caído", null));
-		assertThat(servicio.find("AF-0001", 10L, usuario).getPlots()).singleElement()
-				.satisfies(p -> assertThat(p.getCoordinates()).isEmpty());
+		existe();
+		when(gis.findPlotsByProducer("UP-0001")).thenThrow(new ExternalSourceException("arcgis", "caído", null));
+		ApiProducerCandidate c = servicio.find("UP-0001", 10L, usuario);
+		assertThat(c.getPlots()).isEmpty();
+		assertThat(c.getPlotsUnavailable()).isTrue();
 	}
 
 	@Test
@@ -111,25 +116,25 @@ class ProducerLookupServiceTest {
 	void yaRegistrado() throws ApiException {
 		existe();
 		when(registrados.getResultList()).thenReturn(List.of(73L));
-		assertThat(servicio.find("AF-0001", 10L, usuario).getUserCustomerId()).isEqualTo(73L);
+		assertThat(servicio.find("UP-0001", 10L, usuario).getUserCustomerId()).isEqualTo(73L);
 	}
 
 	@Test
 	@DisplayName("«No existe» y «no se pudo consultar» son respuestas distintas")
 	void noExisteYFalla() {
-		when(externo.findByAffiliateCode("AF-9999")).thenReturn(Optional.empty());
-		when(externo.findByAffiliateCode("AF-0500")).thenThrow(new ExternalSourceException("coffee-search", "caído", null));
-		assertThatThrownBy(() -> servicio.find("AF-9999", 10L, usuario))
+		when(externo.findByAffiliateCode("UP-9999")).thenReturn(Optional.empty());
+		when(externo.findByAffiliateCode("UP-0500")).thenThrow(new ExternalSourceException("coffee-search", "caído", null));
+		assertThatThrownBy(() -> servicio.find("UP-9999", 10L, usuario))
 				.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getApiStatus()).isEqualTo(ApiStatus.NOT_FOUND));
-		assertThatThrownBy(() -> servicio.find("AF-0500", 10L, usuario))
+		assertThatThrownBy(() -> servicio.find("UP-0500", 10L, usuario))
 				.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getApiStatus()).isEqualTo(ApiStatus.UPSTREAM_HTTP_ERROR));
 	}
 
 	@Test
 	@DisplayName("Sin permiso, o con un código inválido, no se consulta a la institución")
 	void noConsulta() throws ApiException {
-		doThrow(new ApiException(ApiStatus.UNAUTHORIZED, "no")).when(gisService).autorizar("AF-0001", 20L, usuario);
-		assertThatThrownBy(() -> servicio.find("AF-0001", 20L, usuario)).isInstanceOf(ApiException.class);
+		doThrow(new ApiException(ApiStatus.UNAUTHORIZED, "no")).when(gisService).autorizar("UP-0001", 20L, usuario);
+		assertThatThrownBy(() -> servicio.find("UP-0001", 20L, usuario)).isInstanceOf(ApiException.class);
 		for (String codigo : new String[] { null, " ", "..", "x".repeat(65) }) {
 			assertThatThrownBy(() -> servicio.find(codigo, 10L, usuario))
 					.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getApiStatus()).isEqualTo(ApiStatus.INVALID_REQUEST));

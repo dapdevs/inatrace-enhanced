@@ -1,6 +1,6 @@
 # Resumen de cambios sobre INATrace
 
-Qué se corrigió, qué se añadió y qué queda anotado, hasta el **08.09.2026**.
+Qué se corrigió, qué se añadió y qué queda anotado, hasta el **29.12.2026**.
 
 Este documento existe para que alguien que llega nuevo entienda en cinco minutos qué se tocó y
 por qué, y para separar dos cosas que conviene no mezclar: los **defectos del propio INATrace**,
@@ -180,6 +180,18 @@ cada una y cambiante en el tiempo. Se modela como catálogo, no como regla escri
 > La plataforma ya traía un campo de «cantidad estimada de salida por unidad», pero no se usaba
 > en ningún cálculo: era dato muerto.
 
+El factor es **por peso** y convierte entre unidades (H42). La interfaz nueva lo usa al procesar: propone la
+cantidad esperada, muestra el rendimiento y avisa si se aparta más de un 20 %.
+
+### B.4 bis · Lotes de la institución como entrega *(29.12.2026)*
+
+El lote que un productor ofrece en Coffee Search se registra como entrega sin volver a escribirlo, y queda
+relacionado con sus parcelas. Varias entregas pueden tomar partes de un mismo lote: el backend controla, en kilos y
+con la fila bloqueada, que entre todas no pasen de lo que tiene. Detalle en el README, «Coffee Search».
+
+Con la propuesta de APIs v0.2, la llave entre los sistemas es el **código de la unidad productiva**, y las parcelas
+salen solo del GIS: una por terreno, también si son puntos (H43).
+
 ### B.5 · Patrón de integraciones por institución
 
 La pieza que permite **una sola imagen de backend para todas las instituciones**.
@@ -223,7 +235,7 @@ Se prefiere eso a quedarse en silencio devolviendo vacío, que es exactamente el
 
 ## D · Pruebas
 
-Veintitrés pruebas automáticas en el backend, todas sin base de datos ni red, que corren en cada
+Cifras del 08.09.2026: veintitrés pruebas propias en el backend, sin base de datos ni red, que corren en cada
 cambio:
 
 | Qué cubren | Cuántas |
@@ -242,13 +254,12 @@ consulta funcionaba desde la terminal y fallaba desde el código.
 
 ## E · Qué sigue pendiente
 
-**De la institución:** priorización de los requerimientos, definición de alcance sobre los puntos
-que apuntan a otro sistema, manual de marca, credenciales del GIS y de Coffee Search, factores de
-conversión y textos legales.
+**De la institución:** confirmar el código de la unidad productiva como llave; documentación y ambiente de pruebas de
+la API de Coffee Search; dirección de la capa del GIS; cómo inician sesión sus usuarios; manual de marca, logos y textos
+legales; lista de sellos y valores de conversión; autorización de los productores para publicar sus datos.
 
-**Técnico:** el proveedor de mapas exige una clave de acceso, sin la cual el mapa no se
-inicializa. Es la única pieza del bloque geoespacial que queda sin verificar visualmente. Está
-abierta la decisión de usar una clave propia o migrar a una librería libre equivalente.
+**Técnico, a la espera de lo anterior:** ingreso con la cuenta de Coffee Search, bloqueo del alta manual y actualización
+de productores ya registrados.
 
 [H2]: HALLAZGOS-tecnicos.md
 [H3]: HALLAZGOS-tecnicos.md

@@ -73,6 +73,10 @@ public class StockOrder extends TimestampEntity {
 	@BatchSize(size = 64) // como las demás colecciones: una consulta por página en las listas, no una por lote
 	private Set<Plot> plots = new HashSet<>();
 
+	/** Lote de la institución del que se tomó el café de esta entrega, si se trajo de allí. */
+	@ManyToOne(fetch = FetchType.LAZY)
+	private ExternalLot externalLot;
+
 	// Farmer representative - collector
 	@ManyToOne
 	private UserCustomer representativeOfProducerUserCustomer;
@@ -313,6 +317,9 @@ public class StockOrder extends TimestampEntity {
 	public void setRepresentativeOfProducerUserCustomer(UserCustomer representativeOfProducerCustomer) {
 		this.representativeOfProducerUserCustomer = representativeOfProducerCustomer;
 	}
+
+	public ExternalLot getExternalLot() { return externalLot; }
+	public void setExternalLot(ExternalLot externalLot) { this.externalLot = externalLot; }
 
 	public Set<Plot> getPlots() {
 		if (plots == null) {

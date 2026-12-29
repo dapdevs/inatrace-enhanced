@@ -23,6 +23,8 @@ services:
       MARCA_NOMBRE: ${MARCA_NOMBRE:-}
       MARCA_LOGO: ${MARCA_LOGO:-}
       MARCA_LOGO_OSCURO: ${MARCA_LOGO_OSCURO:-}
+      # Pie con aviso de cooperación, logos y enlaces: dirección de un archivo JSON. Vacío: no se muestra.
+      MARCA_INSTITUCION: ${MARCA_INSTITUCION:-}
     restart: unless-stopped
 
   proxy:

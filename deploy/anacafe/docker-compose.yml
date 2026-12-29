@@ -1,11 +1,16 @@
-# Overlay: ANACAFE — solo lo que difiere del stack base.
+# Overlay: ANACAFÉ — solo lo que difiere del stack base. Se entrega con las dos interfaces: se combina con
+# deploy/base/docker-compose.v2.yml. Coffee Search y ArcGIS se encienden en el .env (ver .env.example).
+#
+# Las rutas relativas parten de deploy/base, que es el primer archivo de la lista: por eso ../anacafe.
 services:
-  frontend:
-    ports:
-      - "${PUBLIC_PORT:-8080}:8080"
-    volumes:
-      # Línea gráfica de ANACAFE (logo, colores). Ver branding/README.md
-      - ./branding:/app/branding:ro
   backend:
     environment:
       INSTITUTION: "ANACAFE"
+  frontend:
+    volumes:
+      # Línea gráfica de ANACAFÉ en la interfaz anterior. Ver branding/README.md
+      - ../anacafe/branding:/app/branding:ro
+  v2:
+    # Logo en la interfaz nueva (MARCA_LOGO=/v2/marca/logo.svg): los archivos van en esta carpeta.
+    volumes:
+      - ../anacafe/marca:/usr/share/nginx/html/v2/marca:ro

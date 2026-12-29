@@ -46,8 +46,17 @@ public class ApiProducerCandidate {
 	@Schema(description = "False when the institution has the producer inactive: do not add")
 	private Boolean active;
 
-	@Schema(description = "Plots of the formalized production units, without ID")
+	@Schema(description = "Name of the farm or production unit")
+	private String productionUnitName;
+
+	@Schema(description = "Certifications declared in the institution, by name")
+	private List<String> certifications = new ArrayList<>();
+
+	@Schema(description = "Plots found in the institution's GIS, without ID")
 	private List<ApiPlot> plots = new ArrayList<>();
+
+	@Schema(description = "True when the GIS did not answer, so the plots are missing")
+	private Boolean plotsUnavailable = false;
 
 	@Schema(description = "ID of the producer already registered with this code in the company, if any")
 	private Long userCustomerId;
@@ -87,6 +96,15 @@ public class ApiProducerCandidate {
 
 	public List<ApiPlot> getPlots() { return plots; }
 	public void setPlots(List<ApiPlot> plots) { this.plots = plots; }
+
+	public String getProductionUnitName() { return productionUnitName; }
+	public void setProductionUnitName(String productionUnitName) { this.productionUnitName = productionUnitName; }
+
+	public List<String> getCertifications() { return certifications; }
+	public void setCertifications(List<String> certifications) { this.certifications = certifications; }
+
+	public Boolean getPlotsUnavailable() { return plotsUnavailable; }
+	public void setPlotsUnavailable(Boolean plotsUnavailable) { this.plotsUnavailable = plotsUnavailable; }
 
 	public Long getUserCustomerId() { return userCustomerId; }
 	public void setUserCustomerId(Long userCustomerId) { this.userCustomerId = userCustomerId; }

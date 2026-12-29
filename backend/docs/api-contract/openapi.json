@@ -2388,6 +2388,51 @@
         "required" : [ "username" ],
         "type" : "object"
       },
+      "ApiLotCandidate" : {
+        "description" : "Response body for successful responses.",
+        "properties" : {
+          "code" : {
+            "description" : "Lot code in the institution",
+            "type" : "string"
+          },
+          "coffeeState" : {
+            "description" : "State of the coffee in the lot",
+            "enum" : [ "CHERRY", "PARCHMENT", "GREEN" ],
+            "type" : "string"
+          },
+          "expiresOn" : {
+            "description" : "Last day the lot is offered",
+            "format" : "date",
+            "type" : "string"
+          },
+          "kilosPerUnit" : {
+            "description" : "Weight in kilograms of one unit",
+            "type" : "number"
+          },
+          "productionDate" : {
+            "description" : "Production date",
+            "format" : "date",
+            "type" : "string"
+          },
+          "quantity" : {
+            "description" : "Quantity, in the unit of the lot",
+            "type" : "number"
+          },
+          "remainingKilos" : {
+            "description" : "Kilograms of the lot not yet used in a delivery",
+            "type" : "number"
+          },
+          "species" : {
+            "description" : "Coffee species, as informed by the institution",
+            "type" : "string"
+          },
+          "unit" : {
+            "description" : "Unit of the lot",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiMapLayer" : {
         "properties" : {
           "attribution" : {
@@ -4564,6 +4609,14 @@
             "description" : "Producer code in the institution; becomes the company internal ID",
             "type" : "string"
           },
+          "certifications" : {
+            "description" : "Certifications declared in the institution, by name",
+            "items" : {
+              "description" : "Certifications declared in the institution, by name",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "city" : {
             "description" : "City or town",
             "type" : "string"
@@ -4590,11 +4643,19 @@
             "type" : "string"
           },
           "plots" : {
-            "description" : "Plots of the formalized production units, without ID",
+            "description" : "Plots found in the institution's GIS, without ID",
             "items" : {
               "$ref" : "#/components/schemas/ApiPlot"
             },
             "type" : "array"
+          },
+          "plotsUnavailable" : {
+            "description" : "True when the GIS did not answer, so the plots are missing",
+            "type" : "boolean"
+          },
+          "productionUnitName" : {
+            "description" : "Name of the farm or production unit",
+            "type" : "string"
           },
           "state" : {
             "description" : "State, province or region",
@@ -7074,6 +7135,37 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "ApiResponseListApiLotCandidate" : {
+        "description" : "Generic API response. See documentation for data type for specific type details.",
+        "properties" : {
+          "data" : {
+            "description" : "Response body for successful responses.",
+            "items" : {
+              "$ref" : "#/components/schemas/ApiLotCandidate"
+            },
+            "type" : "array"
+          },
+          "errorDetails" : {
+            "description" : "Optional details for unexpected error responses.",
+            "type" : "string"
+          },
+          "errorMessage" : {
+            "description" : "Simple message to explain client developers the reason for error.",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "Response status. OK for successful reponses.",
+            "enum" : [ "OK", "ERROR", "REQUEST_BODY_ERROR", "VALIDATION_ERROR", "PRODUCT_ASSOCIATION_REQUIRED", "CONFLICT", "TOO_MANY_REQUESTS", "UNAUTHORIZED", "AUTH_ERROR", "UPSTREAM_HTTP_ERROR", "INVALID_REQUEST", "INVALID_OR_EXPIRED_STORAGE_KEY", "NOT_IMPLEMENTED", "NOT_FOUND" ],
+            "example" : "OK",
+            "type" : "string"
+          },
+          "validationErrorDetails" : {
+            "$ref" : "#/components/schemas/ApiValidationErrorDetails"
+          }
+        },
+        "required" : [ "status" ],
+        "type" : "object"
+      },
       "ApiResponseListApiMapLayer" : {
         "description" : "Generic API response. See documentation for data type for specific type details.",
         "properties" : {
@@ -7394,6 +7486,10 @@
           "deliveryTime" : {
             "description" : "Delivery time",
             "format" : "date",
+            "type" : "string"
+          },
+          "externalLotCode" : {
+            "description" : "Code of the lot in the institution's system the coffee was taken from. When saving, null keeps the current one and an empty text removes it.",
             "type" : "string"
           },
           "facility" : {
@@ -10010,6 +10106,54 @@
         },
         "summary" : "Get a paginated list of grouped stock orders.",
         "tags" : [ "group-stock-order-controller" ]
+      }
+    },
+    "/api/chain/lot-lookup" : {
+      "get" : {
+        "operationId" : "findAvailableLots",
+        "parameters" : [ {
+          "description" : "Farmer registered in INATrace",
+          "in" : "query",
+          "name" : "userCustomerId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListApiLotCandidate"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Lots the institution offers for a registered farmer, with what is left of each one.",
+        "tags" : [ "lot-lookup-controller" ]
+      }
+    },
+    "/api/chain/lot-lookup/status" : {
+      "get" : {
+        "operationId" : "getLotLookupStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseApiGisStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Whether this instance can look up coffee lots in the institution's system.",
+        "tags" : [ "lot-lookup-controller" ]
       }
     },
     "/api/chain/map-layer" : {
