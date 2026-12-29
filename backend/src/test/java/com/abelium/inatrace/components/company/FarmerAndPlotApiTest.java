@@ -5,6 +5,7 @@ import com.abelium.inatrace.support.DeliveryExportSqlObserver;
 import com.abelium.inatrace.components.common.TokenService;
 import com.abelium.inatrace.components.agstack.AgStackClientService;
 import com.abelium.inatrace.components.agstack.AgStackClientTokenManager;
+import com.abelium.inatrace.components.agstack.api.ApiRegisterFieldBoundaryResponse;
 import com.sun.net.httpserver.HttpServer;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -75,6 +76,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -1392,6 +1397,47 @@ class FarmerAndPlotApiTest extends AbstractMySqlIntegrationTest {
 		em.clear();
 		assertEquals(rwandaId, em.find(UserCustomer.class, acmeFarmerId).getUserCustomerLocation().getAddress().getCountry().getId(),
 				"an edit without a country keeps the one the farmer had");
+	}
+
+	@Test
+	@DisplayName("A plot keeps its GeoID while its boundary is the same, and gets a new one when it changes")
+	void geoIdFollowsThePlotBoundary() throws Exception {
+
+		ApiRegisterFieldBoundaryResponse registered = new ApiRegisterFieldBoundaryResponse();
+		registered.setGeoID("geo-of-the-new-boundary");
+		when(agStackClientService.registerFieldBoundaryResponse(any())).thenReturn(registered);
+
+		// The same corners, sent without ids and with the first one repeated: nothing changed.
+		String same = "-1.943872,30.061728;-1.942872,30.061728;-1.942872,30.062728;-1.943872,30.062728;-1.943872,30.061728";
+		assertEquals(PLOT_GEO_ID, geoIdAfterEditing(same));
+		verify(agStackClientService, never()).registerFieldBoundaryResponse(any());
+
+		// One corner moved: the old GeoID names a different piece of land.
+		String moved = same.replace("-1.942872,30.062728", "-1.941872,30.063728");
+		assertEquals("geo-of-the-new-boundary", geoIdAfterEditing(moved));
+
+		// If the registry is down, no GeoID is better than the wrong one; the next save asks again.
+		when(agStackClientService.registerFieldBoundaryResponse(any())).thenThrow(new RuntimeException("down"));
+		assertNull(geoIdAfterEditing(same));
+		org.mockito.Mockito.doReturn(registered).when(agStackClientService).registerFieldBoundaryResponse(any());
+		assertEquals("geo-of-the-new-boundary", geoIdAfterEditing(same));
+	}
+
+	/** Edits Acme's plot with these "lat,lng;…" corners and returns the GeoID it is left with. */
+	private String geoIdAfterEditing(String corners) throws Exception {
+		String coordinates = Arrays.stream(corners.split(";")).map(c -> c.split(","))
+				.map(c -> "{\"latitude\":" + c[0] + ",\"longitude\":" + c[1] + "}").collect(java.util.stream.Collectors.joining(","));
+		MvcResult result = mockMvc.perform(put("/api/company/userCustomers/edit")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"id\":" + acmeFarmerId + ",\"type\":\"FARMER\",\"name\":\"" + FARMER_NAME + "\",\"surname\":\"" + FARMER_SURNAME
+								+ "\",\"location\":{\"address\":{\"city\":\"Nyabihu\"}},\"plots\":[{\"id\":" + acmePlotId + ",\"plotName\":\"" + PLOT_NAME
+								+ "\",\"crop\":{\"id\":" + coffeeProductTypeId + "},\"coordinates\":[" + coordinates + "]}]}")
+						.cookie(aliceSession))
+				.andReturn();
+		assertEquals(200, result.getResponse().getStatus(), body(result));
+		em.flush();
+		em.clear();
+		return em.find(Plot.class, acmePlotId).getGeoId();
 	}
 
 	@Test

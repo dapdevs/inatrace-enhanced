@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * Consultas HTTP a <b>Coffee Search</b> (ANACAFÉ). Solo existe si la instancia enciende la
@@ -75,7 +76,8 @@ public class CoffeeSearchClient {
 			uri.pathSegment("{ruta" + i + "}");
 			valores.put("ruta" + i, ruta[i]);
 		}
-		parametros.keySet().forEach(nombre -> uri.queryParam(nombre, "{" + nombre + "}"));
+		// Ordenados: Map.of cambia de orden en cada arranque, y la misma consulta debe pedir la misma dirección.
+		new TreeMap<>(parametros).keySet().forEach(nombre -> uri.queryParam(nombre, "{" + nombre + "}"));
 		URI destino = uri.encode().buildAndExpand(valores).toUri();
 
 		JsonNode cuerpo;

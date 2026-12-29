@@ -1574,6 +1574,8 @@ public class CompanyService extends BaseService {
 					.filter(p -> p.getId() !=  null && p.getId().equals(apiPlot.getId())).findFirst()
 					.orElse(new Plot());
 
+			List<List<Double>> contornoAnterior = contorno(plot);
+
 			// Sin coordenadas en el pedido, la parcela conserva las que tenía.
 			List<ApiPlotCoordinate> apiCoordinates = apiPlot.getCoordinates();
 			if (apiCoordinates != null) {
@@ -1606,6 +1608,11 @@ public class CompanyService extends BaseService {
 			plot.setUnit(apiPlot.getUnit());
 
 			if (plot.getId() != null) {
+				// El GeoID identifica un contorno: si cambió, el anterior apunta a otro terreno. Es mejor
+				// quedar sin GeoID, si AgStack no responde, que con uno equivocado.
+				if (!contornoAnterior.equals(contorno(plot))) {
+					plot.setGeoId(null);
+				}
 				refreshGeoIDForUserCustomerPlot(userCustomer.getId(), plot.getId(), user, language);
 			} else {
 				plot.setGeoId(generatePlotGeoID(plot.getCoordinates()));
@@ -2026,6 +2033,18 @@ public class CompanyService extends BaseService {
 		}
 
 		return PlotMapper.toApiPlot(plot, language);
+	}
+
+	/** Vértices de la parcela, redondeados como se guardan y sin repetir el primero al final. */
+	private static List<List<Double>> contorno(Plot plot) {
+		List<List<Double>> vertices = new ArrayList<>();
+		for (PlotCoordinate c : plot.getCoordinates()) {
+			vertices.add(Arrays.asList(roundCoordinate(c.getLatitude()), roundCoordinate(c.getLongitude())));
+		}
+		if (vertices.size() > 1 && vertices.get(0).equals(vertices.get(vertices.size() - 1))) {
+			vertices.remove(vertices.size() - 1);
+		}
+		return vertices;
 	}
 
 	/**

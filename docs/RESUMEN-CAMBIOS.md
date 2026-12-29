@@ -192,6 +192,9 @@ con la fila bloqueada, que entre todas no pasen de lo que tiene. Detalle en el R
 Con la propuesta de APIs v0.2, la llave entre los sistemas es el **código de la unidad productiva**, y las parcelas
 salen solo del GIS: una por terreno, también si son puntos (H43).
 
+**Productores ya registrados.** La interfaz nueva compara la ficha con Coffee Search y el GIS, muestra qué cambió y la
+persona elige qué aplicar. Nada se guarda solo ni se borra. Si cambia el contorno, se pide un GeoID nuevo (H44).
+
 ### B.5 · Patrón de integraciones por institución
 
 La pieza que permite **una sola imagen de backend para todas las instituciones**.

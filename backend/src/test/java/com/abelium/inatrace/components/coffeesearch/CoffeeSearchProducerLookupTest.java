@@ -135,7 +135,7 @@ class CoffeeSearchProducerLookupTest {
 		assertThat(pedidos).containsExactly("/v1/unidades-productivas/..%2Flotes%3Fx%3D%7B1%7D");
 		pedidos.clear();
 		assertThat(lotes.findAvailableByProducer("A&estado=vendido")).isEmpty();
-		assertThat(pedidos).singleElement().asString().contains("unidadProductiva=A%26estado%3Dvendido").contains("&estado=disponible");
+		assertThat(pedidos).singleElement().asString().endsWith("?estado=disponible&pagina=1&porPagina=200&unidadProductiva=A%26estado%3Dvendido");
 	}
 
 	@Test

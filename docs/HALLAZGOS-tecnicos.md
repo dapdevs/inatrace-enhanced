@@ -849,6 +849,20 @@ compartían código la interfaz nueva daba todos por traídos al traer uno.
 ni por el sentido de giro, que no todos los servicios respetan. El primer terreno conserva el código y los demás llevan
 su número (`UP-1#2`). Se leen puntos y, si se configura `ARCGIS_PLOT_AREA_FIELD`, la superficie.
 
+### H44 — Al cambiar el contorno de una parcela se conservaba el GeoID anterior 🔴 *(corregido; el original tiene el mismo código)*
+
+El GeoID identifica un polígono. Al editar una parcela, el backend solo pedía uno cuando no tenía: si se corregía el
+contorno, la parcela quedaba con el GeoID del terreno viejo. Ese GeoID es el que se verifica en Whisp y el que se
+exporta, así que la debida diligencia podía hacerse sobre otra superficie. Encontrado el 29.12.2026 al preparar la
+actualización de productores desde el GIS.
+
+**Corrección:** si el contorno cambió (`CompanyService.contorno`), se borra el GeoID y se pide el del nuevo. Si AgStack
+no responde, la parcela queda sin GeoID y se vuelve a pedir al guardar: es mejor que uno equivocado. Guardar sin tocar
+el contorno no cambia nada. Prueba: `FarmerAndPlotApiTest.geoIdFollowsThePlotBoundary`.
+
+**Datos anteriores:** una parcela cuyo contorno se editó antes de esta corrección puede tener el GeoID viejo, y la base
+no guarda con qué contorno se pidió. Conviene volver a pedir los de las parcelas editadas.
+
 ## Traído del original después de la sincronización (07.11.2026)
 
 El contrato se sincronizó con el original en `19d0ea3` (29.10.2026). Desde entonces, AgStack sumó arreglos
